@@ -96,7 +96,7 @@ func nearest_school(p: Vector2, r: float) -> School:
 func update_sites(at: Vector2) -> void:
 	var by: bool = not pen.has_area() and at.distance_to(PaintedScene.REEF) < SIM_RANGE + (14.0 if reef else 0.0)
 	if by and reef == null: reef = HomeReef.new(); add_child(reef); reef.raise(self)
-	elif reef and not by: reef.queue_free(); reef = null
+	elif reef and not by and not pen.has_area(): reef.queue_free(); reef = null
 	for s in sites:
 		var whale: bool = Data.species[s.id].kind in ["whale", "emperor", "giant"]; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
 		if int(s.get("gone", 0)) > Game.p.days: continue

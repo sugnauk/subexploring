@@ -29,6 +29,7 @@ func setup(tid: String, pixels: Vector2i) -> void:
 	eco = Ecosystem.new(); eco.stream = stream; eco.sub = Submarine.new(); eco.sub.position = Vector3(-9999, 0, 0); eco.sub.lights = false; world.add_child(eco)
 	var h := half(); eco.pen = Rect2(at - h, h * 2.0).grow(-.5)
 	var snow := Fx.flakes(); snow.position = Vector3(at.x, at.y, 0); world.add_child(snow)
+	if id == "reef": eco.reef = HomeReef.new(); eco.add_child(eco.reef); eco.reef.raise(eco)          # the first tank is the painting too
 	stream.update_view(at, h, true)
 
 func half() -> Vector2: return Vector2(size * px.x / px.y, size) * .5
@@ -53,7 +54,7 @@ func restock() -> void:
 	_dress(); for i in 240: eco.step(1.0 / 30.0)
 
 func _spot(d: Dictionary, r: RandomNumberGenerator) -> Vector2:
-	if d.kind == "octopus" and id == "reef": return Vector2(84.2, -17.6)
+	if d.kind == "octopus" and id == "reef": return PaintedScene.DEN
 	var h := half() * .74; var best := at; var bc := -9.0
 	for i in 60:
 		var p := at + Vector2(r.randf_range(-h.x, h.x), r.randf_range(-h.y, h.y * .8)); var c := stream.clearance(p) + r.randf() * 2.0

@@ -1,5 +1,5 @@
 {
- "reef": {"name": "Sunlit Reef", "price": 1800, "bay": "w", "at": [100.2, -11.35], "size": 21.6, "space": 90, "draw": 1.0, "water": "24 C, bright, one atmosphere", "blurb": "A copy of the Overlook, ledge for ledge. The first thing every visitor sees.",
+ "reef": {"name": "Sunlit Reef", "price": 1800, "bay": "w", "at": [100.0, -12.4], "size": 18.8, "space": 90, "draw": 1.0, "water": "24 C, bright, one atmosphere", "blurb": "A copy of the Overlook, ledge for ledge. The first thing every visitor sees.",
   "live": ["angelfish", "anthias", "blue_tang", "yellow_tang", "butterflyfish", "fusilier", "parrotfish", "lionfish", "triggerfish", "octopus", "crab"]},
  "midnight": {"name": "Midnight Water", "price": 9000, "bay": "n", "at": [1490, -304], "size": 21.0, "space": 44, "draw": 2.2, "water": "4 C, dark, held at pressure", "blurb": "A pressure vessel with a window. Nothing in here has ever seen the sun.",
   "live": ["moon_jelly", "crown_jelly", "lanternfish", "hatchetfish", "cavefish", "viperfish"]},
