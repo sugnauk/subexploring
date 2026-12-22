@@ -28,6 +28,8 @@ The aquarium is a tab at the harbour. Buy the Specimen Bell in the Workshop to s
 
 All of these can be rebound under Options.
 
+**Dev mode** (title screen) opens the whole game with everything unlocked, on its own save. T opens the panel, G goes to the next place or boss.
+
 Tests: `tools/test/playtest.sh logic` (headless, under two minutes). Visual scenarios: `tools/test/playtest.sh tour out_dir visual`. Any zone: `AT=kelp,ruins tools/test/playtest.sh zones out_dir visual`. Others: `squid`, `squid_fight`, `squid_dodge`, `whale`, `aquarium` (headless), `AT=reef` with `hall_view`, `AT=grip` with `squid_view`.
 
 Documents: [design](docs/GAME_DESIGN.md), [art direction](docs/ART_DIRECTION.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [development log](docs/DEVELOPMENT_LOG.md).

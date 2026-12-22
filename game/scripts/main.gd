@@ -23,6 +23,7 @@ var world_root: Node3D
 var hall: Hall
 var scenery: Scenery; var salvage: Salvage; var nav: Nav; var seeds: Seeds; var calls: Calls
 var _pick_t := 0.0
+var dev: DevMode
 var quiet := false            # playtests: no live calls or rank choices unless they are what is tested
 var act := Callable()          # what the interact key does right now
 
@@ -38,6 +39,7 @@ func _ready() -> void:
 	hall = Hall.new(); hall.main = self; add_child(hall)
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
+	dev = DevMode.new(); dev.main = self; add_child(dev)
 	_load_world(); _place_sub(Vector2(99.5, -11.0)); to_title()
 
 func _apply_settings() -> void:
@@ -74,7 +76,7 @@ func _build_harbour() -> void:
 		var o := OmniLight3D.new(); o.position = Vector3(q[0], q[1], .5); o.omni_range = 7; o.light_color = Color("ffc978"); o.light_energy = 1.6; s.add_child(o)
 
 # ------------------------------------------------------------ flow
-func to_title() -> void: playing = false; get_tree().paused = false; sub.control = false; screens.open("title"); _title_t = 0
+func to_title() -> void: dev.leave(); playing = false; get_tree().paused = false; sub.control = false; screens.open("title"); _title_t = 0
 
 func begin() -> void: _load_world(); mood.hour = Game.p.hour; dock(true)
 
@@ -145,7 +147,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.is_action_pressed("interact") and screens.current == "": hall.interact()
 		return
 	if e.is_action_pressed("pause"):
-		if screens.current in ["pause", "journal", "map", "hold", "rank"]: resume()
+		if screens.current in ["pause", "journal", "map", "hold", "rank", "dev"]: resume()
 		elif playing and cam_tool.on: cam_tool.toggle(false)
 		elif playing and screens.current == "": pause_with("pause")
 		return
@@ -260,9 +262,12 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 		view.pick_out(move_toward(view.contour, .001 if gi and gi.veil < .9 else 1.0, dt * .7))
 		for a in eco.active:       # pull back for giants
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
+	if pos.y < stream.floor_y(pos.x): var down := stream.march(pos, Vector2.DOWN * -1.0, 40.0); if down < 40.0: want.y = maxf(want.y, minf(pos.y - down - 4.0 + size * .5, pos.y + size * .5 - 5.0))      # a cavern floor is worth a strip of the picture, not half of it
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); if absf(_size - size) < .12: _size = move_toward(_size, size, dt * .3)
 	if not paused: _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
 	var half := Vector2(_size * view.aspect(), _size) * .5; _cam.y = minf(_cam.y, .7 - half.y)
-	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); _cam.y = maxf(_cam.y, minf(stream.floor_y(_cam.x) + half.y - 5.0, .7 - half.y))
+	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); var fl := stream.floor_y(_cam.x); var low := fl + half.y - 5.0
+	if pos.y < fl: low = maxf(pos.y + lerpf(half.y - 5.0, -half.y, smoothstep(0, 14, fl - pos.y)), b.position.y + half.y)       # the deep places lie under the sea bed: go down with the boat
+	_cam.y = maxf(_cam.y, minf(low, .7 - half.y))
 	_kick = move_toward(_kick, 0, dt * 1.6); var sh: float = _kick * float(Settings.v.shake) * .5
 	view.place(_cam + Vector2(sin(_t * 71.0), cos(_t * 57.0)) * sh, _size)

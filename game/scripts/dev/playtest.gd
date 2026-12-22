@@ -315,10 +315,7 @@ func giant_view() -> void:
 	print("    state ", g.state, " pos ", g.pos); main.sub.reset_physics_interpolation(); await run(.1); render(true); await run(.3); main._cam = Vector2(q[3], q[4]); main._size = 22.5; main.set_process(false); main.view.place(main._cam, 22.5); main.mood.apply(main._cam); main.scenery.show_near(main._cam, main.view.half()); main.stream.update_view(main._cam, main.view.half()); await shot("g_" + st)
 
 func _stock(full := true) -> void:
-	Game.p.money = 200000; for t in ["reef", "midnight"] + (["kelp", "lumen"] if full else []): Aquarium.build(t)
-	for q in [["reef", "angelfish", 7], ["reef", "anthias", 9], ["reef", "blue_tang", 4], ["reef", "octopus", 1], ["reef", "parrotfish", 1], ["midnight", "moon_jelly", 4], ["midnight", "crown_jelly", 4], ["midnight", "lanternfish", 6], ["kelp", "sardine", 14], ["kelp", "garibaldi", 4], ["kelp", "rockfish", 1], ["lumen", "lumen_jelly", 6], ["lumen", "lumen_tetra", 10]]:
-		if not Aquarium.built(q[0]): continue
-		for i in q[2]: Game.p.nursery.append({"id": q[1], "variant": 0}); Aquarium.add(q[0], q[1])
+	Game.p.money = 200000; DevMode.stock(["reef", "midnight"] + (["kelp", "lumen"] if full else []))
 	Game.record("turtle").seen = 1; Game.p.species.turtle.behaviours = ["roaming", "feeding"]; Aquarium.maybe_rescue(); Aquarium.book().keeper = true
 
 ## The whole loop with real input: learn, catch, dock, build, stock, open, earn.
@@ -479,12 +476,37 @@ func play_loop() -> void:
 	Game.p.haul = 300; Game.p.mult = 1.0; m0 = Game.p.money; main.sub.hurt(500, "breach"); await run(.3); ok(Game.p.haul == 0 and Game.p.money < m0 and main.report.lost == 300, "a lost boat loses the haul"); ok(Engine.time_scale > .9, "time runs normally again")
 func tap_hold(a: String) -> void: press(a); await run(.05); press(a, false); await run(.02)
 
+## Everything the dev panel offers, pressed once.
+func dev() -> void:
+	Game.p.money = 321; Game.save(); var mine := FileAccess.get_file_as_string(Game.save_path); var path: String = Game.save_path; var d: DevMode = main.dev
+	d.enter(); await run(.2); ok(main.screens.current == "dev" and Game.save_path != path, "opens on its own save"); var bad: Array = []; var n := 0
+	for p in DevMode.PAGES:
+		var i := 0
+		while true:
+			if main.hall.on: main.leave_hall()
+			get_tree().paused = false; d.page = p; main.pause_with("dev"); await get_tree().process_frame
+			var bs: Array = main.screens.root.find_child("*GridContainer*", true, false).find_children("*", "Button", true, false); if i >= bs.size(): break
+			var what: String = bs[i].text; bs[i].pressed.emit(); n += 1; i += 1; await run(.1)
+			if p in ["Places", "Bosses", "Animals"] and (not main.playing or main.screens.current != "" or main.stream.clearance(main.sub.planar()) < .4): bad.append(what)
+			if p == "Events" and what in DevMode.EVENTS.values() and main.calls.on.is_empty(): bad.append(what)
+	ok(bad.is_empty(), "%d buttons work %s" % [n, bad]); get_tree().paused = false; main.screens.close()
+	d.safe = true; for q in DevMode.BOSSES: d.boss(q); await run(.4); ok(main.eco.sites.any(func(s): return s.id == q[1] and s.node != null) and main.sub.hull == 100, q[0])
+	d._next = -1; bad.clear()
+	for i in d.sights().size():
+		d.next(); await run(.5); for k in 3: await get_tree().process_frame
+		var off: Vector2 = (main.sub.planar() - main._cam).abs(); var h: Vector2 = main.view.half(); if off.x > h.x - 1 or off.y > h.y - 1: bad.append([i, main.sub.planar(), main._cam])
+	ok(bad.is_empty(), "the boat is on screen at every sight %s" % [bad])
+	ok(main.playing, "G walks every sight (%d)" % d.sights().size()); main.quit_to_title(); await run(.2); ok(Game.save_path == path and FileAccess.get_file_as_string(path) == mine and not d.on, "leaving puts the player's own save back untouched"); ok(Game.load_save() and Game.p.money == 321, "and it loads")
+
 func play_view() -> void:
 	var k := "drop"
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): k = x.substr(3)
 	seed(3); main.begin(); main.cast_off(); main.hud.toasts.clear(); Game.p.tallies.drop = 1
 	if k == "seeds": await run(1.2); main.hud.toasts.clear(); press("move_right"); await run(1.6); main.hud._place_life = 0; await shot("pv_seeds"); return
 	if k == "rank": Game.gain(60); main.pause_with("rank"); await shot("pv_rank"); return
+	if k.begins_with("dev"): main.dev.page = k.substr(3); main.dev.enter(); if k == "devtitle": main.quit_to_title()
+	if k.begins_with("devgo"): main.dev.boss(DevMode.BOSSES[int(k.substr(5))]); await run(2.0); main.hud.toasts.clear()
+	if k.begins_with("dev"): await run(.5); await shot("pv_" + k); return
 	if k == "report": Game.p.haul = 412; Game.p.mult = 2.3; Game.p.best = 300; Game.land([{"uid": "a", "item": "mail"}]); main.dock(); await run(2.5); await shot("pv_report"); return
 	if k == "dash": await put(Vector2(100, -12)); main.hud.toasts.clear(); Game.p.haul = 240; Game.p.mult = 2.4; for i in 4: var q: Drone = main.calls._drone(main.sub.planar() + Vector2(7 + i * 3, 2.0 * (i % 3) - 1), Vector2.INF, i == 2); q.chase = true
 	if k == "dash": main.sub.face_dir = 1; await tap_hold("boost"); main.sub.safe = .7; await shot("pv_dash"); return

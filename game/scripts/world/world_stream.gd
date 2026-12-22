@@ -100,6 +100,11 @@ func update_view(center: Vector2, half: Vector2, blocking := false) -> void:
 	for l in layer_nodes:
 		l[0].visible = absf(l[1] - center.x) < half.x * 2.6 + l[2]
 
+## Workers read this node's tables: let them finish before it goes.
+func _exit_tree() -> void:
+	for t in _pending.values(): WorkerThreadPool.wait_for_task_completion(t.task)
+	_pending.clear()
+
 func _blob(a: Array) -> PackedByteArray:
 	return pack.slice(a[0], a[0] + a[1]).decompress(a[2], FileAccess.COMPRESSION_ZSTD)
 

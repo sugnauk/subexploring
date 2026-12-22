@@ -55,6 +55,7 @@ func _title() -> void:
 	if Game.has_save(): v.add_child(Style.button("Continue", func(): if Game.load_save(): main.begin()))
 	v.add_child(Style.button("New expedition company", func(): if Game.has_save(): open("confirm") else: Game.reset(); main.begin()))
 	v.add_child(Style.button("Options", func(): _from = "title"; open("options")))
+	v.add_child(Style.button("Dev mode: see everything", main.dev.enter))
 	if not OS.has_feature("web"): v.add_child(Style.button("Quit", func(): get_tree().quit()))
 
 func _confirm() -> void:
@@ -63,8 +64,11 @@ func _confirm() -> void:
 
 func _pause() -> void:
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
-	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
+	v.add_child(Style.button("Resume", main.resume)); if main.dev.on: v.add_child(Style.button("Dev panel", func(): open("dev")))
+	v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
 	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow loses half of this dive's haul.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
+
+func _dev() -> void: main.dev.build(self)
 
 ## A new rank: one of three, now.
 func _rank() -> void:

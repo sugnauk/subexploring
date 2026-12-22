@@ -1,5 +1,10 @@
 # Development log
 
+## Dev mode
+- `scripts/dev/dev_mode.gd`, from the title screen. A separate save and photo folder, everything unlocked. T opens a panel (places, bosses, animals, events, vessels, world); G steps through every sight. Playtest: `dev` presses every button.
+- Building it showed that the camera would not follow the boat into the caverns dug below the sea floor (Silent Fleet, Anvil Flats, Cathedral Deep). Earlier screenshots placed the camera by hand and hid this. Fixed in `main._camera`; `dev` now checks the boat is on screen at every sight.
+- Quitting while terrain was still decoding could crash. `WorldStream` now waits for its workers.
+
 ## One loop, worth repeating
 Feedback: plenty to do, still hard to make fun. So no new activities; the loop under them changed.
 - Dash (`Submarine._dash`): tap boost. Untouchable for .42 s, breaks drones, slips darts. Drones and seeds give dashes back, so good flying keeps it going.
