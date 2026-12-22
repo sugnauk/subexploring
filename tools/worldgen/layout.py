@@ -89,11 +89,14 @@ def abyss(x, y):
 
 # --- the four great rooms under the floor of the world, each at the depth its painting gives
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
-def rooms(x, y):
+# --- one screen each: rooms cut to the size of a painting (39 x 22 m), centred where the painting is (life/painted_place.gd)
+PLACES = {"vents": (1312, -383.9)}
+def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for cx, cy in PLACES.values()])
+def halls(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
     return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459.6 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
 def tunnels(x, y):
-    return U(cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
+    return U(cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1288, -345), (1282, -364), (1298, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
              cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
              cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
@@ -177,6 +180,7 @@ def back(x, y):
     b = np.full(np.shape(x), .10)
     for cx, cy, rx, ry in ((213, -20, 36, 16), (334, -76, 30, 34), (OX - 16.5, OY - 7.2, 3.4, 2.4), (715, -62, 50, 20), (800, -72, 44, 24), (640, -62, 46, 24), (910, -68, 100, 14), (1166, -226, 58, 22), (1340, -338, 60, 9)):
         b = np.maximum(b, .42 - .32 * np.clip(ell(x, y, cx, cy, rx, ry) / 5, 0, 1))
+    for cx, cy in PLACES.values(): b = np.where((np.abs(x - cx) < 23) & (np.abs(y - cy) < 14), -.55, b)          # walls draw back behind a painting
     return b
 
 
@@ -211,6 +215,7 @@ LANDMARKS = [
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
     dict(id="nave", name="Cathedral Deep", x=1338, y=-441, r=46),
     dict(id="yard", name="The Breakers' Shelf", x=505, y=-88, r=26),
+    dict(id="vents", name="The Lantern Vents", x=1312, y=-384, r=19),
     dict(id="ribbon", name="Ribbon Deep", x=1130, y=-452, r=32),
 ]
 
@@ -220,6 +225,7 @@ def zone(x, y):
     if 1000 < x < 1104 and -152 < y < -110: return "city"
     if 590 < x < 1100 and y < -164 and not (x > 1062 and y > -232): return "fleet" if y > -306 else "anvil"
     if 1030 < x < 1236 and y < -330: return "anvil" if y > -388 else "nave"
+    if 1286 < x < 1338 and -400 < y < -368: return "midnight"
     if 1230 <= x < 1434 and y < -390: return "nave"
     if 600 < x < 1002:
         if y < -38: return "cavern"
@@ -243,6 +249,8 @@ def clear(kind, x, y, z):
     if 1156 < x < 1174 and -235 < y < -222: return True
     for cx, cy in STAGES:                                              # the painted animals bring their own ground
         if abs(x - cx) < 30 and abs(y - cy) < 22: return True
+    for cx, cy in PLACES.values():
+        if abs(x - cx) < 21.5 and abs(y - cy) < 13: return True
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
 

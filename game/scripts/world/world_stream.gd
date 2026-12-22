@@ -217,7 +217,7 @@ func _build_apron() -> void:
 	for zz in [5.0, 8.0, 14.0, 14.2]:      # the last row is a skirt that hides the underside
 		for i in n + 1:
 			var x := bounds.position.x + i * 2.0
-			st.set_color(Color(1, 0, 0, 1)); st.add_vertex(Vector3(x, floor_y(x) - zz * .16 - (0.0 if zz > 5.0 else .25) - (45.0 if zz > 14.1 else 0.0), zz))
+			st.set_color(Color(1, 0, 0, 1)); st.add_vertex(Vector3(x, floor_y(x) - zz * .16 - (0.0 if zz > 5.0 else .25) - (16.0 if zz > 14.1 else 0.0), zz))
 	for j in 3:
 		for i in n:
 			var a := j * (n + 1) + i; var b := a + n + 1

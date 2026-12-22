@@ -21,7 +21,9 @@ uniform float shine = 0.0;        // asks to be touched
 uniform float hide_tint = .30;
 uniform vec4 rest[35]; uniform vec4 cur[35];      // rig 4, a strip along a line: x, y, heading as painted; x, y, heading, mirror now
 uniform float charge = 0.0;       // electric
-uniform float glow = 0.0;
+uniform float glow = 0.0; uniform vec3 beat = vec3(0.0);            // base, swing, rate
+uniform vec4 flow = vec4(0.0); uniform vec2 origin = vec2(0.0);      // what stirs in the water: painting pixels, grain, speed, held at (1 foot, 2 top, 5 smoke rising from its foot)
+uniform vec3 run = vec3(0.0);     // a light running along the piece: where, how wide, how bright
 uniform float crisp = 0.0;        // for a piece laid over its own paint: no veiled rim
 uniform float lost = 0.0;         // 1: only water left
 uniform float gone = 0.0;         // eaten away from its faintest paint
@@ -73,6 +75,11 @@ void fragment() {
 			uv = vec2((p.x - BX) / page.x, p.y / page.y);
 		}
 	}
+	if (flow.x > 0.0) {
+		vec2 p = (origin + uv * page) * flow.y; float hold = flow.w == 1.0 || flow.w == 5.0 ? smoothstep(1.0, .35, uv.y) : flow.w == 2.0 ? smoothstep(0.0, .7, uv.y) : 1.0; float tm = g_time * flow.z;
+		if (flow.w == 5.0) { p.y += tm * 1.4; hold = smoothstep(1.0, .6, uv.y); } else p += vec2(tm * .9, tm * .25);
+		uv += (vec2(noise2(p), noise2(p + 17.3)) - .5) * 2.0 * flow.x * hold / page;
+	}
 	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5 + max(gone * .5, crisp) || (gone > 0.0 && dot(t.rgb, vec3(.34)) < gone * .75)) discard;
 	vec3 c = t.rgb; c *= 1.0 - crease * .7;
 	float organ = smoothstep(.16, .36, c.b - c.r) * smoothstep(.50, .74, c.b) * (1.0 - eye);
@@ -80,6 +87,7 @@ void fragment() {
 	c = mix(c, vec3(.70, .26, .14) * (.25 + dot(c, vec3(.45))), flush * hide_tint * (1.0 - eye) * (1.0 - organ));
 	float pulse = organ * wake * (.10 + .10 * sin(g_time * 1.4 - wp.x * .4) + flush * .7) + eye * flush * .25;
 	pulse += smoothstep(.55, .85, c.r) * smoothstep(.28, .42, c.r - c.b) * smoothstep(.24, .36, c.g) * ember * (.75 + .25 * sin(g_time * 2.1 + wp.x * .6 + wp.y * .9)) + shine * (.18 + .16 * sin(g_time * 4.0));
+	pulse += beat.x + beat.y * sin(g_time * beat.z + wp.x * .5) + run.z * exp(-(UV.x * page.x - run.x) * (UV.x * page.x - run.x) / max(run.y * run.y, 1.0));
 	pulse += glow + charge * .6 * (.2 + .8 * step(.55, noise2(wp.xy * 1.3 + g_time * 9.0)) * smoothstep(.12, .5, c.b)); c = mix(c, vec3(.62, .92, 1.0) * (.35 + dot(c, vec3(.4))), clamp(charge * .35, 0.0, .6));
 	float hour = day > 0.0 ? mix(.55, 1.0, clamp(g_env.x / max(day, .001), 0.0, 1.0)) : 1.0; vec3 lin = to_lin(c);
 	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - .03) * 3.0, 0.0, .5));

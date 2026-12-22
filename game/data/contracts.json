@@ -413,5 +413,19 @@
   "needs": "anvil",
   "at": "ribbon",
   "do": "Learn about the red light"
+ },
+ "vents": {
+  "title": "Lights Over the Chimneys",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "The heat flow says there are chimneys at 4,800 metres, east of the Anvil. The camera says there is a lit street above them. One of those I can explain. Go and look at the other.",
+  "goal": {
+   "type": "research",
+   "of": "lantern_string",
+   "count": 2
+  },
+  "reward": 9800,
+  "needs": "anvil",
+  "at": "vents",
+  "do": "Learn about the lights"
  }
 }

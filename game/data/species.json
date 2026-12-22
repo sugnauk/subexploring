@@ -1635,5 +1635,48 @@
    1344.5,
    -446.6
   ]
+ },
+ "lantern_string": {
+  "name": "String of Lanterns",
+  "sci": "Apolemia lucernaria",
+  "family": "Apolemiidae",
+  "desc": "Not one animal but some thousands, each with one task, holding hands in the dark for sixty metres. The lanterns are the ones whose task is to be seen.",
+  "y": [
+   -385,
+   -383
+  ],
+  "x": [
+   1311,
+   1313
+  ],
+  "rarity": "legendary",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 6,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 6200,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Whatever swims into the threads",
+  "tips": "The Lantern Vents, 4,820 metres, east of Anvil Flats. It dislikes lamps and likes company: put yours out and wait. It answers sonar.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   1312,
+   -383.9
+  ]
  }
 }
