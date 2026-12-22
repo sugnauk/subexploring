@@ -1850,5 +1850,134 @@
    1141.3,
    -233.3
   ]
+ },
+ "deck_mackerel": {
+  "name": "Boat-Deck Mackerel",
+  "sci": "Scomber andromedae",
+  "family": "Scombridae",
+  "desc": "They promenade along the Andromeda's port side at a set hour, turn at the funnel, and promenade back. Someone must have shown them.",
+  "y": [
+   -150.2,
+   -148.2
+  ],
+  "x": [
+   624,
+   626
+  ],
+  "rarity": "rare",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 4,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 45,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Whatever the wreck lets go of",
+  "tips": "Beside the liner Andromeda, 386 metres, through the wall of the trench. Drift, and they will see you aboard.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   625,
+   -149.2
+  ]
+ },
+ "stoker": {
+  "name": "Stokers",
+  "sci": "Atherina caldaria",
+  "family": "Atherinidae",
+  "desc": "Small, silver, always in the boiler room. There has been no fire in there for seventy years. They have not been told.",
+  "y": [
+   -158.5,
+   -156.5
+  ],
+  "x": [
+   671,
+   673
+  ],
+  "rarity": "rare",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 3,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 20,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Rust and hope",
+  "tips": "The Andromeda's boiler room, 418 metres.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   672,
+   -157.5
+  ]
+ },
+ "purser": {
+  "name": "Pursers",
+  "sci": "Atherina quaestor",
+  "family": "Atherinidae",
+  "desc": "They circle the safe in pairs and will not leave it. If the two counts do not agree they begin again.",
+  "y": [
+   -159.2,
+   -157.2
+  ],
+  "x": [
+   717,
+   719
+  ],
+  "rarity": "rare",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 3,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 22,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Loose change",
+  "tips": "The Andromeda's hold, 418 metres. The winch still works.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   718,
+   -158.2
+  ]
  }
 }

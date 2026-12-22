@@ -220,7 +220,8 @@ func _build_apron() -> void:
 			st.set_color(Color(1, 0, 0, 1)); st.add_vertex(Vector3(x, floor_y(x) - zz * .16 - (0.0 if zz > 5.0 else .25) - (16.0 if zz > 14.1 else 0.0), zz))
 	for j in 3:
 		for i in n:
-			var a := j * (n + 1) + i; var b := a + n + 1
+			var a := j * (n + 1) + i; var b := a + n + 1; var at := Vector2(bounds.position.x + i * 2.0, floor_y(bounds.position.x + i * 2.0))
+			if [2.0, -4.0, -10.0, -17.0].any(func(d: float) -> bool: return PaintedScene.owns(at + Vector2(-3, d)) or PaintedScene.owns(at + Vector2(5, d))): continue          # a slope that runs through a painting stays out of it
 			for q in [a, a + 1, b, a + 1, b + 1, b]: st.add_index(q)
 	st.generate_normals(true)
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = _mat("terrain"); mi.extra_cull_margin = 20

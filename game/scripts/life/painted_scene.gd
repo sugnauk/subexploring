@@ -17,6 +17,15 @@ const BOOK := {
 		"seams": {"crys_a": {"at": Vector2(170, 560), "secs": 2.4, "items": ["obsidian"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_b": {"at": Vector2(455, 770), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_c": {"at": Vector2(215, 680), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}}},
 	"doorkeeper": {"art": "vault", "at": Vector2(1141.3, -233.3), "act": "roaming",
 		"res": {"bits": ["shoal"], "face": 1, "beside": Vector2(70, -100), "speed": 260.0, "roam": [130.0, 30.0, .2], "glow": .0, "bends": [[Vector2(552, 284), Vector2(1, -.2), 90.0, .08, 1.1, 0.0], [Vector2(552, 284), Vector2(-1, .2), 90.0, .08, 1.1, 1.4]]}, "grid": {"shoal": [16, 8]}},
+	"deck_mackerel": {"art": "liner", "at": Vector2(625, -149.2), "act": "roaming", "drift": {"whale": [90.0, 14.0, .06]},
+		"res": {"bits": ["shoal"], "face": -1, "beside": Vector2(150, -60), "speed": 260.0, "roam": [150.0, 26.0, .16], "glow": .0, "bends": [[Vector2(1460, 590), Vector2(1, -.35), 200.0, .10, .9, 0.0], [Vector2(1460, 590), Vector2(-1, .35), 200.0, .10, .9, 1.4]]},
+		"seams": {"wheel": {"at": Vector2(1155, 712), "secs": 2.6, "turn": 1.25, "items": ["sextant"], "text": "Turn the wheel", "tale": "wheel"}}, "grid": {"shoal": [20, 10]}},
+	"stoker": {"art": "boiler", "at": Vector2(672, -157.5), "act": "roaming",
+		"res": {"bits": ["shoal"], "face": 1, "beside": Vector2(60, -60), "speed": 0.0, "roam": [0.0, 0.0, .2], "glow": .0, "bends": []},
+		"seams": {"valve_a": {"at": Vector2(116, 687), "secs": 2.2, "turn": 1.0, "items": [], "text": "Open the feed valve", "tale": "valve"}, "valve_b": {"at": Vector2(408, 505), "secs": 2.2, "turn": 1.0, "items": [], "text": "Open the steam valve", "tale": "valve"}, "locker": {"at": Vector2(1560, 410), "secs": 2.8, "items": ["diving_helmet", "gold_bars"], "text": "Empty the paymaster's locker", "tale": "locker"}}},
+	"purser": {"art": "hold", "at": Vector2(718, -158.2), "act": "roaming",
+		"res": {"bits": ["shoal"], "face": 1, "beside": Vector2(60, -60), "speed": 0.0, "roam": [0.0, 0.0, .2], "glow": .0, "bends": []},
+		"seams": {"winch": {"at": Vector2(1248, 345), "secs": 5.0, "turn": 3.0, "items": [], "text": "Wind the winch", "tale": "winch"}}},
 }
 var book: Dictionary
 var off := Vector2.ZERO                       # how far the resident is from where it was painted
@@ -59,8 +68,8 @@ func mind(dt: float, sp: Vector2, ping: bool) -> void:
 	flush = move_toward(flush, 0, dt * .35)
 	if inside and sub.noise > .72 and world(spot()).distance_to(sp) < 13.0 and shy <= 0: shy = 7.0
 	calm_t = calm_t + dt if inside and sub.noise < .42 and shy <= 0 else 0.0
-	if shy > 0: state = "away"; want += Vector2(signf(world(spot()).x - sp.x) * 420.0, -40)
-	elif calm_t > 2.0: state = "visiting"; var side := signf(spot().x - paint_px(sp).x + .01); want = paint_px(sp) + Vector2(r.beside.x * side, r.beside.y) - (bits[main_bit()].pv as Vector2)
+	if shy > 0 and float(r.speed) > 0.0: state = "away"; want += Vector2(signf(world(spot()).x - sp.x) * 420.0, -40)
+	elif calm_t > 2.0 and float(r.speed) > 0.0: state = "visiting"; var side := signf(spot().x - paint_px(sp).x + .01); want = paint_px(sp) + Vector2(r.beside.x * side, r.beside.y) - (bits[main_bit()].pv as Vector2)
 	else: state = "calm"
 	var go := (want - off).limit_length(float(r.speed) * (1.7 if shy > 0 else 1.0)); drift = drift.lerp(go, 1.0 - exp(-dt * 1.3)); off += drift * dt
 	if absf(drift.x) > 26.0: face = move_toward(face, signf(drift.x) * float(r.face), dt * 2.4)
@@ -93,5 +102,9 @@ func step_body(_dt: float) -> void:
 		bits[k].m.set_shader_parameter("glow", float(r.glow) + flush * .9)
 	for k in book.get("sway", {}): var q: Array = book.sway[k]; place(k, bits[k].pv, sin(g * float(q[1]) + bits[k].pv.x) * float(q[0]) * (1.0 + float(ring_glow.get(k, 0.0)) * 1.5))
 	for k in ring_glow: bits[k].m.set_shader_parameter("glow", ring_glow[k])
-	for k in work: bits[k].m.set_shader_parameter("gone", work[k] * .98); bits[k].n.visible = work[k] < 1.0; bits[k].m.set_shader_parameter("shine", 1.0 if _pull > 0 else 0.0)
+	for k in book.get("drift", {}): var q: Array = book.drift[k]; place(k, (bits[k].pv as Vector2) + Vector2(sin(g * float(q[2])) * float(q[0]), sin(g * float(q[2]) * 2.3) * float(q[1])), sin(g * float(q[2]) * 2.3 + 1.2) * .03); bits[k].m.set_shader_parameter("glow", flush * .35)
+	for k in work:
+		bits[k].m.set_shader_parameter("shine", 1.0 if _pull > 0 else 0.0); var q: Dictionary = book.seams[k]
+		if q.has("turn"): place(k, bits[k].pv, work[k] * TAU * float(q.turn))
+		else: bits[k].m.set_shader_parameter("gone", work[k] * .98); bits[k].n.visible = work[k] < 1.0
 	var w := world(spot()); pos = Vector3(w.x, w.y, -4.0); position = pos; frame = centre - w

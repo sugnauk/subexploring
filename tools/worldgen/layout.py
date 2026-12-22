@@ -90,13 +90,13 @@ def abyss(x, y):
 # --- the four great rooms under the floor of the world, each at the depth its painting gives
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
 # --- one screen each: rooms cut to the size of a painting (39 x 22 m), centred where the painting is (life/painted_place.gd)
-PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "volcano": (1262, -349.6), "vault": (1141.3, -233.3)}
+PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "volcano": (1262, -349.6), "vault": (1141.3, -233.3), "liner": (625, -149.2), "boiler": (672, -157.5), "hold": (718, -158.2)}
 def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for k, (cx, cy) in PLACES.items() if k != "cavern"])
 def halls(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
     return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459.6 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
 def tunnels(x, y):
-    return U(cap(x, y, [(1190, -462), (1232, -474), (1284, -484), (1322, -482)], [5.5, 5, 4.8, 5]), cap(x, y, [(1352, -480), (1392, -482), (1420, -470), (1440, -452)], [5, 4.8, 4.8, 5]), cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1290, -346), (1291, -364), (1299, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
+    return U(cap(x, y, [(594, -150), (610, -150)], [6.5, 6.5]), cap(x, y, [(640, -153), (656, -156)], [4.8, 4.8]), cap(x, y, [(688, -159), (702, -159)], [4.8, 4.8]), cap(x, y, [(728, -164), (735, -192), (729, -222)], [4.8, 4.6, 5]), cap(x, y, [(1190, -462), (1232, -474), (1284, -484), (1322, -482)], [5.5, 5, 4.8, 5]), cap(x, y, [(1352, -480), (1392, -482), (1420, -470), (1440, -452)], [5, 4.8, 4.8, 5]), cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1290, -346), (1291, -364), (1299, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
              cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
              cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
@@ -217,6 +217,9 @@ LANDMARKS = [
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
     dict(id="nave", name="Cathedral Deep", x=1338, y=-441, r=46),
     dict(id="yard", name="The Breakers' Shelf", x=505, y=-88, r=26),
+    dict(id="andromeda", name="The Andromeda", x=625, y=-149, r=19),
+    dict(id="boiler_room", name="The Boiler Room", x=672, y=-157, r=18),
+    dict(id="engine_hold", name="The Engine Hold", x=718, y=-158, r=18),
     dict(id="young_cone", name="The Young Cone", x=1262, y=-349, r=19),
     dict(id="orchard", name="The Glass Orchard", x=1338, y=-480, r=19),
     dict(id="vents", name="The Lantern Vents", x=1312, y=-384, r=19),

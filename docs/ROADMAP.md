@@ -36,7 +36,9 @@ One screen each, the size of the painting, cut into layers (`art/paint/place.py`
 | The limestone cathedral | 126 m, the great hall of the Echo Caverns | Done: blind fish gather round quiet boats, an amethyst geode |
 | The Young Cone | 2,340 m, on the way from the anvil to Mount Cinder | Done: erupts on a rhythm and throws its stones, the lava arch is the shelter, three crystals |
 | The great door | 860 m, the Drowned Observatory | Done: three lamps answer sonar, a lever lifts the weight, the wheel turns, the iris opens; replaces the three singing stones |
-| Liner exterior, boiler room, hold | 386 and 418 m | To do |
+| The Andromeda | 386 m, through the trench wall | Done: mackerel escort, a whale that sings back, the ship's wheel turns |
+| Its boiler room | 418 m | Done: two valves make the boiler breathe and throw the boat upward, the paymaster's locker |
+| Its hold and engine | 418 m | Done: the winch lowers the hook and lifts the safe |
 | Coral trees, kelp forest, home reef | 54, 32 and 24 m | To do |
 
 All seven painted animals are in. Not yet known: whether each encounter is fun and fairly pitched, which needs people playing.

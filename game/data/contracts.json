@@ -469,5 +469,21 @@
   "needs": "anvil",
   "at": "young_cone",
   "do": "Learn about the young cone"
+ },
+ "andromeda": {
+  "title": "The Andromeda",
+  "who": "Lena Marsh, wreck insurance",
+  "text": "Two liners went down that winter and we have only ever found one. The current past the trench wall smells of coal. If there is a hole in that wall I would very much like you to be the one who looks into it.",
+  "goal": {
+   "type": "visit",
+   "places": [
+    "andromeda",
+    "boiler_room",
+    "engine_hold"
+   ]
+  },
+  "reward": 3400,
+  "needs": "marigold",
+  "do": "Pass through"
  }
 }
