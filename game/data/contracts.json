@@ -275,7 +275,7 @@
  "cinder": {
   "title": "Mount Cinder",
   "who": "Dr. Imke Vasa, marine biologist",
-  "text": "The seismograph has been shaking since spring. Reach the crater and the glass tunnels beneath it. Mind the heat.",
+  "text": "The seismograph has been shaking since spring. Reach the mountain and the glass tunnels beneath it. Mind the heat.",
   "goal": {
    "type": "visit",
    "places": [
@@ -468,7 +468,7 @@
   "reward": 8200,
   "needs": "anvil",
   "at": "young_cone",
-  "do": "Learn about the young cone"
+  "do": "Learn about Mount Cinder"
  },
  "andromeda": {
   "title": "The Andromeda",

@@ -13,7 +13,7 @@ const BOOK := {
 	"cave_shoal": {"art": "cavern", "at": Vector2(715, -59), "act": "roaming",
 		"res": {"bits": ["shoal"], "face": -1, "beside": Vector2(60, -120), "speed": 190.0, "roam": [70.0, 22.0, .22], "glow": .0, "bends": [[Vector2(1190, 270), Vector2(1, -.3), 240.0, .10, .7, 0.0], [Vector2(1190, 270), Vector2(-1, .3), 240.0, .10, .7, 1.4]]},
 		"seams": {"gem": {"at": Vector2(1540, 505), "secs": 3.2, "items": ["amethyst", "amethyst"], "text": "Free the amethyst", "tale": "geode"}}, "grid": {"shoal": [24, 12]}},
-	"young_cone": {"art": "volcano", "at": Vector2(1262, -349.6), "act": "resting", "own": true,
+	"young_cone": {"art": "volcano", "at": Vector2(1321.2, -276.3), "act": "resting", "own": true,
 		"seams": {"crys_a": {"at": Vector2(170, 560), "secs": 2.4, "items": ["obsidian"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_b": {"at": Vector2(455, 770), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_c": {"at": Vector2(215, 680), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}}},
 	"doorkeeper": {"art": "vault", "at": Vector2(1141.3, -233.3), "act": "roaming",
 		"res": {"bits": ["shoal"], "face": 1, "beside": Vector2(70, -100), "speed": 260.0, "roam": [130.0, 30.0, .2], "glow": .0, "bends": [[Vector2(552, 284), Vector2(1, -.2), 90.0, .08, 1.1, 0.0], [Vector2(552, 284), Vector2(-1, .2), 90.0, .08, 1.1, 1.4]]}, "grid": {"shoal": [16, 8]}},
@@ -48,10 +48,12 @@ var _pull := 0.0
 const REEF := Vector2(100, -12.6)             # the painted home reef (life/home_reef.gd) and those who were painted in it
 const DEN := Vector2(85.55, -20.0)
 const DEN_Z := -3.2
+const CINDER := Rect2(1274, -330, 126, 104)          # the painted mountain
 static func den(p: Vector2) -> bool: return p.is_equal_approx(DEN)
 static func cast(id: String, p: Vector2) -> bool: return Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p) and (id == "octopus" and den(p) or id == "angelfish" and p.is_equal_approx(Vector2(106.0, -13.6)) or id == "turtle" and p.is_equal_approx(Vector2(110.5, -10.8)))
 static func owns(p: Vector2) -> bool:
 	if Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
+	if CINDER.has_point(p): return true
 	for k in BOOK: if Rect2(BOOK[k].at - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
 	return false
 func names() -> Dictionary: return {"calm": book.get("act", "roaming"), "visiting": "investigating", "away": "fleeing"}

@@ -34,7 +34,7 @@ One screen each, the size of the painting, cut into layers (`art/paint/place.py`
 | The Lantern Vents | 4,820 m, between Ribbon tunnels and the glass tunnels | Done: string of lanterns answers sonar and comes down in the dark, two gold seams, throwing updraughts |
 | The Glass Orchard | 11,620 m, beneath Cathedral Deep | Done: the ray flies beside quiet boats, four globes ring a chord, a pearl to lift |
 | The limestone cathedral | 126 m, the great hall of the Echo Caverns | Done: blind fish gather round quiet boats, an amethyst geode |
-| The Young Cone | 2,340 m, on the way from the anvil to Mount Cinder | Done: erupts on a rhythm and throws its stones, the lava arch is the shelter, three crystals |
+| Mount Cinder | open water, 1,000 to 2,100 m | Done: the painted volcano grown into a mountain sixty metres high under a column of smoke, with the arch beside it and lava tubes beneath running through to Midnight Canyon |
 | The great door | 860 m, the Drowned Observatory | Done: three lamps answer sonar, a lever lifts the weight, the wheel turns, the iris opens; replaces the three singing stones |
 | The Andromeda | 386 m, through the trench wall | Done: mackerel escort, a whale that sings back, the ship's wheel turns |
 | Its boiler room | 418 m | Done: two valves make the boiler breathe and throw the boat upward, the paymaster's locker |

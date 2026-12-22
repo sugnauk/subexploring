@@ -1766,17 +1766,17 @@
   ]
  },
  "young_cone": {
-  "name": "The Young Cone",
+  "name": "Mount Cinder",
   "sci": "Mons novus",
   "family": "Not an animal",
   "desc": "The society argued for two hours over whether a volcano may have a page in here. It moves, it feeds, it grows, it has moods and it throws things. The motion was carried.",
   "y": [
-   -350.6,
-   -348.6
+   -277.3,
+   -275.3
   ],
   "x": [
-   1261,
-   1263
+   1320,
+   1322
   ],
   "rarity": "epic",
   "kind": "giant",
@@ -1792,7 +1792,7 @@
   "curious": 0.0,
   "light": 0.0,
   "active": "any",
-  "size_cm": 5200,
+  "size_cm": 6200,
   "rig": 0,
   "body": 6.0,
   "z": [
@@ -1800,12 +1800,12 @@
    -3
   ],
   "diet": "The sea bed",
-  "tips": "2,340 metres, on the way from the anvil to Mount Cinder. When the ground hums, get under the arch.",
+  "tips": "East of the drowned observatory, in open water. When the ground hums, get under the old lava arch on its western side.",
   "beat": 1.0,
   "amp": 0.05,
   "home": [
-   1262,
-   -349.6
+   1321.2,
+   -276.3
   ]
  },
  "doorkeeper": {

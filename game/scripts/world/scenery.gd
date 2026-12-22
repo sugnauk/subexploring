@@ -9,10 +9,7 @@ var sets: Array = []             # [node, centre, radius]: shown only when near
 var vault: Node3D
 var vault_body: StaticBody3D
 var _vault_k := 0.0
-var _bombs: GPUParticles3D
-var _erupt := 9.0
 var _heat_said := 0.0
-var _blast: OmniLight3D
 
 static func paint(col: Color, emit := 0.0, sid := 0.0) -> Array: return [Color(col.r, col.g, col.b, 1.0 - emit), Vector2(sid, 0)]
 static func poly(st: SurfaceTool, v: Array, p: Array, uv = null) -> void:
@@ -56,11 +53,6 @@ func build() -> void:
 	var v: Dictionary = ix.vault; vault = _model("ruin_vault", Vector3(v.x, v.y, -1.7), .96); _place(vault, Vector2(v.x, v.y), 8); vault_body = _wall(Vector2(v.x, v.y), Vector2(.8, 5.6))
 	for q in ix.lava: _lava(q[0], q[1], q[2])
 	for q in ix.hero.get("lava_smoker", []): var p := _plume(1.0 * float(q[3]), 22); p.position = Vector3(q[0], q[1] + 5.2 * q[3], q[2]); _place(p, Vector2(q[0], q[1] + 8), 14)
-	var big := _plume(4.2, 44); big.position = Vector3(1336, -306, -5); _place(big, Vector2(1336, -290), 30)
-	_bombs = GPUParticles3D.new(); _bombs.amount = 34; _bombs.lifetime = 3.6; _bombs.one_shot = true; _bombs.explosiveness = .86; _bombs.emitting = false; _bombs.position = Vector3(1336, -309, -2)
-	var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0, 1, 0); pm.spread = 27; pm.initial_velocity_min = 8; pm.initial_velocity_max = 21; pm.gravity = Vector3(0, -8.5, 0); pm.scale_min = .25; pm.scale_max = 1.1; pm.damping_min = .4; pm.damping_max = 1.2; pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(3, .2, 1.4); _bombs.process_material = pm
-	var bm := SphereMesh.new(); bm.radius = .42; bm.height = .7; bm.radial_segments = 7; bm.rings = 4; _bombs.draw_pass_1 = bm; _bombs.material_override = WorldStream._mat("lava"); _bombs.visibility_aabb = AABB(Vector3(-40, -20, -10), Vector3(80, 60, 20)); add_child(_bombs)
-	_blast = OmniLight3D.new(); _blast.position = Vector3(1336, -298, 1); _blast.omni_range = 34; _blast.light_color = Color("ff7a2a"); _blast.light_energy = 0; add_child(_blast)
 
 func reset() -> void:
 	_vault_k = 1.0 if Game.p.flags.get("vault", false) else 0.0; _pose_vault()
@@ -137,11 +129,6 @@ func step(dt: float) -> void:
 		if k > 0 and not sub.def.heat:
 			sub.hurt(dt * (2.0 + 13.0 * k), "heat", true); main.hud.hit()
 			if _heat_said <= 0: _heat_said = 5.0; Game.toast.emit("Hull temperature climbing", "warn"); Sfx.play("creak", .7, 1.2)
-	_erupt -= dt; _blast.light_energy = move_toward(_blast.light_energy, 0, dt * 2.6)
-	if _erupt < 0:
-		_erupt = randf_range(11, 19); var d := pos.distance_to(Vector2(1336, -300))
-		if d < 110: _bombs.restart(); _bombs.emitting = true; _blast.light_energy = 7.0; Game.thump.emit(clampf(1.0 - d / 90.0, .1, .7)); Sfx.play("rumble", clampf(1.2 - d / 90.0, .2, 1.0))
-		if d < 22 and pos.y > -304 and not sub.def.heat: sub.hurt(9, "lava bomb")
 
 func show_near(cam: Vector2, half: Vector2) -> void:
 	for s in sets: var d: Vector2 = (s[1] - cam).abs() - half; s[0].visible = maxf(d.x, d.y) < float(s[2]) + 10.0

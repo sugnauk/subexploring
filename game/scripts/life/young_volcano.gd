@@ -1,18 +1,21 @@
 class_name YoungVolcano
 extends PaintedScene
-## The young volcano of 2,340 m (art/paint/volcano.py). It breathes in for a while and then throws its stones at whatever is in the open; the lava arch is the one roof in the place.
+## Mount Cinder (art/paint/volcano.py): the painted summit, sixty metres of mountain built from its lava, and the arch beside it. It breathes in for a while and then throws its stones at whatever is in the open; the lava arch is the one roof in the place.
 
 const VENT := Vector2(1240, 470)
 const ARCH := Rect2(190, 300, 500, 290)          # painting pixels in which the arch keeps stones off
 const REST := 15.0
 const TELL := 3.2
 const BLOW := 8.4
-const FLY := 2.3
+const FLY := 2.8
 var hits := 0
 var hid := 0.0
 var fire := 0.0
 var stones := {}                                  # name -> {from, to, high, t0, hot}
 
+func build() -> void:
+	super(); stage = Rect2(1270, -332, 134, 116); view_size = 46.0; pin = .3; param(["cone", "left"], "crisp", .22); place("far", Vector2(1100, 1385), 0.0, 1.0, 1.9)
+func radius() -> float: return 9.0
 func names() -> Dictionary: return {"resting": "resting", "rumbling": "about to blow", "blowing": "erupting"}
 func label() -> String: return names().get(state, "resting")
 func roofed(p: Vector2) -> bool: return ARCH.has_point(p)
@@ -23,7 +26,7 @@ func enter(s: String) -> void:
 	hits = 0; hid = 0.0; Game.thump.emit(.5); Sfx.play("rumble", 1.0); var me := paint_px(eco.sub.planar()); var i := 0; stones.clear()
 	for k in bits:
 		if not k.begins_with("bomb"): continue
-		var there := me + Vector2(rng.randf_range(-60, 60), 0) if i % 3 == 0 else Vector2(rng.randf_range(140, 1560), rng.randf_range(460, 760)); stones[k] = {"to": there, "high": rng.randf_range(330, 420), "t0": .35 * i, "hit": false, "aim": i % 3 == 0}; i += 1
+		var there := me + Vector2(rng.randf_range(-60, 60), 0) if i % 3 == 0 else me + Vector2(rng.randf_range(-620, 620), rng.randf_range(-60, 260)); stones[k] = {"to": there, "high": rng.randf_range(330, 420), "t0": .35 * i, "hit": false, "aim": i % 3 == 0}; i += 1
 func mind(dt: float, sp: Vector2, ping: bool) -> void:
 	var inside := here(sp); var me := paint_px(sp); _pull -= dt; fire = move_toward(fire, {"rumbling": .5, "blowing": 1.0}.get(state, 0.0), dt * .7)
 	if inside and ping: tale("answer"); hint = "Pressure under the cone. It blows again soon"
@@ -62,4 +65,4 @@ func step_body(_dt: float) -> void:
 	for k in ["fire", "smoke", "haze"]: bits[k].m.set_shader_parameter("glow", fire * (.35 if k == "fire" else .05))
 	bits.cone.m.set_shader_parameter("ember", .15 + fire * .9); place("fire", (bits.fire.pv as Vector2), 0.0, 1.0, 1.0 + fire * .12 + sin(g * 5.0) * .012 * (1.0 + fire))
 	for k in work: bits[k].m.set_shader_parameter("gone", work[k] * .98); bits[k].n.visible = work[k] < 1.0; bits[k].m.set_shader_parameter("shine", 1.0 if _pull > 0 else 0.0)
-	var w := world(Vector2(1240, 430)); pos = Vector3(w.x, w.y, -4.0); position = pos; frame = centre - w
+	var w := world(Vector2(1240, 430)); pos = Vector3(w.x, w.y, -4.0); position = pos; frame = Vector2(-4, -14)

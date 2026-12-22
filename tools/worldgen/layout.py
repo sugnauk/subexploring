@@ -74,9 +74,10 @@ def abyss(x, y):
     ruin = U(box(x, y, 1116, -250, 1222, -207, .8), box(x, y, 1092, -250, 1119, -233.6, .5), box(x, y, 1074, -250, 1096, -238, .5), box(x, y, 1128, -209, 1140, -196, .6), box(x, y, 1196, -209, 1206, -200, .6), box(x, y, 1096, -214, 1120, -210.6, .5))
     ruin = CUT(ruin, box(x, y, 1108, -233.4, 1127, -216, .6), box(x, y, 1154, -233.8, 1176, -224.6, .3), cap(x, y, [(1165, -229), (1165.2, -229)], [5.3, 5.3]), box(x, y, 1170, -233.4, 1212, -215, .6), box(x, y, 1146, -225, 1154, -204, .4), box(x, y, 1184, -246, 1191, -231, .4), box(x, y, 1176, -247, 1214, -240, .6))
     # the volcano: a cone with a throat, and a lava tube passing under it
-    cone = np.maximum((y - (-298 - np.abs(x - 1336) * .92)) * .73, -356 - y)
-    cone = CUT(cone, cap(x, y, [(1336, -290), (1336, -312)], [8, 5]), cap(x, y, [(1286, -344), (1310, -337), (1340, -339), (1364, -334), (1392, -343)], [5, 4.6, 6, 4.4, 5]), cap(x, y, [(1364, -334), (1372, -324), (1390, -318)], [3.6, 3.4, 4.4]))
-    vents = U(cap(x, y, [(1262, -330), (1263, -300), (1258, -284)], [7, 4, 2.4]), CUT(U(box(x, y, 1396, -358, 1428, -326, 2)), ell(x, y, 1412, -343, 9, 9.5)), box(x, y, 1424, -420, 1440, -348, 3))
+    # the mountain itself is painted (life/young_volcano.py, CINDER below); this is the crust it stands on, the cliff its arch springs from, and the tubes underneath
+    cone = U(np.maximum((y + 331.5 + .5 * np.sin(x * .5)) * .9, np.maximum(1262 - x, np.maximum(x - 1400, -358 - y))), box(x, y, 1238, -356, 1274, -250, 3), box(x, y, 1240, -356, 1281, -287, 2), box(x, y, 1240, -356, 1289, -296, 2), box(x, y, 1240, -356, 1297, -305, 2))
+    cone = CUT(cone, cap(x, y, [(1286, -344), (1310, -341), (1340, -341.5), (1364, -340), (1392, -343)], [5, 4.6, 6, 4.8, 5]), cap(x, y, [(1364, -340), (1376, -334), (1388, -324)], [4, 3.8, 4.6]), cap(x, y, [(1300, -341), (1305, -332), (1307, -324)], [4, 3.8, 4.4]))
+    vents = U(CUT(U(box(x, y, 1396, -358, 1428, -326, 2)), ell(x, y, 1412, -343, 9, 9.5)), box(x, y, 1424, -420, 1440, -348, 3))
     # the lumen garden: tiers of dark cliffs around a bowl
     tier = U(box(x, y, 1436, -496, 1462, -420, 3), box(x, y, 1458, -496, 1482, -462, 2), box(x, y, 1500, -474.5, 1520, -470.5, 1.4), box(x, y, 1507, -486, 1513, -472, 1), box(x, y, 1540, -486, 1556, -471, 1.6), box(x, y, 1552, -486, 1572, -462, 2),
              box(x, y, 1570, -496, 1620, -446, 3), box(x, y, 1584, -470, 1630, 20, 5), box(x, y, 1530, -455, 1550, -451, 1.4), cap(x, y, [(1590, -430), (1562, -432), (1550, -431)], [6, 3, 1.4]))
@@ -91,15 +92,17 @@ def abyss(x, y):
 # --- the four great rooms under the floor of the world, each at the depth its painting gives
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
 # --- one screen each: rooms cut to the size of a painting (39 x 22 m), centred where the painting is (life/painted_place.gd)
-PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "volcano": (1262, -349.6), "vault": (1141.3, -233.3), "liner": (625, -149.2), "boiler": (672, -157.5), "hold": (718, -158.2), "trees": (806, -25.9), "kelp": (645, -16.4), "reef": (100, -12.6)}
+PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "vault": (1141.3, -233.3), "liner": (625, -149.2), "boiler": (672, -157.5), "hold": (718, -158.2), "trees": (806, -25.9), "kelp": (645, -16.4), "reef": (100, -12.6)}
+CINDER = (1272, 1402, -331, -215)          # Mount Cinder: the painted mountain and its smoke, in open water (life/young_volcano.gd)
+def cinder(x, y, m=0.0): return (x > CINDER[0] - m) & (x < CINDER[1] + m) & (y > CINDER[2] - m) & (y < CINDER[3] + m)
 def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for k, (cx, cy) in PLACES.items() if k != "cavern"])
 def halls(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
     return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459.6 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
 def tunnels(x, y):
     return U(cap(x, y, [(594, -150), (610, -150)], [6.5, 6.5]), cap(x, y, [(640, -153), (656, -156)], [4.8, 4.8]), cap(x, y, [(688, -159), (702, -159)], [4.8, 4.8]), cap(x, y, [(728, -164), (735, -192), (729, -222)], [4.8, 4.6, 5]), cap(x, y, [(1190, -462), (1232, -474), (1284, -484), (1322, -482)], [5.5, 5, 4.8, 5]), cap(x, y, [(1352, -480), (1392, -482), (1420, -470), (1440, -452)], [5, 4.8, 4.8, 5]), cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1290, -346), (1291, -364), (1299, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
-             cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
-             cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
+             cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -342), (1266, -341), (1288, -344)], [6, 5, 4.8, 5]), cap(x, y, [(1243, -342), (1250, -310), (1251, -276), (1255, -244)], [5, 4.6, 4.6, 5]),
+             cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1388, -343), (1408, -343), (1434, -340)], [4.8, 5.4, 5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
 def furnish(x, y):
     """Ledges, cones and boulders standing inside the great rooms, and the slab the Sleeping City lies on."""
@@ -184,6 +187,7 @@ def back(x, y):
     for cx, cy, rx, ry in ((213, -20, 36, 16), (334, -76, 30, 34), (OX - 16.5, OY - 7.2, 3.4, 2.4), (715, -62, 50, 20), (800, -72, 44, 24), (640, -62, 46, 24), (910, -68, 100, 14), (1166, -226, 58, 22), (1340, -338, 60, 9)):
         b = np.maximum(b, .42 - .32 * np.clip(ell(x, y, cx, cy, rx, ry) / 5, 0, 1))
     for cx, cy in PLACES.values(): b = np.where((np.abs(x - cx) < 23) & (np.abs(y - cy) < 14), -.55, b)          # walls draw back behind a painting
+    b = np.where(cinder(x, y, 2), -.55, b)
     return b
 
 
@@ -208,7 +212,7 @@ LANDMARKS = [
     dict(id="geode", name="The Geode", x=772, y=-87, r=11),
     dict(id="ruins", name="The Drowned Observatory", x=1134, y=-226, r=26),
     dict(id="vault", name="The Tide Vault", x=1192, y=-225, r=15),
-    dict(id="volcano", name="Mount Cinder", x=1336, y=-292, r=26),
+    dict(id="volcano", name="Mount Cinder", x=1345, y=-292, r=30),
     dict(id="lava_tube", name="The Glass Tunnels", x=1340, y=-338, r=24),
     dict(id="canyon", name="Midnight Canyon", x=1512, y=-296, r=40),
     dict(id="court", name="The Emperor's Court", x=1552, y=-350, r=19),
@@ -223,7 +227,7 @@ LANDMARKS = [
     dict(id="andromeda", name="The Andromeda", x=625, y=-149, r=19),
     dict(id="boiler_room", name="The Boiler Room", x=672, y=-157, r=18),
     dict(id="engine_hold", name="The Engine Hold", x=718, y=-158, r=18),
-    dict(id="young_cone", name="The Young Cone", x=1262, y=-349, r=19),
+    dict(id="young_cone", name="The Lava Arch", x=1298, y=-280, r=14),
     dict(id="orchard", name="The Glass Orchard", x=1338, y=-480, r=19),
     dict(id="vents", name="The Lantern Vents", x=1312, y=-384, r=19),
     dict(id="ribbon", name="Ribbon Deep", x=1130, y=-452, r=32),
@@ -262,6 +266,7 @@ def clear(kind, x, y, z):
     for cx, cy in PLACES.values():
         if abs(x - cx) < 21.5 + max(z, 0) and abs(y - cy) < 13 + max(z, 0) * 2: return True
         if kind[:4] in ("kelp", "tree") and abs(x - cx) < 23 and cy - 32 < y < cy + 13: return True         # nothing tall grows up into one from below
+    if cinder(x, y, 1) and not (x < 1300 and z > -2.4 and z < 1.5): return True          # only the ledges under the arch are planted
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
 
@@ -314,7 +319,7 @@ HERO = [
 ]
 
 
-DRESS.update(Q.DRESS); HERO = [p for p in HERO + Q.PLACE if not any(abs(p[1] - cx) < 21 and abs(p[2] - cy) < 13 for cx, cy in PLACES.values())]
+DRESS.update(Q.DRESS); HERO = [p for p in HERO + Q.PLACE if not any(abs(p[1] - cx) < 21 and abs(p[2] - cy) < 13 for cx, cy in PLACES.values()) and not (cinder(p[1], p[2]) or p[1] in (1262, 1284, 1282))]
 
 
 def arch_a(x, y):   # hanging double arch, reference 1 left background (traced from the painting)
@@ -375,4 +380,4 @@ for _x, _t, _z, _s, _f in [(1011, -119, -16, .85, 0), (1037, -121, -30, 1.1, 1),
 for _l in LAYERS:                       # hanging arches ride above the sea floor
     if _l[0] == "arch_a" and _l[1] != 92.8: _l[2] = 11.0 * _l[4]
 _by = bed(np.arange(X0, X1 + 1, 1.0))
-LAYERS = [l for l in LAYERS if not any(abs(l[1] - PLACES[k][0]) < 21 + 11 * l[4] and l[3] > -20 for k in ("reef", "trees", "kelp")) and not any(abs(l[1] - cx) < 34 + abs(l[3]) * .7 and cy - 70 < l[2] + float(_by[int(l[1] - X0)]) < cy + 22 for cx, cy in STAGES[1:])]          # nothing looms behind the paintings
+LAYERS = [l for l in LAYERS if not any(abs(l[1] - PLACES[k][0]) < 21 + 11 * l[4] and l[3] > -20 for k in ("reef", "trees", "kelp")) and not any(abs(l[1] - cx) < 34 + abs(l[3]) * .7 and cy - 70 < l[2] + float(_by[int(l[1] - X0)]) < cy + 22 for cx, cy in STAGES[1:]) and not (1240 < l[1] < 1430 and l[3] > -70)]          # nothing looms behind the paintings

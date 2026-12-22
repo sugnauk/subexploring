@@ -1,5 +1,12 @@
 # Development log
 
+## Mount Cinder
+
+- The painted volcano was one screen in a small cave, next to a plain modelled cone. They are now one place: 17 painting pixels to the metre instead of 43, in open water.
+- The painting shows only a summit, so `art/paint/volcano.py` builds the rest from it: shoulders of the painted lava laid row over row, each throwing a shadow on the one behind, and the painted smoke stacked into a column.
+- Half-solid edges show as pale bands over anything but plain water, so smoke and embers now thin out in grains.
+- The camera pulls back to 46 m there. Rock you can touch: the ledges under the arch and the crust at the foot. The slopes themselves are scenery behind the boat.
+
 ## Painted squid, submarines and midnight tank
 
 - The squid keeps its behaviour. Its body is one cut-out that ripples, and ten arms are strips of painted arm drawn along the simulated curves. The painting ends at the frame, so the tail was extended.
