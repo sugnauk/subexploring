@@ -427,5 +427,33 @@
   "needs": "anvil",
   "at": "vents",
   "do": "Learn about the lights"
+ },
+ "orchard": {
+  "title": "An Orchard, If You Like",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "Below the Cathedral the sonar draws spheres. Hanging. With something growing in each of them. I have stopped sending these charts to the committee. Please go and tell me what I am looking at.",
+  "goal": {
+   "type": "research",
+   "of": "ghost_ray",
+   "count": 2
+  },
+  "reward": 21000,
+  "needs": "ribbon",
+  "at": "orchard",
+  "do": "Learn about the glass orchard"
+ },
+ "cathedral_fish": {
+  "title": "The Congregation",
+  "who": "Otto Brandt, caver",
+  "text": "There is a hall in the Echo Caverns with a window in its roof. Every day at noon the fish go to it. They have no eyes. Go and sit with them a while and tell me I am not going soft.",
+  "goal": {
+   "type": "research",
+   "of": "cave_shoal",
+   "count": 2
+  },
+  "reward": 1500,
+  "needs": "banks",
+  "at": "caverns",
+  "do": "Learn about the white fish"
  }
 }

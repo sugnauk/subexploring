@@ -1678,5 +1678,91 @@
    1312,
    -383.9
   ]
+ },
+ "ghost_ray": {
+  "name": "Star-Drawn Ray",
+  "sci": "Mobula constellata",
+  "family": "Mobulidae",
+  "desc": "You can see the garden through it. The gold on its back is a sky, though not one anybody has charted. It has the manners of a very old cat.",
+  "y": [
+   -481.5,
+   -479.5
+  ],
+  "x": [
+   1337,
+   1339
+  ],
+  "rarity": "legendary",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 6,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 1900,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Light, as far as anyone can tell",
+  "tips": "The Glass Orchard, 11,620 metres, beneath Cathedral Deep. Be still and it will come alongside.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   1338,
+   -480.5
+  ]
+ },
+ "cave_shoal": {
+  "name": "Cathedral Fish",
+  "sci": "Astyanax ecclesiae",
+  "family": "Characidae",
+  "desc": "White as candle wax and quite blind. They cross the light shaft all day in good order and could not tell you why it is warm there.",
+  "y": [
+   -60,
+   -58
+  ],
+  "x": [
+   714,
+   716
+  ],
+  "rarity": "rare",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 4,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 95,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "What falls down the shaft",
+  "tips": "The great hall of the Echo Caverns, 126 metres. Drift, and let them find you.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   715,
+   -59
+  ]
  }
 }

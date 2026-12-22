@@ -57,6 +57,7 @@ func populate(world_seed: int) -> void:
 				tries += 1; var p := Vector2(r.randf_range(z[0], z[1]), r.randf_range(z[2], z[3]))
 				if stream.clearance(p) < maxf(1.2 + float(d.scale) * float(d.body) * .4, 2.0 if d.kind == "school" else 0.0): continue
 				placed.append(p); n += 1
+		if d.kind != "giant": placed = placed.filter(func(q: Vector2) -> bool: return not PaintedScene.owns(q))          # nothing swims across a painting but what was painted there
 		for i in placed.size(): sites.append({"id": id, "at": placed[i], "seed": hash([id, i, world_seed]), "node": null})
 
 func mesh_of(id: String) -> Mesh:
@@ -107,6 +108,7 @@ func _new_animal(id: String) -> Creature:
 		"anvil_crab": return AnvilCrab.new()
 		"oarfish": return RibbonFish.new()
 		"lantern_string": return LanternVents.new()
+		"ghost_ray", "cave_shoal": return PaintedScene.new()
 		"breaker": return Breaker.new()
 		"old_whale": return OldWhale.new()
 		"lantern_jelly": return LanternJelly.new()

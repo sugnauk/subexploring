@@ -3,9 +3,9 @@
 from cutter import *
 RND = np.random.default_rng(7)
 def tele(img, hole, r=5): return cv2.inpaint((np.clip(img, 0, 1) * 255).astype(np.uint8), nd.binary_dilation(hole, iterations=2).astype(np.uint8), r, cv2.INPAINT_TELEA).astype(np.float32) / 255
-def smooth(img, hole, grain=.008):
+def smooth(img, hole, grain=.008, avoid=None):
     """Open water behind something removed: the surrounding colour drawn across the gap (pyramid fill)."""
-    ok = (~nd.binary_dilation(hole, iterations=3)).astype(np.float32); lv = [(img * ok[..., None], ok)]
+    ok = ~nd.binary_dilation(hole, iterations=3); ok = (ok if avoid is None else ok & ~avoid).astype(np.float32); lv = [(img * ok[..., None], ok)]
     while min(lv[-1][1].shape) > 4: c, w = lv[-1]; s = (max(1, w.shape[1] // 2), max(1, w.shape[0] // 2)); lv.append((cv2.resize(c, s, interpolation=cv2.INTER_AREA), cv2.resize(w, s, interpolation=cv2.INTER_AREA)))
     f = lv[-1][0] / np.maximum(lv[-1][1], 1e-4)[..., None]
     for c, w in lv[-2::-1]: up = cv2.GaussianBlur(cv2.resize(f, (w.shape[1], w.shape[0]), interpolation=cv2.INTER_LINEAR), (0, 0), 1.2); k = np.clip(w, 0, 1)[..., None]; f = c + up * (1 - k)

@@ -56,12 +56,12 @@ def banks(x, y):
     gard = U(box(x, y, 764, -31, 770, -18, 1), box(x, y, 760, -20.4, 776, -17.4, .8), box(x, y, 798, -31, 803, -20, 1), box(x, y, 812, -31, 816, -20, 1), box(x, y, 793, -21.4, 820, -18.2, .9),
              box(x, y, 836, -31, 856, -24.4, 1), box(x, y, 842, -26, 853, -20.6, 1), box(x, y, 785, -31, 792, -26.2, .8))
     d = U(d, kelp, gard)
-    hall = U(ell(x, y, 715, -61, 36, 15.5), ell(x, y, 800, -67, 32, 12.5), ell(x, y, 772, -87, 13, 6.5), ell(x, y, 660, -78, 14, 7),
+    hall = U(box(x, y, 696, -69.5, 733.7, -48.7, 1.6), cap(x, y, [(684, -62), (700, -61)], [6, 6]), cap(x, y, [(690, -52), (700, -54)], [4, 4]), cap(x, y, [(740, -46), (734, -53), (728, -54)], [5, 5, 4]), ell(x, y, 800, -67, 32, 12.5), ell(x, y, 772, -87, 13, 6.5), ell(x, y, 660, -78, 14, 7),
              cap(x, y, [(590, -66), (622, -62), (650, -59), (690, -62)], [5, 4.2, 4.4, 6]), cap(x, y, [(747, -10), (746, -34), (736, -52)], [4.6, 4.2, 7]),
              cap(x, y, [(740, -64), (775, -66)], [5, 5]), cap(x, y, [(795, -76), (782, -86)], [3.6, 4]), cap(x, y, [(645, -61), (650, -74)], [3.6, 4]),
              cap(x, y, [(826, -66), (870, -73), (930, -65), (1010, -72)], [5, 4, 5.4, 5]), cap(x, y, [(690, -52), (664, -42), (640, -46), (624, -60)], [4, 3.2, 3.6, 3.6]), cap(x, y, [(930, -64), (936, -46), (934, -24)], [3.8, 3.2, 3.4]))
     # flowstone left standing in the great halls
-    keep = U(cap(x, y, [(700, -80), (701, -66)], [5, 1.4]), cap(x, y, [(722, -80), (722, -70)], [7, 2.6]), cap(x, y, [(728, -44), (727, -54)], [4, 1.0]), cap(x, y, [(690, -44), (691, -51)], [4, 1]),
+    keep = U(
              cap(x, y, [(812, -82), (812, -73)], [6, 1.8]), cap(x, y, [(790, -53), (790, -60)], [4, 1.0]))
     return U(CUT(d, hall), np.maximum(keep, U(hall, d)))
 
@@ -90,13 +90,13 @@ def abyss(x, y):
 # --- the four great rooms under the floor of the world, each at the depth its painting gives
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
 # --- one screen each: rooms cut to the size of a painting (39 x 22 m), centred where the painting is (life/painted_place.gd)
-PLACES = {"vents": (1312, -383.9)}
-def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for cx, cy in PLACES.values()])
+PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59)}
+def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for k, (cx, cy) in PLACES.items() if k != "cavern"])
 def halls(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
     return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459.6 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
 def tunnels(x, y):
-    return U(cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1288, -345), (1282, -364), (1298, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
+    return U(cap(x, y, [(1190, -462), (1232, -474), (1284, -484), (1322, -482)], [5.5, 5, 4.8, 5]), cap(x, y, [(1352, -480), (1392, -482), (1420, -470), (1440, -452)], [5, 4.8, 4.8, 5]), cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1288, -345), (1282, -364), (1298, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
              cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
              cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
@@ -130,7 +130,9 @@ def sealed(x, y):
     court = s(1504, 1510, x) * s(1590, 1580, x) * s(-333, -337, y) * s(-372, -367, y)
     narrows = s(1424, 1430, x) * s(1480, 1474, x) * s(-328, -331, y) * s(-354, -351, y)
     bore = np.clip((3 - tunnels(x, y)) / 4, 0, 1) * np.clip(rooms(x, y) / 9, 0, 1) * s(600, 612, x)
-    return np.maximum.reduce([cave, hall, tube, pit, moon, court, narrows, bore])
+    out = np.maximum.reduce([cave, hall, tube, pit, moon, court, narrows, bore])
+    for cx, cy in PLACES.values(): out = out * np.clip(np.maximum(np.abs(x - cx) - 20, np.abs(y - cy) - 12) / 3, 0, 1)          # a painting is its own rear wall
+    return out
 
 
 def sandy(x, y):
@@ -215,6 +217,7 @@ LANDMARKS = [
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
     dict(id="nave", name="Cathedral Deep", x=1338, y=-441, r=46),
     dict(id="yard", name="The Breakers' Shelf", x=505, y=-88, r=26),
+    dict(id="orchard", name="The Glass Orchard", x=1338, y=-480, r=19),
     dict(id="vents", name="The Lantern Vents", x=1312, y=-384, r=19),
     dict(id="ribbon", name="Ribbon Deep", x=1130, y=-452, r=32),
 ]
@@ -303,7 +306,7 @@ HERO = [
 ]
 
 
-DRESS.update(Q.DRESS); HERO += Q.PLACE
+DRESS.update(Q.DRESS); HERO += [p for p in Q.PLACE if not any(abs(p[1] - cx) < 21 and abs(p[2] - cy) < 13 for cx, cy in PLACES.values())]
 
 
 def arch_a(x, y):   # hanging double arch, reference 1 left background (traced from the painting)

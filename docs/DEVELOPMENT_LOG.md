@@ -1,5 +1,17 @@
 # Development log
 
+## Painted places
+The places in the reference paintings are now rebuilt from the paintings themselves, the way the animals were.
+
+- `art/paint/place.py` cuts a painting into a far plate, middle ground, near ground, a dark front and whatever moves. The painted boat, its lamp beam and the instruments are taken out and the water behind them is filled in from its surroundings.
+- Each place is a room 39 x 22 m (`PLACES` in `layout.py`), so the painting fills the screen at the normal camera height and the player's boat is the size of the painted one. The world's rear wall is left out behind it.
+- `PaintedScene` runs places from one table: a resident that visits quiet boats and flees loud ones, things to work loose, things that ring. A place needs its own class only for something the table cannot say (`LanternVents`).
+- Half-transparent paint shows water colour through it. That is right for glows and wrong for light shafts, which left a grey patch; shafts are opaque paint.
+- Ordinary shoals no longer spawn inside these rooms.
+- The `play` test failed after the world was re-baked: its pilot ranked up during a chase and never answered the upgrade screen, which pauses the game. The pilot now answers it.
+
+Tests: `places`, `place_vents`, views `vents`, `orchard`, `cavern` in `giant_view`.
+
 ## The whale, the oarfish and the Cathedral Jelly (new)
 All three are cut from their paintings like the sawfish, and the drafts in `art/blender` are gone.
 - **The Old Whale** (`art/paint/old_whale.py`, `life/old_whale.gd`): comes close to a boat that hangs still, and sings one, two and three calls in turn. Answer each with the same number of sonar pulses (`flags.song`). The modelled grave in front of her was removed; her own painted wreck stands there now.

@@ -1,0 +1,36 @@
+"""The great door of 860 m (art/paintings/vault.jpg).  python3 art/paint/vault.py [preview.png]"""
+from place import *
+c = Place("vault", "vault.jpg"); S0 = c.src
+c.wipe([[(14, 10), (226, 10), (226, 110), (14, 110)]], stamp=True, src=(XX < 330) & (YY > 100) & (YY < 420)); RAD = disc(1581, 88, 77) > .5; c.src = heal(c.src, RAD, (XX > 1440) & (YY < 260) & ~nd.binary_dilation(RAD, iterations=5) & (np.hypot(XX - 1365, YY - 320) > 262), 160, 36, 400, 2)
+BOAT = [(130, 385), (200, 385), (250, 400), (300, 425), (330, 412), (360, 405), (388, 395), (390, 342), (408, 342), (410, 385), (440, 395), (480, 420), (500, 435), (836, 365), (860, 380), (850, 470), (836, 520), (720, 520), (640, 505), (500, 480), (470, 505), (350, 505), (310, 490), (250, 470), (130, 415)]
+c.src = smooth(c.src, (poly(BOAT) > .5) & ~(poly([(690, 560), (690, 510), (740, 500), (750, 462), (785, 462), (785, 500), (760, 560)]) > .5) & ~((XX > 792) & (YY > 370)) & ~((XX > 200) & (XX < 318) & (YY < 440)) & ~(XX < 104), avoid=(S0[..., 0] > .35) | (S0.mean(-1) > .5))
+src = c.src
+A = [(0, 0), (652, 0), (640, 75), (590, 90), (590, 150), (570, 150), (560, 115), (540, 180), (530, 115), (505, 112), (498, 72), (480, 130), (470, 206), (456, 130), (440, 170), (428, 70), (400, 72), (370, 90), (335, 140), (322, 190), (312, 215), (308, 330), (318, 510), (200, 510), (205, 330), (210, 210), (190, 170), (184, 260), (170, 180), (150, 200), (150, 290), (120, 330), (100, 330), (95, 440), (110, 460), (150, 456), (164, 480), (140, 540), (205, 536), (205, 505), (285, 505), (292, 598), (350, 598), (402, 652), (560, 650), (566, 604), (580, 580), (580, 540), (636, 540), (640, 560), (630, 510), (660, 500), (690, 520), (696, 545), (782, 548), (784, 580), (800, 560), (838, 560), (836, 600), (880, 584), (928, 590), (932, 655), (962, 690), (962, 746), (890, 748), (840, 694), (790, 672), (740, 676), (690, 690), (650, 720), (636, 770), (560, 750), (520, 750), (480, 800), (440, 800), (480, 860), (500, H), (0, H)]
+D = [(905, 120), (900, 90), (925, 90), (960, 130), (962, 0), (W, 0), (W, H), (1180, H), (1200, 860), (1240, 790), (1150, 752), (962, 746), (962, 690), (932, 655), (930, 588), (960, 560), (900, 560), (890, 480), (850, 410), (800, 420), (795, 392), (812, 376), (836, 372), (836, 330), (870, 304), (900, 330), (905, 300), (902, 230)]
+near = np.maximum(c.grab([A], 7, least=300), c.grab([D], 9, keep=(XX > 1000) & (YY < 700), least=500))
+C0 = np.array([1365.0, 330.0]); rr = np.hypot(XX - C0[0], YY - C0[1]); th = np.degrees(np.arctan2(YY - C0[1], XX - C0[0]))
+# what moves
+gd = np.hypot(XX - 1045, YY - 232); full = src.copy(); yy = np.clip(464 - YY, 0, H - 1); xx = np.clip(2090 - XX, 0, W - 1); full = np.where((XX > 1088)[..., None], src[yy, xx], full); bracket = (XX > 1056) & (YY > 206) & (YY < 260); full = np.where((bracket & (gd < 110))[..., None], src[yy, xx], full)
+brown = nd.binary_opening((full[..., 0] > full[..., 2] * 1.04) & (full.mean(-1) > .13)); gear = nd.binary_closing(brown & (gd < 106), iterations=2) | (gd < 26); lab, n = nd.label(gear); gear = lab == lab[232, 1045]
+WT = c.grab([[(984, 540), (1000, 522), (1014, 512), (1024, 506), (1026, 340), (1048, 340), (1050, 506), (1062, 514), (1080, 540), (1080, 625), (1062, 642), (1048, 652), (1024, 652), (1010, 642), (986, 624)]], 4, least=60)
+lever = c.grab([[(716, 542), (726, 520), (752, 492), (752, 474), (766, 466), (780, 474), (778, 492), (762, 498), (740, 524), (732, 542)]], 3, least=40)
+gone = nd.binary_dilation(gear & (XX < 1092) & ~bracket, iterations=3) | nd.binary_dilation(WT > .3, iterations=4); wallsrc = (XX > 966) & (XX < 1090) & (YY > 330) & (YY < 660) & ~nd.binary_dilation(WT > .3, iterations=8); base = heal(src, gone, wallsrc | ((XX > 1150) & (XX < 1180) & (YY > 520) & (YY < 600)), 170, 26, 600, 1); base = np.where((gone & (gd < 112))[..., None], base * .75, base)
+lv = nd.binary_dilation(lever > .3, iterations=3); base = smooth(base, lv & (YY < 512), .004); base = tele(base, lv & (YY >= 512), 5)
+disc_ = rr < 171
+within = cv2.resize(src[690:860, 640:900], (360, 360), interpolation=cv2.INTER_CUBIC); inn = base.copy(); inn[150:510, 1185:1545] = within; g = np.clip(1 - np.hypot((XX - 1365) / 150.0, (YY - 420) / 110.0), 0, 1)[..., None]; inn = inn * (.30 + .5 * np.clip(1 - rr / 171, 0, 1))[..., None] + g * np.array([.85, .60, .20]) * .75
+vs = np.asarray(Image.open(os.path.join(ROOT, "art/paintings/vents.webp")).convert("RGB")).astype(np.float32) / 255; hoard = cv2.resize(vs[450:660, 1330:1550], (264, 252), interpolation=cv2.INTER_CUBIC); hm = np.clip((hoard[..., 0] - hoard[..., 2] * 1.25 - .10) * 4, 0, 1)[..., None]; q = inn[300:552, 1234:1498]; q[:] = q * (1 - hm) + hoard * hm      # what gleams inside is the painter's own gold
+c.layer("within", soft(rr < 176), -4.4, 1.0, rgb=np.clip(inn, 0, 1), pivot=(1365, 330), glow=[.08, .08, 1.1])
+for i, rim in enumerate((-140, -80, -20, 40, 100, 160)):
+    s0 = rim - 42 * (1 - np.clip((rr - 20) / 150, 0, 1)); m = disc_ & (np.mod(th - s0, 360) < 60.6) & (rr > 1); mid = np.radians(rim + 18); c.layer("blade%d" % i, soft(m), -3.8 - i * .02, 1.0, rgb=base, pivot=(1365, 330), way=[float(np.cos(mid)), float(np.sin(mid))])
+hidn = nd.binary_dilation(near > .3, iterations=6); sand = soft(poly([(620, 800), (700, 790), (760, 800), (836, 830), (960, 840), (1050, 850), (1200, 860), (1240, H), (470, H), (520, 860)])) * (near < .5)
+far = smooth(base, hidn & (YY < 560) | nd.binary_dilation(near > .3, iterations=3), avoid=(base.mean(-1) < .16) | (S0[..., 0] > .42)); c.layer("far", np.ones((H, W)), -11.0, c.edges(20, 20, 0), rgb=far)
+c.layer("sand", nd.binary_dilation(sand > .5, iterations=3) * 1.0, -5.0, 1.0, rgb=base, down=90, flow=[2.5, .03, .8, 0], glow=[0, .08, 1.0]); c.layer("near", near * (1 - soft(disc_)), -3.2, 1.0, rgb=base, down=90)
+FI = (poly([(468, 270), (500, 255), (560, 260), (640, 266), (640, 290), (600, 312), (470, 304)]) > .5); wet = smooth(src, FI, 0); fish = np.clip(np.abs(src - wet).max(-1) * 6 - .5, 0, 1) * FI
+c.layer("gear", soft(gear), -3.1, 1.0, rgb=full, pivot=(1045, 232)); rack = soft((XX > 1092) & (XX < 1136) & (YY < 350) & (YY > 110) & (gd < 118)) ; c.layer("rack", np.maximum(rack, soft(bracket & (XX < 1172)) * 1.0) * near, -3.0, 1.0, rgb=src)
+c.layer("weight", WT, -2.95, 1.0, rgb=src, pivot=(1036, 340)); c.layer("lever", lever, -2.9, 1.0, rgb=src, pivot=(724, 540))
+cy = nd.binary_dilation((src[..., 1] > .72) & (src[..., 0] < src[..., 1] * .92), iterations=3)
+for i, (x, y) in enumerate([(1365, 90), (1210, 430), (1548, 430)]): m = cy & (np.hypot(XX - x, YY - y) < 34); gold = src.copy(); k = src.mean(-1, keepdims=True); gold = np.clip(k * np.array([1.35, 1.0, .45]) * 1.1, 0, 1); c.layer("lamp%d" % i, soft(m), -2.9, 1.0, rgb=gold, pivot=(x, y), glow=[.4, .2, 2.0])
+far_f = far
+c.light("shoal", fish, -8.0, rgb=S0, pivot=(552, 284), flow=[1.6, .06, 2.2, 0])
+c.fronts({"front_l": [(0, 660), (40, 680), (90, 720), (136, 760), (150, 784), (200, 780), (250, 810), (320, 836), (380, 850), (420, 900), (480, 896), (506, H), (0, H)], "front_r": [(1190, H), (1230, 926), (1270, 930), (1310, 880), (1350, 876), (1370, 900), (1400, 870), (1440, 860), (1480, 830), (1540, 820), (1556, 760), (1610, 750), (1620, 700), (1650, 650), (W, 640), (W, H)]}, z=6.0)
+c.done(sys.argv[1] if len(sys.argv) > 1 else None)

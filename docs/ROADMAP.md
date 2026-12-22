@@ -26,10 +26,23 @@ Bosses, one at a time (shared base `life/giant.gd`):
 | Cathedral Jelly | Cathedral Deep, 9,460 m | Done: cut from the painting, a stinging wave to dash or shelter from, a lantern that charges the boat |
 | The Ribbon King (oarfish) | Ribbon Deep, 9,850 m | Done: cut from the painting, leads quiet visitors, rings noisy ones |
 
+### Painted places
+One screen each, the size of the painting, cut into layers (`art/paint/place.py`, `life/painted_place.gd`, `life/painted_scene.gd`).
+
+| Place | Where | State |
+| --- | --- | --- |
+| The Lantern Vents | 4,820 m, between Ribbon tunnels and the glass tunnels | Done: string of lanterns answers sonar and comes down in the dark, two gold seams, throwing updraughts |
+| The Glass Orchard | 11,620 m, beneath Cathedral Deep | Done: the ray flies beside quiet boats, four globes ring a chord, a pearl to lift |
+| The limestone cathedral | 126 m, the great hall of the Echo Caverns | Done: blind fish gather round quiet boats, an amethyst geode |
+| The young volcano | 2,340 m | Painting cut, room not built |
+| The great door | 860 m, the Observatory | Painting cut, room not built |
+| Liner exterior, boiler room, hold | 386 and 418 m | To do |
+| Coral trees, kelp forest, home reef | 54, 32 and 24 m | To do |
+
 All seven painted animals are in. Not yet known: whether each encounter is fun and fairly pitched, which needs people playing.
 
 Built: course keeping (`sub/nav.gd`): a route through open water to the current contract, home or any point on the chart.
 
 Built: things to do on every dive (`scripts/play`): sunseeds, five kinds of live call, Harrow drones, rank and perks. Next here: more kinds of call per region, and drones that suit the deep.
 
-Next candidates: the hydrothermal vents painting with mining equipment, the wreck exterior painting, the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.
+Next candidates: the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.

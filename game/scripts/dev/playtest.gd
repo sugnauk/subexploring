@@ -365,6 +365,20 @@ func place_vents() -> void:
 		var w := g.world(LanternVents.SEAMS[k]); ok(main.stream.clearance(w) > 1.2, "%s can be reached" % k); await _hold(g, w, .3, func(): return false, 0); ok(g.can_tug(w), "and held"); for i in 60 * 4: g.tug(1.0 / 60)
 		await _hold(g, w, .3, func(): return false, 0)
 	ok(int(Game.p.flags.seams) == 3 and _has(g.id, "seam") and main.salvage.live.keys().any(func(k): return k.begins_with("lantern_string")), "both seams worked"); ok(not g.can_tug(g.world(Vector2(1490, 505))), "once"); Game.accept("vents"); ok(Game.is_ready("vents"), "contract closes")
+## Every place that runs on PaintedScene: at rest as painted, answers, visits, seams, chimes, contract. at=<species> for one of them.
+func places() -> void:
+	var only := ""
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): only = x.substr(3)
+	for sid in PaintedScene.BOOK:
+		if only != "" and only != sid: continue
+		var b: Dictionary = PaintedScene.BOOK[sid]; var c: Vector2 = b.at; var at := c + Vector2(-9.2, -.2); var g: PaintedScene = await _meet(sid, at); ok(main.stream.clearance(at) > 1.8 and main.stream.clearance(c + Vector2(8, 0)) > 1.8, "%s: open water" % sid); ok(g.off.length() < 260, "near where it was painted")
+		main.sonar.ping(); await _hold(g, at, 1.2, func(): return _has(sid, "answer"), 0); ok(_has(sid, "answer"), "answers"); ok(await _hold(g, at, 26, func(): return _has(sid, "visit"), 0), "visits a quiet boat (%s, %.1f m)" % [g.state, g.world(g.spot()).distance_to(at)]); ok(await _hold(g, g.world(g.spot()) + Vector2(3, 0), 3, func(): return g.state == "away", 1.3), "flees a loud one")
+		for k in b.get("seams", {}): var w: Vector2 = g.world(b.seams[k].at); ok(main.stream.clearance(w) > 1.0, "%s in reach (%.1f)" % [k, main.stream.clearance(w)]); await _hold(g, w, .3, func(): return false, 0); ok(g.can_tug(w), "held"); for i in 60 * 5: g.tug(1.0 / 60)
+		for k in b.get("seams", {}): ok(_has(sid, b.seams[k].tale) and g.work[k] >= 1.0, "%s worked loose" % k)
+		if b.has("chimes"): for q in b.chimes.at: var w: Vector2 = g.world(q); ok(main.stream.clearance(w) > .9, "globe in reach"); await _hold(g, w, .25, func(): return false, 0)
+		if b.has("chimes"): ok(_has(sid, b.chimes.tale), "all rung")
+		await scene_extra(sid, g); for q in Data.contracts: if Data.contracts[q].goal.get("of", "") == sid: Game.accept(q); ok(Game.is_ready(q), "contract %s closes" % q)
+func scene_extra(_sid: String, _g: PaintedScene) -> void: pass
 func giant_jelly() -> void:
 	var out := Vector2(1319, -448.6); var g: LanternJelly = await _meet("lantern_jelly", out); ok(await _hold(g, out, 14, func(): return g.phase() < .2, 0), "threads cycle"); var under := g.world(LanternJelly.POCKET.get_center()); ok(main.stream.clearance(under) > 1.5, "room beneath the lantern"); main.sub.battery = 55; await _hold(g, under, 12, func(): return g.phase() > 11.0)
 	ok(main.sub.battery > 90, "the lantern charges the boat (%d)" % int(main.sub.battery)); ok(_has(g.id, "lantern"), "recorded"); ok(main.sub.hull > 99, "and the wave passes over it"); var r := g.world(Vector2(1440, 700)); var l := g.world(Vector2(350, 700)); ok(await _hold(g, r, 14, func(): return g.phase() < .1), "wait for the wave")
@@ -376,7 +390,7 @@ func giant_jelly() -> void:
 func giant_view() -> void:
 	var st := "octopus"
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): st = x.substr(3)
-	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "oarfish": ["oarfish", 1119.8, -454.4, 1130, -454.1], "whale": ["old_whale", 874.3, -269, 890, -268], "jelly": ["lantern_jelly", 1321.5, -448.7, 1338, -442.2], "vents": ["lantern_string", 1303.2, -384.4, 1312, -383.9]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
+	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "oarfish": ["oarfish", 1119.8, -454.4, 1130, -454.1], "whale": ["old_whale", 874.3, -269, 890, -268], "jelly": ["lantern_jelly", 1321.5, -448.7, 1338, -442.2], "vents": ["lantern_string", 1303.2, -384.4, 1312, -383.9], "orchard": ["ghost_ray", 1329, -480.7, 1338, -480.5], "cavern": ["cave_shoal", 705.7, -59.2, 715, -59]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
 	var skip := func(sec: float) -> void: for i in int(sec * 60): sub.position = Vector3(at.x, at.y, 0); sub.linear_velocity = Vector3.ZERO; sub.noise = .1; main.eco.time += 1.0 / 60; g.step(1.0 / 60)
 	match st:
 		"octopus": g._enter("stirring"); skip.call(4.3)
@@ -397,7 +411,8 @@ func giant_view() -> void:
 		"oarfish_right": g._lead(); g.speed = 330; skip.call(22.0)
 		"oarfish_ring": g._ring(g.paint_px(at)); skip.call(3.9)
 		"whale_far": g._enter("coming"); skip.call(4.0)
-		"vents": skip.call(3.0)
+		"vents", "orchard", "cavern": skip.call(1.5)
+		"orchard_visit", "cavern_visit": skip.call(14.0)
 		"vents_dark": sub.lights = false; skip.call(7.0)
 		"jelly": skip.call(4.0)
 		"jelly_live": main.eco.time = 0.0; skip.call(9.9)
@@ -497,6 +512,7 @@ func nav_view() -> void:
 	main.pause_with("map"); await run(.2); await shot("nv_map"); main.resume(); Game.p.visited = main.stream.index.landmarks.map(func(l): return l.id); Game.p.active = ["first_light", "voice", "hill", "marigold"]; main.nav.follow("voice"); main.pause_with("map"); await shot("nv_map_late"); main.resume(); await run(.4); await shot("nv_deep"); main.pause_with("pause"); await shot("nv_pause"); main.resume(); main.dock(); main.screens._tab = "Moorings"; main.screens.open("harbour"); await shot("nv_moor")
 
 func _steer(to: Vector2) -> void:
+	if main.screens.current == "rank": Game.p.picks = 0; main.resume()          # ranked up on the way: the sea waits until that is answered
 	var v: Vector2 = main.sub.velocity(); var d: Vector2 = to - main.sub.planar() - v * .25; d = d.limit_length(2.0) / 2.0; press("boost", d.length() > .9 and v.length() < 14)
 	for a in [["move_right", d.x], ["move_left", -d.x], ["move_up", d.y], ["move_down", -d.y]]:
 		if a[1] > .05: Input.action_press(a[0], a[1])
