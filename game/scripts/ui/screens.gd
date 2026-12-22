@@ -65,7 +65,7 @@ func _confirm() -> void:
 func _pause() -> void:
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
 	v.add_child(Style.button("Resume", main.resume)); if main.dev.on: v.add_child(Style.button("Dev panel", func(): open("dev")))
-	v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
+	v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); if Game.p.story.open: v.add_child(Style.button("The Atlas", func(): open("atlas"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
 	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow loses half of this dive's haul.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
 
 func _dev() -> void: main.dev.build(self)
@@ -101,6 +101,36 @@ func _report() -> void:
 
 func _line(v: Control, a: String, b: String, col: Color, sz: int) -> Control:
 	var h := HBoxContainer.new(); v.add_child(h); var q := Style.label(a, sz, col); q.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(q); h.add_child(Style.label(b, sz, col)); return h
+
+const VOICE := {"Dr. Imke Vasa": Style.CYAN, "Dr. Sena Okafor": Style.TEAL}
+## Somebody at the harbour has something to say.
+func _scene() -> void:
+	var q: Array = main.story.queue[0]; var v := panel(Vector2(980, 0), Vector2(.62, .5))
+	if q[0] != "": var t := TextureRect.new(); t.texture = Story.page(q[0]); t.custom_minimum_size = Vector2(880, 496); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; v.add_child(t)
+	v.add_child(Style.label(q[1], 22, VOICE.get(q[1], Style.AMBER))); var w := Style.label(q[2], 33, Style.TEXT, 900); w.custom_minimum_size.y = 150; v.add_child(w)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); v.add_child(h); _first = Style.button("Go on", main.story.go_on); h.add_child(_first); if main.story.queue.size() > 1: h.add_child(Style.button("Skip", main.story.said))
+
+func _atlas() -> void:
+	var v := panel(Vector2(1180, 880)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("The Atlas", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); _first = Style.button("Close", main.resume); top.add_child(_first); _h_atlas(scroller(v, Vector2(1120, 740)))
+
+func _h_atlas(l: Control) -> void:
+	var st: Story = main.story
+	if not Game.p.story.open: l.add_child(Style.label("An empty binder, stamped HALCYON. Nobody at the harbour remembers whose it was.", 22, Style.DIM, 1000)); return
+	if Game.p.story.done: l.add_child(Style.label("Complete. Drawn by Maren of the Halcyon, and finished by you.", 22, Style.AMBER, 1000)); l.add_child(Style.button("See it whole", func(): open("ending")))
+	else: var g: Dictionary = st.goal(); var on: bool = Game.p.nav.mode == "story"; _card(l, "%s   %s" % [g.title, g.name], g.do, "", "Course set" if on else "Set course", func(): main.nav.story(); open(current), on)
+	for i in range(st.step_i() - 1, -1, -1):
+		var q: Dictionary = st.book.steps[i]; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 24); l.add_child(h); var t := TextureRect.new(); t.texture = Story.page(q.id); t.custom_minimum_size = Vector2(440, 248); t.size_flags_vertical = SIZE_SHRINK_BEGIN; h.add_child(t)
+		var v := VBoxContainer.new(); h.add_child(v); v.add_child(Style.label("%d   %s" % [i + 1, q.title], 22, Style.AMBER)); for x in q.lines: v.add_child(Style.label(x, 22, Style.DIM, 600))
+
+func _ending() -> void:
+	var v := panel(Vector2(1640, 0)); v.add_child(Style.label("The Atlas", 44, Style.AMBER)); var g := GridContainer.new(); g.columns = 4; v.add_child(g); var best := {}
+	for q in main.story.book.steps: var t := TextureRect.new(); t.texture = Story.page(q.id); t.custom_minimum_size = Vector2(384, 216); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; g.add_child(t)
+	for x in Game.p.photos: if best.is_empty() or x.score > best.score: best = x
+	var last := PanelContainer.new(); last.custom_minimum_size = Vector2(384, 216); last.add_theme_stylebox_override("panel", Style.box(Color("e8dcbc"), Color("0d223a"), 2, 14)); g.add_child(last); var tx := Style.photo(best.get("file", ""))
+	if tx: var r := TextureRect.new(); r.texture = tx; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; last.add_child(r)
+	else: last.add_child(Style.label("This page is yours.", 22, Color("0d223a")))
+	v.add_child(Style.label("The last page is %s. Species met: %d. Places found: %d. Dives: %d. Deepest: %s m. There is still more sea." % ["your best photograph" if tx else "still blank, and yours", Game.species_known(), Game.p.visited.size(), int(Game.p.stats.expeditions), Style.money(int(Game.p.stats.deepest)).trim_suffix(" cr")], 22, Style.TEXT, 1560))
+	_first = Style.button("Keep exploring", func(): open(main.story.after if not main.playing else "atlas")); v.add_child(_first)
 
 func _options() -> void:
 	var v := panel(Vector2(1120, 0)); v.add_child(Style.label("Options", 33)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 40); v.add_child(h)
@@ -157,6 +187,7 @@ func _map() -> void:
 	var add := func(txt: String, tag: String, cb: Callable) -> void:
 		var b := Style.button(txt, func(): cb.call(); ink.call(); m.frame()); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = 370; l.add_child(b); bs.append([b, tag]); if _first == null: _first = b
 	add.call("Lantern Harbour", "Heading homeLantern Harbour", nav.home)
+	if main.story.live(): var sg: Dictionary = main.story.goal(); add.call("%s\n%s" % [sg.title, sg.name], sg.title + sg.name, nav.story)
 	if Game.p.active.size(): l.add_child(Style.label("Contracts", 22, Style.DIM))
 	for c in Game.p.active: var g := nav.goal_of(c); if not g.is_empty(): add.call(g.title, g.title + g.name, nav.follow.bind(c))
 	var been: Array = Game.landmarks.filter(func(q): return q.id in Game.p.visited and q.id != "harbour")
@@ -165,16 +196,16 @@ func _map() -> void:
 	ink.call(); m.chosen.connect(ink)
 	v.add_child(Style.label("Click a place or open water to set a course. Wheel zooms, drag moves the chart.", 22, Style.DIM))
 
-const TABS := ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorings", "Aquarium"]
+const TABS := ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorings", "Aquarium", "Atlas"]
 func turn_tab(d: int) -> void: _tab = TABS[posmod(TABS.find(_tab) + d, TABS.size())]; Sfx.play("ui", .7); open("harbour")
 
 func _harbour() -> void:
-	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour   Rank %d" % Game.p.rank, 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.button("Chart", func(): open("map"))); top.add_child(Style.button("Journal", func(): open("journal"))); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
-	var tabs := HBoxContainer.new(); v.add_child(tabs)
+	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour   Rank %d" % Game.p.rank, 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.button("Chart", func(): open("map"))); top.add_child(Style.button("Journal", func(): open("journal"))); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER)); var off := Style.button("Cast off", main.cast_off); off.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); top.add_child(off)
+	var tabs := HBoxContainer.new(); tabs.add_theme_constant_override("separation", 6); v.add_child(tabs)
 	for n in TABS:
 		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3)); _first = b
 		tabs.add_child(b)
-	var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; tabs.add_child(s); var off := Style.button("Cast off", main.cast_off); off.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); tabs.add_child(off); var l := scroller(v, Vector2(1120, 660)); call("_h_" + _tab.to_lower(), l)
+	var l := scroller(v, Vector2(1120, 660)); call("_h_" + _tab.to_lower(), l)
 	v.add_child(Style.label("%s and %s change page" % ([Settings.key_name("rotate_left"), Settings.key_name("rotate_right")] if not Settings.using_pad else ["LB", "RB"]), 22, Style.DIM))
 
 func _card(l: Control, title: String, body: String, note: String, btn: String, cb: Callable, dis := false, col := Style.TEXT) -> void:

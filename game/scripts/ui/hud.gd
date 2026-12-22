@@ -38,7 +38,7 @@ func _draw() -> void:
 	var sub: Submarine = main.sub
 	if Settings.v.guide and not main.cam_tool.on: _trail(sub)
 	if not main.cam_tool.on: _glints(sub)
-	_call(sub); _depth(sub); _radar(sub, Vector2(size.x - 118, 118))
+	_reel(); _call(sub); _depth(sub); _radar(sub, Vector2(size.x - 118, 118))
 	if not main.cam_tool.on and shot_life <= 0: _course()
 	if main.cam_tool.on: _viewfinder()
 	if not main.cam_tool.on: _tool(sub)
@@ -121,6 +121,23 @@ func _call(sub: Submarine) -> void:
 			var o := size * .5; var dir := (p - o).normalized(); var kx := (safe.size.x * .5) / maxf(absf(dir.x), .001); var ky := (safe.size.y * .5) / maxf(absf(dir.y), .001); var q := safe.get_center() + dir * minf(kx, ky); draw_circle(q, 30, Color(.03, .10, .22, .85)); draw_arc(q, 30, 0, TAU, 28, col, 3); draw_colored_polygon(PackedVector2Array([q + dir * (17 + pulse * .4), q - dir * 10 + dir.orthogonal() * 12, q - dir * 10 - dir.orthogonal() * 12]), col); var ds := "%d m" % int(d); txt(q + Vector2(-width(ds, 22) * .5, 56), ds, 22, col)
 	for dr: Drone in c.drones: if dr.hp < 3.0 + int(Game.p.rank) / 4: var a := v.world_to_screen(dr.at + Vector2(0, 1.5)); draw_rect(Rect2(a - Vector2(25, 3), Vector2(50, 7)), Color(.03, .08, .16, .9)); draw_rect(Rect2(a - Vector2(24, 2), Vector2(48 * clampf(dr.hp / (3.0 + int(Game.p.rank) / 4), 0, 1), 5)), Style.RED)
 	var w := maxf(width(tx[0], 22), width(tx[1], 22)) + 60; var r := Rect2(size.x * .5 - w * .5, 24, w, 76); plate(r, Color(.05, .10, .20, .9), col); txt(r.position + Vector2(30, 32), tx[0], 22, col); txt(r.position + Vector2(30, 60), tx[1], 22)
+
+## The recording: found, then heard, one line at a time, with the sea still going on behind it.
+func _reel() -> void:
+	var s: Story = main.story; var t := Time.get_ticks_msec() * .001
+	if s.reel and not main.cam_tool.on: var p: Vector2 = main.view.world_to_screen(s.at); var r := 40.0 + 5 * sin(t * 4); draw_arc(p, r, 0, TAU, 32, Color(0, .05, .12, .5), 8); draw_arc(p, r, 0, TAU, 32, Style.AMBER, 3)
+	if s.now.is_empty(): return
+	var w := minf(940.0, size.x - 1000.0) if size.x > 1800 else minf(940.0, size.x - 640.0); var top := 24.0 if main.calls.text().is_empty() else 112.0; var ls: Array = lines_of(s.now.lines[s.now.i], w - 60, 22); var o := Vector2((size.x - w) * .5, top); plate(Rect2(o, Vector2(w, 62 + ls.size() * 28)), Color(.07, .09, .16, .93), Style.AMBER)
+	txt(o + Vector2(30, 32), "The Halcyon, reel %d   %s" % [s.now.n, s.now.title], 22, Style.AMBER); var talking: bool = s.now.t > 0 and s.now.t * Story.PACE < s.now.lines[s.now.i].length()
+	for i in 12: var a := (3.0 + 11.0 * absf(sin(t * (5.0 + i * 1.3) + i * 2.0))) if talking else 2.0; draw_rect(Rect2(o + Vector2(w - 120 + i * 8, 25 - a), Vector2(4, a * 2)), Color(Style.AMBER, .8))
+	var left := int(maxf(s.now.t, 0) * Story.PACE)
+	for i in ls.size(): txt(o + Vector2(30, 64 + i * 28), ls[i].left(maxi(left, 0)), 22); left -= ls[i].length() + 1
+func lines_of(s: String, w: float, sz: int) -> Array:
+	var o: Array = [""]
+	for k in s.split(" "):
+		if o[-1] != "" and width(o[-1] + " " + k, sz) > w: o.append(k)
+		else: o[-1] = k if o[-1] == "" else o[-1] + " " + k
+	return o
 
 ## Small lights running ahead along the course, and a ring where it ends.
 func _trail(sub: Submarine) -> void:

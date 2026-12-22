@@ -18,7 +18,7 @@ func _ready() -> void: reset()
 
 func reset() -> void:
 	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
-		"active": ["first_light", "arch", "harrow"], "haul": 0, "mult": 1.0, "best": 0, "xp": 0, "rank": 1, "picks": 0, "perks": {}, "seeds": {}, "tallies": {}, "progress": {}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+		"active": ["first_light", "arch", "harrow"], "haul": 0, "mult": 1.0, "best": 0, "xp": 0, "rank": 1, "picks": 0, "perks": {}, "seeds": {}, "tallies": {}, "progress": {}, "story": {"open": false, "step": 0, "paid": 0, "told": 0, "done": false}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
 
 func has_save() -> bool: return FileAccess.file_exists(save_path)
 

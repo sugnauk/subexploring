@@ -186,7 +186,7 @@ func _systems(dt: float, inp: Vector2) -> void:
 	if battery <= 0 and not docked: apply_central_force(Vector3(0, mass * 2.2, 0))   # automatic ballast blow
 
 func hurt(a: float, cause: String, quiet := false) -> void:
-	if hull <= 0 or cause == "collision" and safe > 0: return
+	if hull <= 0 or docked or cause == "collision" and safe > 0: return
 	a *= float(def.get("tough", 1.0)); hull = maxf(hull - a, 0)
 	if not quiet: bumped.emit(a)
 	if hull <= 0: died.emit(cause)

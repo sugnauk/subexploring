@@ -1,5 +1,16 @@
 # Development log
 
+## The Atlas: a main story
+
+- `data/story.json` holds every word; `scripts/play/story.gd` runs it. A step asks for a finding that already exists, by the calm way or the brave one, then a recording turns up near the boat. What was learnt before the story began still counts.
+- It opens on the first return to harbour, shows as its own course ahead of the contracts, and can be reread in the Atlas (harbour tab or pause menu). Recordings and grants survive a lost boat.
+- `art/paint/story.py` redraws the paintings as ink charts for the pages, and cuts the seven animals out as shapes for the finale.
+- Dev mode has a Story page that starts any chapter.
+
+## The web build that did not start
+
+- The export skipped all of `scripts/dev`, so once dev mode lived there the published game stopped on a blank screen. Only the test scripts are skipped now, and `tools/test/exported.sh` starts the packed game before every publish.
+
 ## The magma chamber
 
 - A hollow under Mount Cinder, 66 m by 37 m, reached down a shaft from the lava tubes or through a passage from Midnight Canyon. `art/paint/chamber.py` lays it from the lobes, ledges, fire and crystals of the painted volcano; no new painting was needed.

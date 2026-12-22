@@ -21,7 +21,7 @@ var _hyd := 0.0
 var _title_t := 0.0
 var world_root: Node3D
 var hall: Hall
-var scenery: Scenery; var salvage: Salvage; var nav: Nav; var seeds: Seeds; var calls: Calls
+var scenery: Scenery; var salvage: Salvage; var nav: Nav; var seeds: Seeds; var calls: Calls; var story: Story
 var _pick_t := 0.0
 var dev: DevMode
 var quiet := false            # playtests: no live calls or rank choices unless they are what is tested
@@ -35,7 +35,7 @@ func _ready() -> void:
 	eco = Ecosystem.new(); eco.stream = stream; world_root.add_child(eco); Fx.new().attach(world_root)
 	salvage = Salvage.new(); salvage.main = self; world_root.add_child(salvage); scenery = Scenery.new(); scenery.main = self; scenery.stream = stream; world_root.add_child(scenery); scenery.build()
 	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
-	seeds = Seeds.new(); seeds.main = self; world_root.add_child(seeds); calls = Calls.new(); calls.main = self; world_root.add_child(calls); nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
+	seeds = Seeds.new(); seeds.main = self; world_root.add_child(seeds); calls = Calls.new(); calls.main = self; world_root.add_child(calls); story = Story.new(); story.main = self; world_root.add_child(story); nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
 	hall = Hall.new(); hall.main = self; add_child(hall)
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
@@ -89,7 +89,8 @@ func dock(first := false) -> void:
 	if Game.p.livewell.size(): var k: int = Game.p.livewell.size(); Game.p.nursery.append_array(Game.p.livewell); Game.p.livewell.clear(); Game.toast.emit("%d specimen%s moved to the aquarium nursery" % [k, "" if k == 1 else "s"], "good")
 	Game.p.hour = mood.hour; Aquarium.settle(); var till := Aquarium.collect(); if till > 0: Game.toast.emit("Aquarium takings %s" % Style.money(till), "good")
 	if Aquarium.maybe_rescue(): Game.toast.emit("An injured turtle has come to the aquarium. Your notes will see it right", "good")
-	var paid := _payday(first); chart.pack(); Game.p.hour = mood.hour; Game.save(); screens.open("report" if paid else "harbour"); Sfx.play("creak", .4)
+	var paid := _payday(first); chart.pack(); Game.p.hour = mood.hour; Game.save(); story.quiet(); for q in story.settle(): Game.toast.emit("%s  %s" % [q[0], Style.money(q[1])], "good")
+	story.after = "report" if paid else "harbour"; Game.save(); screens.open("scene" if not quiet and story.pending() else story.after); Sfx.play("creak", .4)
 
 ## Home: the haul is banked, and pictures, cargo and finished contracts are settled in one go.
 var report := {}
@@ -101,6 +102,7 @@ func _payday(first: bool) -> bool:
 	var n := Game.unpublished().size(); if n: l.append(["%d photograph%s" % [n, "" if n == 1 else "s"], Game.publish_all()])
 	n = Game.p.landed.size(); if n: l.append(["%d item%s sold" % [n, "" if n == 1 else "s"], Game.sell()])
 	n = Game.p.active.filter(func(c): return Game.is_ready(c)).size(); if n: l.append(["%d contract%s" % [n, "" if n == 1 else "s"], Game.turn_in()])
+	l.append_array(story.settle())
 	var fresh: Array = []; while Game.p.active.size() < 3 and Game.available().size(): var c: String = Game.available()[0]; Game.accept(c); fresh.append(Data.contracts[c].title)       # never short of something to do
 	var t: int = Game.p.money - before; report = {"fresh": fresh, "lines": l, "total": t, "best": t > int(Game.p.best) and int(Game.p.best) > 0, "shown": false, "lost": _lost}; _lost = 0; Game.p.best = maxi(int(Game.p.best), t); return true
 var _lost := 0
@@ -147,7 +149,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.is_action_pressed("interact") and screens.current == "": hall.interact()
 		return
 	if e.is_action_pressed("pause"):
-		if screens.current in ["pause", "journal", "map", "hold", "rank", "dev"]: resume()
+		if screens.current in ["pause", "journal", "map", "hold", "rank", "dev", "atlas"]: resume()
 		elif playing and cam_tool.on: cam_tool.toggle(false)
 		elif playing and screens.current == "": pause_with("pause")
 		return
@@ -175,7 +177,7 @@ func _physics_process(dt: float) -> void:
 	if get_tree().paused or hall.on: return
 	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
 	eco.torch = salvage.burning
-	if playing and not sub.docked: salvage.step(dt); scenery.step(dt); seeds.step(dt)
+	if playing and not sub.docked: salvage.step(dt); scenery.step(dt); seeds.step(dt); story.step(dt)
 	if not quiet: calls.step(dt)
 	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
 
@@ -229,7 +231,7 @@ func _dive(dt: float, pos: Vector2) -> void:
 		if sub.depth() > sub.def.max_depth * .9: Sfx.play("creak", .7)
 
 ## From open water at the surface the harbour tender brings boat and cargo home.
-func _tender() -> void: mood.hour = fmod(mood.hour + 1.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("The tender brought you in", "info")
+func _tender() -> void: mood.hour = fmod(mood.hour + 1.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("The Halcyon brought you in" if Game.p.story.done else "The tender brought you in", "info")
 func depart(id: String) -> void:
 	for l in stream.index.landmarks:
 		if l.id == id: cast_off(); if id != "harbour": var o := nav.open_water(Vector2(l.x, l.y)); _place_sub(o); _cam = o; _near = id; nav.plan(); hud.announce(l.name)

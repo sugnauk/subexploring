@@ -525,6 +525,46 @@ func shops() -> void:
 	for t in ["Market", "Moorings", "Shipyard"]: main.screens._tab = t; main.screens.open("harbour"); await shot("12_" + t.to_lower())
 	main.screens._from = "title"; main.screens.open("options"); await shot("13_options"); Game.p.hold = [{"uid": "e", "item": "idol"}, {"uid": "f", "item": "amethyst"}]; main.cast_off(); main.pause_with("hold"); await shot("16_hold"); main.resume(); main.pause_with("map"); await shot("11_map")
 
+## The Atlas, from the first dive to the last page.
+func story() -> void:
+	var st: Story = main.story; main.begin(); ok(not Game.p.story.open and not st.pending(), "nothing is said before the first dive"); main.cast_off(); strong(); main.sub.def.max_depth = 13000.0; await run(.2); ok(st.goal().is_empty(), "no story yet")
+	for q in st.book.steps:
+		if not q.has("ping"): for k in q.keys: ok(k in Game.finding_table(q.of), "%s: %s is a real finding" % [q.id, k])
+		ok(not st.place(q).is_empty() and Story.page(q.id) != null and q.lines.all(func(x): return main.hud.lines_of(x, 860, 22).size() <= 3), "%s: a place, a page, lines that fit" % q.id)
+	main.dock(); ok(st.pending(), "after it there is something to say"); st.after = "harbour"; main.screens.open("scene"); await run(.1); var n := st.queue.size()
+	while main.screens.current == "scene" and n > 0: st.go_on(); n -= 1; await run(.05)
+	ok(main.screens.current == "harbour" and Game.p.story.open and main.nav.goal.name == "The Old Arch", "the story opens and sets the course (%s)" % main.nav.goal.name)
+	main.cast_off(); strong(); main.sub.def.max_depth = 13000.0; await put(Vector2(158, -14)); await run(3.2); ok(st.reel == null, "nothing until it is called"); main.sonar.cool = 0; await tap("sonar"); await run(3.2); ok(st.reel != null, "a pulse brings the reel"); ok(main.nav.goal.name == "A recording", "and the course points to it")
+	var money: int = Game.p.money
+	for i in st.count():
+		var q: Dictionary = st.book.steps[i]
+		if i > 0:
+			var l := st.place(q); main.nav.refresh(); ok(main.nav.goal.name == l.name, "%d: course for %s" % [i + 1, l.name]); var o: Vector2 = main.nav.open_water(Vector2(l.x, l.y)); await put(o); await run(3.0); ok(st.reel == null, "nothing for nothing")
+			if q.of == "emperor": Game.aim(q.keys[-1])
+			else: Game.tale(q.of, q.keys[-1])
+			if q.has("chorus"):
+				await _swim(o, 3.2); ok(st.song >= 0 and st._shapes.size() == 7, "the seven answer"); await _swim(o, 29); ok(st.song < 0 and Game.p.story.sung and st._shapes.is_empty(), "and pass"); await _swim(o, 3)
+			else: await _swim(o, 3.4)
+			ok(st.reel != null, "the reel turns up")
+			if st.reel == null: return
+		ok(main.stream.clearance(st.at) > .8, "within reach (%.1f m off)" % st.at.distance_to(main.sub.planar())); await put(st.at); await run(.2); ok(st.step_i() == i + 1 and st.reel == null and not st.now.is_empty(), "%d: heard %s" % [i + 1, q.title])
+		if i == 0: var t := 0.0; while not st.now.is_empty() and t < 60: await run(.5); t += .5
+		if i == 0: ok(st.now.is_empty(), "the recording plays to its end")
+		st.now = {}; if i == 4: main.sub.hull = 0; main._recover("x", .2); ok(st.step_i() == 5 and Game.p.story.paid == 5, "a lost boat does not lose the pages"); main.sub.hurt(999, "collision"); ok(main.sub.hull == 100, "nothing hurts a docked boat"); Game.p.story = JSON.parse_string(JSON.stringify(Game.p.story)); main.cast_off(); strong(); main.sub.def.max_depth = 13000.0
+	ok(main.nav.goal.home, "then home"); main.dock(); ok(Game.p.money > money + 200000 and st.settle().is_empty(), "grants paid once (%d)" % (Game.p.money - money)); ok(st.pending() and st.queue[-1][1].begins_with("Maren"), "the last scene waits"); st.said(); await run(.1); ok(main.screens.current == "ending" and Game.p.story.done, "the end")
+	for b in main.screens._buttons(): if b.text == "Keep exploring": b.pressed.emit()
+	await run(.1); ok(main.screens.current == "harbour", "and on"); main.screens._tab = "Atlas"; main.screens.open("harbour"); await run(.1); main.cast_off(); await run(.3); ok(main.playing and st.current().is_empty() and not main.nav.goal.is_empty() and Game.p.nav.mode == "contract", "the sea is still there"); await tap("course"); ok(Game.p.nav.mode != "story", "and the course key moves on")
+	# somebody who already knows them all
+	Game.p.story = {"open": true, "step": 1, "paid": 1, "told": 1, "done": false}; var y := st.place(st.book.steps[1]); await put(main.nav.open_water(Vector2(y.x, y.y))); await _swim(main.sub.planar(), 3.4); ok(st.reel != null, "what was learnt before still counts")
+func _swim(o: Vector2, sec: float) -> void:
+	for i in int(sec * 60): main.sub.position = Vector3(o.x, o.y, 0); main.sub.linear_velocity = Vector3.ZERO; main.sub.hull = 100; main.sub.battery = 100; main.sub.oxygen = 100; await get_tree().physics_frame
+
+func story_view() -> void:
+	var st: Story = main.story; main.begin(); main.cast_off(); main.quiet = true; await run(.3); main.dock(); st.pending(); st.after = "harbour"; main.screens.open("scene"); await run(.4); await shot("st_intro")
+	main.dev.on = true; main.dev.chapter(0); main.dev.on = false; strong(); await run(3.6); main.hud.toasts.clear(); main.hud._place_life = 0; await shot("st_reel"); st.take(); await run(4.5); await shot("st_hear")
+	Game.p.story.step = 6; Game.p.story.told = 5; main.dock(); st.pending(); main.screens.open("scene"); await run(.4); await shot("st_scene"); main.screens._tab = "Atlas"; main.screens.open("harbour"); await run(.4); await shot("st_tab"); Game.p.story.step = 11; Game.p.story.done = true; main.screens.open("ending"); await run(.4); await shot("st_end")
+	main.dev.on = true; main.dev.finale(); main.dev.on = false; strong(); main.sub.def.max_depth = 13000.0; var o: Vector2 = main.sub.planar(); await _swim(o, 9.0); await shot("st_song1"); await _swim(o, 6.0); await shot("st_song2"); await _swim(o, 6.0); await shot("st_song3")
+
 ## Courses: every contract and every place can be reached by the course laid for it.
 func nav() -> void:
 	main.begin(); main.cast_off(); await run(.5); var n: Nav = main.nav; main.sub.def.max_depth = 99999.0; ok(n.goal.name == "The Overlook", "a new company is sent to the Overlook"); ok(n.path.size() > 20 and n.left > 50, "course laid (%d m)" % n.left)
@@ -609,7 +649,7 @@ func play() -> void:
 	OS.delay_msec(400); var k: String = Game.offer()[0]; main.screens.root.find_children("*", "Button", true, false)[0].pressed.emit(); await run(.1); ok(Game.perk(k) == 1 and main.playing and main.screens.current == "", "perk taken: %s" % k)
 	var th: float = Game.sub_def().thrust; Game.p.perks.motor = 2; ok(Game.sub_def().thrust > th * 1.15, "perks change the vessel")
 	# calls arrive on their own
-	_calm(); c.wait = .1; await run(12); ok(not c.on.is_empty() or c.wait < 30, "calls arrive on their own (%s)" % c.on.get("kind", "-")); main.dock(); await run(.1); ok(main.screens.current == "report", "docking opens the dive report"); ok(c.on.is_empty() and c.drones.is_empty(), "and stop in harbour"); Game.save(); ok(Game.load_save() and Game.perk("motor") == 2 and Game.p.seeds.size() > 0, "all of it is saved")
+	_calm(); c.wait = .1; await run(12); ok(not c.on.is_empty() or c.wait < 30, "calls arrive on their own (%s)" % c.on.get("kind", "-")); main.dock(); await run(.1); ok(main.screens.current == "scene", "somebody has news first"); main.story.said(); ok(main.screens.current == "report", "docking opens the dive report"); ok(c.on.is_empty() and c.drones.is_empty(), "and stop in harbour"); Game.save(); ok(Game.load_save() and Game.perk("motor") == 2 and Game.p.seeds.size() > 0, "all of it is saved")
 
 ## The loop itself: dash, haul, multiplier, trouble, home, payday, out again.
 func play_loop() -> void:
@@ -621,7 +661,7 @@ func play_loop() -> void:
 	_calm(); s.safe = .4; Game.p.mult = 1.0; c.fire(s.planar() + Vector2(1.5, 0), Vector2(-15, 0), true); await run(.15); ok(Game.p.mult > 1.0 and s.hull == 100, "darts can be slipped")
 	_calm(); Game.p.mult = 2.4; c.heat_t = 40; for i in 40: if c.drones.is_empty(): c.heat_t = 40; await run(.1)
 	ok(c.drones.size() == 3 and c.drones.all(func(q): return q.chase), "a rich boat is hunted (%d)" % c.drones.size())
-	_calm(); Game.p.haul = 200; Game.p.mult = 2.0; var m0: int = Game.p.money; main.dock(); await run(.1); ok(main.screens.current == "report" and Game.p.money >= m0 + 400 and Game.p.haul == 0 and Game.p.mult == 1.0, "home banks the haul with its multiplier")
+	_calm(); Game.p.haul = 200; Game.p.mult = 2.0; var m0: int = Game.p.money; main.dock(); await run(.1); ok(main.screens.current == "scene", "the harbour speaks first"); main.story.said(); await run(.1); ok(main.screens.current == "report" and Game.p.money >= m0 + 400 and Game.p.haul == 0 and Game.p.mult == 1.0, "home banks the haul with its multiplier")
 	Game.p.money = 2000; main.screens.open("report"); await run(.1); var bs: Array = main.screens.root.find_children("*", "Button", true, false); bs[0].pressed.emit(); await run(.1); ok("dash" in Game.p.upgrades and main.sub.def.dash == 4 and main.screens.current == "report", "bought from the report"); main.screens.root.find_children("*", "Button", true, false).filter(func(q): return q.text == "Dive again")[0].pressed.emit(); await run(.2); ok(main.playing, "and straight out again")
 	Game.p.haul = 300; Game.p.mult = 1.0; m0 = Game.p.money; main.sub.hurt(500, "breach"); await run(.3); ok(Game.p.haul == 0 and Game.p.money < m0 and main.report.lost == 300, "a lost boat loses the haul"); ok(Engine.time_scale > .9, "time runs normally again")
 func tap_hold(a: String) -> void: press(a); await run(.05); press(a, false); await run(.02)

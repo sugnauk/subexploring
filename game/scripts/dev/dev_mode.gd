@@ -5,7 +5,7 @@ extends Node
 
 const SAVE := "user://dev_company.json"
 const PHOTOS := "user://dev_photos/"
-const PAGES := ["Places", "Bosses", "Animals", "Events", "Vessel", "World"]
+const PAGES := ["Places", "Bosses", "Animals", "Events", "Vessel", "World", "Story"]
 ## name, species, where the boat waits, what to do on arrival
 const BOSSES := [
 	["City Octopus, asleep", "ruin_octopus", Vector2(1039, -120), ""], ["City Octopus, waking", "ruin_octopus", Vector2(1039, -120), "wake"], ["City Octopus, angry", "ruin_octopus", Vector2(1036, -121), "rage"],
@@ -129,6 +129,18 @@ func payday() -> void:
 	if not main.playing: main.cast_off()
 	Game.p.haul += 400; Game.p.mult = 2.5; main.dock()
 
+## The story from any chapter: what it asks for is already done, so the recording turns up at once.
+func chapter(i: int) -> void:
+	var st: Story = main.story; st.quiet(); Game.p.story = {"open": true, "step": i, "paid": i, "told": i, "done": false}; var q: Dictionary = st.book.steps[i]; var l := st.place(q); go(Vector2(l.x, l.y), l.name); Game.p.nav = {"mode": "story", "id": ""}; main.nav.refresh()
+	if q.has("ping"): st._heard = true
+	elif q.of == "emperor": Game.aim(q.keys[0])
+	else: Game.tale(q.of, q.keys[0])
+func finale() -> void: chapter(main.story.count() - 1)
+func talk(i: int) -> void:
+	get_tree().paused = false; Game.p.story = {"open": i >= 0, "step": maxi(i, 0), "paid": maxi(i, 0), "told": maxi(i, 0), "done": false}; Game.p.stats.expeditions = maxi(int(Game.p.stats.expeditions), 1)
+	if main.playing: main.dock()
+	on = false; main.story.pending(); on = true; main.story.after = "harbour"; main.screens.open("scene")
+
 func by_themselves() -> void:
 	calm = not calm; if not calm: main.calls.wait = 3.0
 	main.screens.open("dev")
@@ -164,4 +176,8 @@ func build(s: Screens) -> void:
 			for q in [["Dawn", 6.5], ["Midday", 12.0], ["Dusk", 18.5], ["Night", 23.5]]: add.call(q[0], func(): hour(q[1]); main.resume())
 			add.call("Whole chart", chart); add.call("Aquarium, full of life", aquarium); add.call("Harbour", harbour)
 			add.call("Wide view: %s" % ("on" if main._want_size > 33 else "off"), func(): main._want_size = 22.5 if main._want_size > 33 else 42.0; main.resume(), main._want_size > 33); add.call("Hide the display (T brings it back)", func(): main.hud.visible = false; main.resume()); add.call("Everything unlocked again", func(): _unlock(); again.call())
+		"Story":
+			var st: Story = main.story
+			for i in st.count(): add.call("%d  %s" % [i + 1, st.book.steps[i].title], chapter.bind(i), Game.p.story.open and st.step_i() == i)
+			add.call("The seven answer", finale); add.call("First scene", talk.bind(-1)); add.call("Last scene and the end", talk.bind(st.count()))
 	v.add_child(Style.label("T opens and closes this. G steps through every place and boss. Your own save is not touched.", 22, Style.DIM))

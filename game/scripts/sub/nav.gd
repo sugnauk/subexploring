@@ -1,7 +1,7 @@
 class_name Nav
 extends Node
 ## Course keeping: picks where the player is headed and finds a way there through open water.
-## Destination lives in Game.p.nav: {"mode": "contract" | "home" | "mark", "id", "at", "name"}.
+## Destination lives in Game.p.nav: {"mode": "contract" | "home" | "mark" | "story", "id", "at", "name"}.
 
 const CELL := 2.0
 const ROOM := 1.45                    # metres of clear water a course needs: half a diagonal step, so nothing pokes in between two cells
@@ -22,15 +22,17 @@ var _planned := Vector2.INF
 # ------------------------------------------------------------ choosing
 func home() -> void: _choose({"mode": "home"})
 func follow(c: String) -> void: _choose({"mode": "contract", "id": c})
+func story() -> void: _choose({"mode": "story", "id": ""})
 func mark(at: Vector2, n: String, r := 5.0) -> void: _choose({"mode": "mark", "at": [at.x, at.y], "name": n, "r": r})
 func _choose(d: Dictionary) -> void: Game.p.nav = d; refresh()
 
 ## The quick key: each contract in turn, then home.
 func cycle() -> void:
-	var l: Array = Game.p.active.filter(func(c): return not Game.is_ready(c)); l.append(""); var n: Dictionary = Game.p.nav
-	var i := l.find(_contract()) if n.mode == "contract" else (l.size() - 1 if n.mode == "home" else -1)
+	var l: Array = Game.p.active.filter(func(c): return not Game.is_ready(c)); l.append(""); var n: Dictionary = Game.p.nav; if main.story.live(): l.push_front("@")
+	var i := l.find("@") if n.mode == "story" else l.find(_contract()) if n.mode == "contract" else (l.size() - 1 if n.mode == "home" else -1)
 	var c: String = l[(i + 1) % l.size()]
-	if c == "": home()
+	if c == "@": story()
+	elif c == "": home()
 	else: follow(c)
 
 func _contract() -> String:
@@ -66,6 +68,7 @@ func _home(title: String, what: String) -> Dictionary: return {"title": title, "
 func refresh() -> void:
 	var n: Dictionary = Game.p.nav; var g := {}
 	if n.mode == "mark": g = {"title": "Your course", "name": n.name, "at": Vector2(n.at[0], n.at[1]), "r": float(n.r), "do": "", "home": false}
+	elif n.mode == "story" and main.story.live(): g = main.story.goal()
 	elif n.mode == "home": g = _home("Heading home", "Dock at the harbour")
 	else:
 		var c := _contract(); g = goal_of(c) if c != "" else _home("No contracts in hand", "More work at the harbour")

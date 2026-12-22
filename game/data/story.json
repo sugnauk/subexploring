@@ -1,0 +1,470 @@
+{
+ "intro": [
+  [
+   "Dr. Imke Vasa",
+   "Before you go out again. The hydrophones have picked up a signal from under the Old Arch, on a frequency nobody has used in thirty years."
+  ],
+  [
+   "Dr. Imke Vasa",
+   "It repeats every eleven minutes. It sounds like somebody clearing their throat."
+  ],
+  [
+   "Maren, who runs the tender",
+   "Old equipment makes noises. I'd leave it."
+  ],
+  [
+   "Dr. Imke Vasa",
+   "That is what everybody says. Would you go and send it a pulse, and see if it answers?"
+  ]
+ ],
+ "steps": [
+  {
+   "id": "arch",
+   "place": "old_arch",
+   "title": "A Voice on the Old Frequency",
+   "do": "Send a sonar pulse under the arch",
+   "ping": true,
+   "reward": 300,
+   "lines": [
+    "Testing. Good. This is the pilot of the Halcyon, and this is page one of an atlas nobody asked for.",
+    "The Society has sent back my charts. They say nothing alive down here is bigger than a whale. They were very polite about it.",
+    "So I have cut the atlas up. Seven pages, seven places, and each one left with somebody who can vouch for it.",
+    "Start with the one who opens ships. The shelf above Marigold Trench. Mind the nose."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "Thirty-one years old, by the date on the reel. I have looked for a Halcyon in the register. There isn't one."
+    ],
+    [
+     "Maren, who runs the tender",
+     "Boats get renamed."
+    ],
+    [
+     "Dr. Imke Vasa",
+     "Do they? Well. Somebody left seven pages down there, and I should very much like to read them."
+    ]
+   ]
+  },
+  {
+   "id": "yard",
+   "place": "yard",
+   "title": "The Ship Opener",
+   "do": "Watch the great sawfish work, or free its saw",
+   "of": "breaker",
+   "keys": [
+    "watch",
+    "smash",
+    "yard",
+    "freed"
+   ],
+   "reward": 2500,
+   "lines": [
+    "If you are hearing this, he let you come close. Or you were quick. He respects both.",
+    "I watched him for nine days. He never opened a ship with anybody in it. I went and checked every one.",
+    "The Society wrote 'a large fish' in the margin of this page. I have kept the margin.",
+    "Next is a hill in the Sleeping City that is not a hill. Be patient with it, or be useful."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "Nine days beside that animal, in a boat with a hand pump. I'd have given up on the second."
+    ],
+    [
+     "Maren, who runs the tender",
+     "You'd have run out of tea on the second."
+    ],
+    [
+     "Dr. Imke Vasa",
+     "How would you know what they had aboard?"
+    ],
+    [
+     "Maren, who runs the tender",
+     "Everybody runs out of tea."
+    ]
+   ]
+  },
+  {
+   "id": "city",
+   "place": "city",
+   "title": "The Hill That Keeps House",
+   "do": "Earn its gift, or draw its three anchors",
+   "of": "ruin_octopus",
+   "keys": [
+    "gift",
+    "anchors"
+   ],
+   "reward": 5000,
+   "lines": [
+    "It held my boat for an hour, very gently, the way you would hold a bird. Then it gave me a cup.",
+    "Somebody built this city, and somebody left it, and I think it has been keeping the place tidy ever since.",
+    "I asked where they went. It drew me a door. Three lamps, east of here and a long way down.",
+    "Say something to each lamp. A sonar pulse will do. They are not fussy."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "It drew a door. An octopus the size of a parish drew a door, and it's in the right place on the chart."
+    ],
+    [
+     "Maren, who runs the tender",
+     "You'll want a deeper boat for that one. The Ghost would do it."
+    ]
+   ]
+  },
+  {
+   "id": "door",
+   "place": "ruins",
+   "title": "The Door That Opens Inward",
+   "do": "Ping its three lamps, then throw the lever",
+   "of": "doorkeeper",
+   "keys": [
+    "door"
+   ],
+   "reward": 16000,
+   "lines": [
+    "It opens inward. I thought about that for a long time. You hang a door like that to let something in.",
+    "There was only water on the other side. A very great deal of water, going down, and somebody singing in it.",
+    "She is old, and she visits the lost ships. Stop your motors. When she sings, answer."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "The Society has asked me to stop sending them recordings."
+    ],
+    [
+     "Maren, who runs the tender",
+     "Did they ask politely?"
+    ],
+    [
+     "Dr. Imke Vasa",
+     "Very."
+    ],
+    [
+     "Maren, who runs the tender",
+     "Then you're getting somewhere."
+    ]
+   ]
+  },
+  {
+   "id": "fleet",
+   "place": "fleet",
+   "title": "The One Who Remembers",
+   "do": "Wait quietly for the old whale, and answer her",
+   "of": "old_whale",
+   "keys": [
+    "gaze",
+    "song",
+    "duet"
+   ],
+   "reward": 20000,
+   "lines": [
+    "She came back the next night to see if I was still there. Nobody at the Society ever did that.",
+    "I have slowed her song down and played it forty times. It is not a song. It is directions.",
+    "Seven verses. I can hear something with a great many arms in it. I can hear somebody hammering.",
+    "And there is a gap at the end, always the same length, as if she is waiting for someone to come in.",
+    "The canyon is next. Go in dark, and go in slowly."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "I played it to the harbour choir. They found the gap in one pass. The altos were quite upset by it."
+    ],
+    [
+     "Maren, who runs the tender",
+     "I hum it, sometimes. On the late run."
+    ],
+    [
+     "Dr. Imke Vasa",
+     "You've heard it? Out here?"
+    ],
+    [
+     "Maren, who runs the tender",
+     "Sound carries."
+    ]
+   ]
+  },
+  {
+   "id": "canyon",
+   "place": "canyon",
+   "title": "The Careful One",
+   "do": "Photograph the giant squid, tag it, or get free of it",
+   "of": "emperor",
+   "keys": [
+    "portrait",
+    "defence",
+    "tag",
+    "court",
+    "sample"
+   ],
+   "reward": 25000,
+   "lines": [
+    "It took my camera, my spare lamp and the port mooring line. It looked at this chart and did not take that.",
+    "It turned the page round. I had been holding the canyon upside down.",
+    "Nothing that size is frightened of us. It is only careful. I wrote that down, and it was the first true thing I had written.",
+    "Now listen for the hammering. He keeps working hours."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "Careful. Not savage, not a monster. Careful. I have built a career on worse words than that."
+    ],
+    [
+     "Maren, who runs the tender",
+     "Is that the port line it took? Not the starboard?"
+    ],
+    [
+     "Dr. Imke Vasa",
+     "Port. Why?"
+    ],
+    [
+     "Maren, who runs the tender",
+     "No reason. I always wondered where they end up."
+    ]
+   ]
+  },
+  {
+   "id": "anvil",
+   "place": "anvil",
+   "title": "The Builder",
+   "do": "Shelter under the great crab, tire it, or clean its shell",
+   "of": "anvil_crab",
+   "keys": [
+    "belly",
+    "bout",
+    "crust"
+   ],
+   "reward": 30000,
+   "lines": [
+    "I took it for temper. Then I looked at the stones behind him. They are in rows.",
+    "He is building something. I do not think he will finish. I do not think he minds.",
+    "I left this page under his shell, which is the safest place in the sea, provided you ask.",
+    "There is a heartbeat under the mountain. It is in the song too, but it is out of time. Somebody ought to see to it."
+   ],
+   "home": [
+    [
+     "Dr. Sena Okafor",
+     "Out of time is right. Three of its vents are blocked. It isn't angry, it's holding its breath."
+    ],
+    [
+     "Dr. Imke Vasa",
+     "The pilot heard that by ear?"
+    ],
+    [
+     "Dr. Sena Okafor",
+     "I needed forty seismographs and a grant."
+    ]
+   ]
+  },
+  {
+   "id": "magma",
+   "place": "magma",
+   "title": "The Mountain's Breath",
+   "do": "Open the three vents under Mount Cinder",
+   "of": "magma_heart",
+   "keys": [
+    "asleep"
+   ],
+   "reward": 20000,
+   "lines": [
+    "I could not do this one. Three corks and one pair of hands, and the tide comes in on fire.",
+    "So I am leaving the reel on the ledge for somebody with a better boat.",
+    "If it is quiet where you are, that was you. Stop a moment. Listen to the rest of them, without the noise.",
+    "They were all in the same key the whole time. Down, then. There is a second sun."
+   ],
+   "home": [
+    [
+     "Dr. Sena Okafor",
+     "Every needle in my office lay down flat at once. I thought the power had gone."
+    ],
+    [
+     "Dr. Imke Vasa",
+     "The pilot couldn't manage it. You're ahead of the atlas now."
+    ],
+    [
+     "Maren, who runs the tender",
+     "High time somebody was."
+    ]
+   ]
+  },
+  {
+   "id": "nave",
+   "place": "nave",
+   "title": "The Second Sun",
+   "do": "Shelter under the bell, or pass through its threads",
+   "of": "lantern_jelly",
+   "keys": [
+    "lantern",
+    "curtain",
+    "wave"
+   ],
+   "reward": 30000,
+   "lines": [
+    "My battery was at two percent. She came over and put the lights back on.",
+    "The Society has lost eleven probes down here. She was not breaking them. She was trying to fill them up.",
+    "I said thank you, out loud, in an empty boat. I do recommend it.",
+    "One more page. It is red, it is a kilometre long, and it knows the way. If it leads, follow."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "Eleven probes. I signed for four of those. We sent a letter calling it hostile."
+    ],
+    [
+     "Maren, who runs the tender",
+     "Send another letter."
+    ],
+    [
+     "Dr. Imke Vasa",
+     "To a jellyfish?"
+    ],
+    [
+     "Maren, who runs the tender",
+     "To the Society. She knows already."
+    ]
+   ]
+  },
+  {
+   "id": "ribbon",
+   "place": "ribbon",
+   "title": "The Keeper of the Road",
+   "do": "Follow the great oarfish, or slip its ring",
+   "of": "oarfish",
+   "keys": [
+    "ride",
+    "ring"
+   ],
+   "reward": 30000,
+   "lines": [
+    "It swims one road, over and over. I thought it was lost. It is keeping the road open.",
+    "This is the last page. I have run out of atlas, and there is still more sea.",
+    "The road ends at an orchard. Glass, and things growing in the glass, and four of the globes ring when you touch them.",
+    "Four notes. I have measured the gap in her song and it is four notes long. I think it was always meant to be ours."
+   ],
+   "home": [
+    [
+     "Dr. Imke Vasa",
+     "Seven pages. Every one of them where the pilot said, and every one of them true."
+    ],
+    [
+     "Maren, who runs the tender",
+     "And the orchard?"
+    ],
+    [
+     "Dr. Imke Vasa",
+     "It's past eleven thousand six hundred metres. The Charon would need Abyssal Frames to stand it."
+    ],
+    [
+     "Maren, who runs the tender",
+     "Then fit them. You don't stop at the last page."
+    ]
+   ]
+  },
+  {
+   "id": "orchard",
+   "place": "orchard",
+   "title": "Four Notes",
+   "do": "Ring the four glass globes",
+   "of": "ghost_ray",
+   "keys": [
+    "chord"
+   ],
+   "reward": 50000,
+   "chorus": true,
+   "lines": [
+    "All of them. Every one, from the reef to the floor. I rang it, and they all answered. I wish you could hear this.",
+    "Well. I suppose you can.",
+    "I thought I was making an atlas of the sea. It is an atlas of who lives here. They have been waiting to be introduced.",
+    "I am going home now. They will not believe me, and that is all right.",
+    "I shall find some small job near the water, and wait for somebody who goes to look."
+   ],
+   "home": []
+  }
+ ],
+ "ending": [
+  [
+   "Dr. Imke Vasa",
+   "Every station lit up at once. Seven voices, reef to floor. Then a small one, from a submarine. What did you do down there?"
+  ],
+  [
+   "Dr. Imke Vasa",
+   "And then the last reel. The pilot went home. Home to where? There is no Halcyon on any register. I have looked twice."
+  ],
+  [
+   "Maren, who runs the tender",
+   "You looked for a submarine."
+  ],
+  [
+   "Dr. Imke Vasa",
+   "What else would it be?"
+  ],
+  [
+   "Maren, who runs the tender",
+   "She was one. I took the ballast out and put a deck on. Go and look at the tender's bow, under the second coat of paint."
+  ],
+  [
+   "Dr. Imke Vasa",
+   "Maren."
+  ],
+  [
+   "Maren, who runs the tender",
+   "Thirty-one years I've gone out for every boat that ran dry, and nobody once asked what she used to be called."
+  ],
+  [
+   "Dr. Imke Vasa",
+   "You could have said something. You sat there and talked about tea."
+  ],
+  [
+   "Maren, who runs the tender",
+   "I said it to the Society and they sent it back. I wanted to see if somebody would go and look without being told."
+  ],
+  [
+   "Maren, who runs the tender",
+   "You kept the pages in order. Good. There's a blank one at the back. I left it for whoever came."
+  ]
+ ],
+ "answers": [
+  [
+   "yard",
+   "The ship opener answers",
+   "creak",
+   0.7
+  ],
+  [
+   "city",
+   "The hill answers",
+   "squid",
+   0.6
+  ],
+  [
+   "fleet",
+   "The old whale answers",
+   "whale",
+   1.0
+  ],
+  [
+   "canyon",
+   "The careful one answers",
+   "squid",
+   1.0
+  ],
+  [
+   "anvil",
+   "The builder answers",
+   "rumble",
+   1.3
+  ],
+  [
+   "nave",
+   "The second sun answers",
+   "discover",
+   0.6
+  ],
+  [
+   "ribbon",
+   "The road keeper answers",
+   "whale",
+   1.6
+  ]
+ ]
+}

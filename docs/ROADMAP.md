@@ -11,7 +11,7 @@
 | 6 Midnight Zone, giant squid | Done: Drowned Observatory, Midnight Canyon and a full giant squid encounter |
 | 7 Mining and abyssal vents | Part: volcano, ore and crystals by torch, lava heat; no drills or refining |
 | 8 Aquarium, museum, headquarters | Aquarium done: four tanks, bell, visitors, income, rescue, projections. Museum and headquarters not started; the hall cannot be decorated beyond one centrepiece and one projection per tank |
-| 9 to 11 Expansion, story, Steam release | Not started |
+| 9 to 11 Expansion, story, Steam release | Main story done (`data/story.json`, `play/story.gd`): eleven recordings, seven pages, harbour scenes, an ending. Not started: Steam release |
 
 Also built, beyond the original phases: Kelp Cathedral, Garden of Coral Trees, Clam Lagoon, the Fallen Albatross (flying boat), Echo Caverns, the Lumen Garden.
 
