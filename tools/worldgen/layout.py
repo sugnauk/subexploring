@@ -91,11 +91,11 @@ def abyss(x, y):
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
 def rooms(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
-    return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459 - y))
+    return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
 def tunnels(x, y):
     return U(cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
              cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
-             cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]))
+             cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
 def furnish(x, y):
     """Ledges, cones and boulders standing inside the great rooms, and the slab the Sleeping City lies on."""
@@ -161,7 +161,8 @@ def rock(x, y):
     wall = U(cap(x, y, [(452, 10), (446, -30), (450, -70), (438, -100), (442, -150)], [12, 10, 14, 11, 16]), box(x, y, 418, -66, 450, -58, 2), box(x, y, 408, -140, 430, -112, 3))
     # Marigold Trench: a swim-through leads east out of the basin
     wall = CUT(U(wall, box(x, y, 424, -230, 452, -118, 4)), cap(x, y, [(404, -104), (430, -105), (448, -110), (476, -122)], [5.5, 4.4, 4.6, 6]), cap(x, y, [(405, -21), (440, -19), (490, -22)], [9, 6.4, 9]))      # and a shallow gate opens to the blue
-    east = U(cap(x, y, [(606, -40), (600, -90), (598, -150)], [5, 8, 7]), cap(x, y, [(470, -60), (452, -64)], [2.6, 6]), banks(x, y), abyss(x, y))
+    shelf = U(box(x, y, 446, -111, 538, -107.6, 1.5), box(x, y, 478, -115, 534, -109, 3))          # the ledge the breakers' yard hangs on; the rest of it is painted, in life/breaker.gd
+    east = U(shelf, cap(x, y, [(606, -40), (600, -90), (598, -150)], [5, 8, 7]), cap(x, y, [(470, -60), (452, -64)], [2.6, 6]), banks(x, y), abyss(x, y))
     isle = cap(x, y, [(444, -62), (424, -59), (414, -58)], [6, 3.6, 2])      # a ledge grown out of the outer wall
     # cut last, so no neighbouring rock can fill these back in: Moonmilk Grotto, and the ways through the Old Arch
     big, gone = rooms(x, y), hollow(x, y); inside, city = furnish(x, y)
@@ -209,6 +210,8 @@ LANDMARKS = [
     dict(id="fleet", name="The Silent Fleet", x=890, y=-268, r=44),
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
     dict(id="nave", name="Cathedral Deep", x=1338, y=-446, r=46),
+    dict(id="yard", name="The Breakers' Shelf", x=505, y=-88, r=26),
+    dict(id="ribbon", name="Ribbon Deep", x=1130, y=-452, r=32),
 ]
 
 FORCE_ZONE = None

@@ -1464,6 +1464,49 @@
    -371
   ]
  },
+ "breaker": {
+  "name": "Breaker Sawfish",
+  "sci": "Pristis navifragus",
+  "family": "Pristidae",
+  "desc": "Fifty metres of patience with a saw on the front. The yard brings it ships, and it takes them apart to see what lives inside.",
+  "y": [
+   -86,
+   -82
+  ],
+  "x": [
+   515,
+   517
+  ],
+  "rarity": "legendary",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 5200,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Whatever falls out",
+  "tips": "The Breakers' Shelf, 193 metres. It charges at noise in a straight line and cannot stop. Stand in front of a wreck, let it commit, then move. If the saw sticks, someone has to pull it out.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   516,
+   -84
+  ]
+ },
  "old_whale": {
   "name": "The Old Whale",
   "sci": "Physeter macrocephalus",

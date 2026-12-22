@@ -1,5 +1,12 @@
 # Development log
 
+## The sawfish of the Breakers' Shelf (new)
+- `art/paint/cutter.py` holds what every painted animal shares (GrabCut inside a traced band, healing, water veil, rig sheet). `art/paint/sawfish.py` cuts `art/paintings/sawfish.webp` into 15 pieces. The tail runs off the painting; its lobes are the painted dorsal fin again, turned.
+- `life/painted_giant.gd` is the matching base class: painting pixels to world, pieces on pivots, and `bends`, handles that bend a piece in the shader (`painted.gdshader` rig 3) and on the CPU, so blows land where the saw is drawn.
+- `life/breaker.gd`: charges at noise in a straight line and cannot stop. Stand in front of the mast, the anchor or the hatch, let it commit, move: the wreck opens and its cargo is loose. The third blow wedges the saw; pull it out (`flags.yard`, `flags.saw_freed`) and it never attacks again.
+- A ledge was added to the trench wall at 193 m; new contract "The Breakers' Yard". Seeds no longer hang in front of painted animals.
+- Playtests: `giant_sawfish`, `giant_sawfish_fight`; views `giant_view` with `at=sawfish|sawfish_run|sawfish_rear|sawfish_turn`.
+
 ## Anvil Crab rebuilt from the painting
 - `art/paint/crab.py` cuts `art/paintings/anvil_crab.jpg` into 48 pieces (animal, cones, lava field, rocks, tubeworms) and writes `game/art/crab/` with `rig.json` (place, pivot, depth). Outlines are traced by hand and refined by GrabCut (needs `opencv-python-headless`). One far leg is cut off by the edge of the painting and one is hidden by steam; both are the left ones mirrored.
 - `life/anvil_crab.gd` works in painting pixels. Legs and the great claw are solved with FABRIK from the painted pose, so at rest every piece is where it was painted.

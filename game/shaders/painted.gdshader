@@ -19,6 +19,9 @@ uniform float day = .05;          // sunlight in this water by day; 0 where the 
 uniform float ember = 0.0;        // how hard the painted lava glows
 uniform float shine = 0.0;        // asks to be touched
 uniform float hide_tint = .30;
+uniform float gone = 0.0;         // eaten away from its faintest paint
+uniform float mpp = .033;         // rig 3: metres per painting pixel, and the handles it bends about
+uniform int bend_n = 0; uniform vec4 bend_a[8]; uniform vec4 bend_b[8];
 varying vec3 wp; varying vec3 wn; varying vec2 sp; varying float v_sunk;
 void vertex() {
 	vec3 v = VERTEX, n = NORMAL; vec4 q;
@@ -30,6 +33,11 @@ void vertex() {
 		vec3 T = b * (6.0 * f2 - 6.0 * f) + m0 * (3.0 * f2 - 4.0 * f + 1.0) + c * (6.0 * f - 6.0 * f2) + m1 * (3.0 * f2 - 2.0 * f); T.z = 0.0; T = safe_n(T);
 		vec3 N = vec3(-T.y, T.x, 0.0); q = vec4(ctr + (N * VERTEX.y + vec3(0.0, 0.0, VERTEX.z)) * wide, 1.0); wn = safe_n(N * n.y + vec3(0.0, 0.0, abs(n.z) + .2));
 	} else {
+		if (rig == 3) {
+			vec2 o = vec2(v.x, -v.y) / mpp, p = o;
+			for (int i = 0; i < bend_n; i++) { vec4 a = bend_a[i], b = bend_b[i]; vec2 d = o - a.xy; float s = smoothstep(0.0, b.x, dot(d, a.zw)) * (1.0 - smoothstep(b.z * .7, b.z, abs(d.x * a.w - d.y * a.z))) * b.y; vec2 e = p - a.xy; p = a.xy + vec2(e.x * cos(s) - e.y * sin(s), e.x * sin(s) + e.y * cos(s)); }
+			v.xy = vec2(p.x, -p.y) * mpp;
+		}
 		q = MODEL_MATRIX * vec4(v, 1.0); wn = safe_n(mat3(MODEL_MATRIX) * n);
 		if (rig == 1) { float k = smoothstep(-131.0, -119.0, q.y); q.y += sin(g_time * .62 + q.x * .05) * .11 * k; q.x += sin(g_time * .62 + 1.2) * .05 * k; }
 		if (rig == 2) { vec2 p = UV * page + vec2(776.0, 116.0); float side = (p.x - 978.0) / 100.0; q.x += sin(g_time * 1.9 + sign(side) * .8 + p.y * .03) * .16 * smoothstep(345.0, 440.0, p.y) * smoothstep(1.35, .95, abs(side)) * smoothstep(.2, .5, abs(side)); }      // the mouth is never still
@@ -55,7 +63,7 @@ void fragment() {
 			uv = vec2((p.x - BX) / page.x, p.y / page.y);
 		}
 	}
-	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5) discard;
+	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5 + gone * .5 || (gone > 0.0 && dot(t.rgb, vec3(.34)) < gone * .75)) discard;
 	vec3 c = t.rgb; c *= 1.0 - crease * .7;
 	float organ = smoothstep(.16, .36, c.b - c.r) * smoothstep(.50, .74, c.b) * (1.0 - eye);
 	c = mix(c, vec3(.30, .30, .22) * (.5 + .7 * c.g), organ * (1.0 - wake)); 

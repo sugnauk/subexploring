@@ -20,11 +20,12 @@ Bosses, one at a time (shared base `life/giant.gd`):
 | Boss | Place | State |
 |---|---|---|
 | City Octopus | The Sleeping City, 280 m | Built from the painting itself (`art/paint/octopus.py`): body, arms, arch, column, stones and set are cut from it and move; three-anchor encounter, calm route, findings, contract |
+| Breaker Sawfish | The Breakers' Shelf, 193 m | Done: cut from the painting, its charges open three wrecks, saw to pull free |
 | Anvil Crab | Anvil Flats, 3,800 m | Done: cut from the painting, jointed, three attacks, three crusts to scrape off |
 | The Old Whale | The Silent Fleet, 1,300 m | Draft: visits, answers sonar. Needs detail and scenery |
 | Cathedral Jelly | Cathedral Deep, 9,600 m | Draft: thread waves, charging light. Core still too bright |
 
-Waiting their turn: the oarfish (9,850 m) and the sawfish (193 m), paintings in `art/paintings`.
+Waiting its turn: the oarfish (9,850 m), painting in `art/paintings`.
 
 Built: course keeping (`sub/nav.gd`): a route through open water to the current contract, home or any point on the chart.
 

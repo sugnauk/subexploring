@@ -16,6 +16,7 @@ func _ready() -> void:
 	for i in 160: _mm.set_instance_color(i, Color.WHITE)
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _mm; mi.material_override = Submarine.rig_mat({"glow": .8, "key": .5}); mi.extra_cull_margin = 16384; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
+const STAGE := [Rect2(474, -104, 58, 32), Rect2(860, -284, 60, 32), Rect2(1022, -138, 56, 32), Rect2(1110, -387, 60, 34), Rect2(1308, -466, 60, 34), Rect2(1102, -469, 56, 32)]
 func populate(world_seed: int) -> void:
 	strings.clear(); loose.clear(); var s: WorldStream = main.stream; var r := RandomNumberGenerator.new(); r.seed = world_seed + 77; var b := s.bounds; var tries := 0
 	# the first string leads out of the harbour, so nobody has to be told what they are for
@@ -44,6 +45,7 @@ func populate(world_seed: int) -> void:
 			elif kind == 2: q = Vector2.from_angle(TAU * i / n) * rad * .8
 			q = p + q.rotated(tilt); if s.clearance(q) > 1.4 and q.y < -2: pts.append(q)
 		if pts.size() >= 5: strings.append({"id": "o%d" % (strings.size() - walls), "pts": pts, "at": p, "got": {}})
+	strings = strings.filter(func(q): return not STAGE.any(func(z): return z.has_point(q.at)))          # nothing hangs in front of the painted animals
 	for q in strings: q.off = Game.p.seeds.has(q.id) and Game.p.days - int(Game.p.seeds[q.id]) < 2
 
 func burst(at: Vector2, n: int) -> void:

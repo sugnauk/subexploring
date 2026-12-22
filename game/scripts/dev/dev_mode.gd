@@ -9,6 +9,7 @@ const PAGES := ["Places", "Bosses", "Animals", "Events", "Vessel", "World"]
 ## name, species, where the boat waits, what to do on arrival
 const BOSSES := [
 	["City Octopus, asleep", "ruin_octopus", Vector2(1039, -120), ""], ["City Octopus, waking", "ruin_octopus", Vector2(1039, -120), "wake"], ["City Octopus, angry", "ruin_octopus", Vector2(1036, -121), "rage"],
+	["Sawfish, at its rounds", "breaker", Vector2(486, -85), ""], ["Sawfish, charging", "breaker", Vector2(486, -86), "charge"], ["Sawfish, saw wedged", "breaker", Vector2(486, -89), "caught"],
 	["Giant Squid, in its court", "giant_squid", Vector2(1538, -351), ""], ["Anvil Crab, at work", "anvil_crab", Vector2(1121, -370), "work"], ["Anvil Crab, holding still", "anvil_crab", Vector2(1121, -370), "show"], ["Anvil Crab, angry", "anvil_crab", Vector2(1121, -370), "fight"],
 	["The Old Whale, coming close", "old_whale", Vector2(877, -268), "come"], ["Cathedral Jelly", "lantern_jelly", Vector2(1322, -455), ""]]
 const EVENTS := {"drop": "Supply drop", "poachers": "Netted turtle and drones", "run": "Buoy run", "hunt": "Buried strongbox", "photo": "Picture wanted"}
@@ -70,6 +71,8 @@ func boss(q: Array) -> void:
 			"wake": g._enter("stirring")
 			"rage": g._enter("stirring"); _skip(g, 6.4); g._rage()
 			"work", "show", "fight": g.soil(); g._enter({"work": "digging", "show": "showing", "fight": "warning"}[q[3]])
+			"charge": g.soil(); g._enter("warning")
+			"caught": g.soil(); g.broken = 7; g._show(); g.wedge = "mast"; g._enter("caught")
 			"come": g._enter("coming"); _skip(g, 6.0)
 
 func _skip(g: Giant, sec: float) -> void:

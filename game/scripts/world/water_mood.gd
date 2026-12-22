@@ -12,6 +12,7 @@ const KEYS := [
 ]
 # painted places keep their own water: x0, y0, x1, y1, feather, [top, mid, low, shade, sun, caustic, ambient, fog], how far the water colours deepen towards true (linear) value
 const REGIONS := [
+	[470, -104, 536, -72, 14, ["3a8a4c", "15503f", "2a7a55", "14493e", .16, .3, .60, .020], 0.85],
 	[1004, -146, 1100, -92, 22, ["0c6a70", "032c4a", "06425c", "0a2a3c", .05, .0, .46, .022], 0.8],
 	[640, -300, 1016, -226, 20, ["0a529a", "05265a", "0c3872", "1a3c72", .03, .0, .74, .019], 0.9],
 	[1036, -396, 1236, -322, 18, ["053e56", "043044", "0a4660", "08283a", .03, .0, .66, .019], 0.8],

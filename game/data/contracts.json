@@ -385,5 +385,19 @@
   "needs": "lumen",
   "at": "nave",
   "do": "Learn about the light"
+ },
+ "yard": {
+  "title": "The Breakers' Yard",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "Ships that were sunk for scrap keep turning up already opened, and nobody at the yard owns a saw that size. The owner of this one charges at noise. I am told that can be made useful.",
+  "goal": {
+   "type": "research",
+   "of": "breaker",
+   "count": 3
+  },
+  "reward": 5200,
+  "needs": "banks",
+  "at": "yard",
+  "do": "Learn about the sawfish"
  }
 }
