@@ -37,7 +37,8 @@ def floor(x):
     s = np.interp(x, px, py)
     k = np.hanning(17); k /= k.sum()
     s = np.convolve(np.pad(s, 8, mode="edge"), k, "valid")
-    return s + .5 * np.sin(x * .21) + .3 * np.sin(x * .47 + 1)
+    s = s + .5 * np.sin(x * .21) + .3 * np.sin(x * .47 + 1); k = np.clip((21.5 - np.abs(x - PLACES["reef"][0])) / 2.5, 0, 1)
+    return s * (1 - k) + np.minimum(s, PLACES["reef"][1] - 10.9) * k          # the painted reef brings its own sand
 
 
 def top(x):
@@ -90,7 +91,7 @@ def abyss(x, y):
 # --- the four great rooms under the floor of the world, each at the depth its painting gives
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
 # --- one screen each: rooms cut to the size of a painting (39 x 22 m), centred where the painting is (life/painted_place.gd)
-PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "volcano": (1262, -349.6), "vault": (1141.3, -233.3), "liner": (625, -149.2), "boiler": (672, -157.5), "hold": (718, -158.2)}
+PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "volcano": (1262, -349.6), "vault": (1141.3, -233.3), "liner": (625, -149.2), "boiler": (672, -157.5), "hold": (718, -158.2), "trees": (806, -25.9), "kelp": (645, -16.4), "reef": (100, -12.6)}
 def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for k, (cx, cy) in PLACES.items() if k != "cavern"])
 def halls(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
@@ -217,6 +218,8 @@ LANDMARKS = [
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
     dict(id="nave", name="Cathedral Deep", x=1338, y=-441, r=46),
     dict(id="yard", name="The Breakers' Shelf", x=505, y=-88, r=26),
+    dict(id="coral_trees", name="The Great Coral Trees", x=806, y=-26, r=18),
+    dict(id="kelp_clearing", name="The Kelp Clearing", x=645, y=-16, r=18),
     dict(id="andromeda", name="The Andromeda", x=625, y=-149, r=19),
     dict(id="boiler_room", name="The Boiler Room", x=672, y=-157, r=18),
     dict(id="engine_hold", name="The Engine Hold", x=718, y=-158, r=18),
@@ -258,6 +261,7 @@ def clear(kind, x, y, z):
         if abs(x - cx) < 30 and abs(y - cy) < 22: return True
     for cx, cy in PLACES.values():
         if abs(x - cx) < 21.5 + max(z, 0) and abs(y - cy) < 13 + max(z, 0) * 2: return True
+        if kind[:4] in ("kelp", "tree") and abs(x - cx) < 23 and cy - 32 < y < cy + 13: return True         # nothing tall grows up into one from below
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
 
@@ -310,7 +314,7 @@ HERO = [
 ]
 
 
-DRESS.update(Q.DRESS); HERO += [p for p in Q.PLACE if not any(abs(p[1] - cx) < 21 and abs(p[2] - cy) < 13 for cx, cy in PLACES.values())]
+DRESS.update(Q.DRESS); HERO = [p for p in HERO + Q.PLACE if not any(abs(p[1] - cx) < 21 and abs(p[2] - cy) < 13 for cx, cy in PLACES.values())]
 
 
 def arch_a(x, y):   # hanging double arch, reference 1 left background (traced from the painting)
@@ -371,4 +375,4 @@ for _x, _t, _z, _s, _f in [(1011, -119, -16, .85, 0), (1037, -121, -30, 1.1, 1),
 for _l in LAYERS:                       # hanging arches ride above the sea floor
     if _l[0] == "arch_a" and _l[1] != 92.8: _l[2] = 11.0 * _l[4]
 _by = bed(np.arange(X0, X1 + 1, 1.0))
-LAYERS = [l for l in LAYERS if not any(abs(l[1] - cx) < 34 + abs(l[3]) * .7 and cy - 70 < l[2] + float(_by[int(l[1] - X0)]) < cy + 22 for cx, cy in STAGES[1:])]          # nothing looms behind the paintings
+LAYERS = [l for l in LAYERS if not any(abs(l[1] - PLACES[k][0]) < 21 + 11 * l[4] and l[3] > -20 for k in ("reef", "trees", "kelp")) and not any(abs(l[1] - cx) < 34 + abs(l[3]) * .7 and cy - 70 < l[2] + float(_by[int(l[1] - X0)]) < cy + 22 for cx, cy in STAGES[1:])]          # nothing looms behind the paintings

@@ -26,6 +26,12 @@ const BOOK := {
 	"purser": {"art": "hold", "at": Vector2(718, -158.2), "act": "roaming",
 		"res": {"bits": ["shoal"], "face": 1, "beside": Vector2(60, -60), "speed": 0.0, "roam": [0.0, 0.0, .2], "glow": .0, "bends": []},
 		"seams": {"winch": {"at": Vector2(1248, 345), "secs": 5.0, "turn": 3.0, "items": [], "text": "Wind the winch", "tale": "winch"}}},
+	"garden_ray": {"art": "trees", "at": Vector2(806, -25.9), "act": "roaming", "day": .95, "drift": {"tangs_l": [46.0, 16.0, .24], "tangs_r": [54.0, 14.0, .2]},
+		"res": {"bits": ["ray"], "face": 1, "beside": Vector2(130, -170), "speed": 250.0, "roam": [210.0, 40.0, .15], "glow": .0, "bends": [[Vector2(1000, 400), Vector2(-.45, -1), 80.0, .20, 1.5, 0.0], [Vector2(930, 424), Vector2(-1, .1), 130.0, .10, 1.5, 1.2]]},
+		"seams": {"clam": {"at": Vector2(1480, 640), "secs": 2.6, "stay": true, "items": ["pearl", "pearl"], "text": "Ask the clam for its pearls", "tale": "clam"}}, "grid": {"ray": [30, 14]}},
+	"kelp_dancer": {"art": "kelp", "at": Vector2(645, -16.4), "act": "roaming", "day": .9, "drift": {"rock_l": [40.0, 10.0, .3], "rock_r": [46.0, 12.0, .22]},
+		"res": {"bits": ["lion_b", "lion_a"], "face": -1, "beside": Vector2(120, -130), "speed": 420.0, "roam": [170.0, 60.0, .34], "glow": .0, "loop": true, "bends": [[Vector2(1452, 290), Vector2(.2, -1), 70.0, .16, 2.4, 0.0], [Vector2(1470, 300), Vector2(1, -.2), 50.0, .22, 2.4, 1.0]]},
+		"chimes": {"bits": ["star_a", "star_b", "star_c", "star_d", "star_e"], "at": [Vector2(290, 640), Vector2(515, 833), Vector2(1465, 697), Vector2(1388, 796), Vector2(1037, 737)], "r": 2.6, "tale": "stars", "gift": "golden_pearl", "hint": "Starfish found: %d of %d"}, "grid": {"lion_a": [14, 10], "lion_b": [14, 10]}},
 }
 var book: Dictionary
 var off := Vector2.ZERO                       # how far the resident is from where it was painted
@@ -39,12 +45,19 @@ var ring_glow := {}
 var work := {}
 var _pull := 0.0
 
+const REEF := Vector2(100, -12.6)             # the painted home reef (life/home_reef.gd) and those who were painted in it
+const DEN := Vector2(85.55, -20.0)
+const DEN_Z := -3.2
+static func den(p: Vector2) -> bool: return p.is_equal_approx(DEN)
+static func cast(id: String, p: Vector2) -> bool: return Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p) and (id == "octopus" and den(p) or id == "angelfish" and p.is_equal_approx(Vector2(106.0, -13.6)) or id == "turtle" and p.is_equal_approx(Vector2(110.5, -10.8)))
 static func owns(p: Vector2) -> bool:
+	if Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
 	for k in BOOK: if Rect2(BOOK[k].at - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
 	return false
 func names() -> Dictionary: return {"calm": book.get("act", "roaming"), "visiting": "investigating", "away": "fleeing"}
 func build() -> void:
-	book = BOOK[id]; open_at(book.at, book.art, book.get("grid", {})); for k in book.get("seams", {}): work[k] = 1.0 if Game.p.flags.get(_flag(k), false) else 0.0
+	book = BOOK[id]; open_at(book.at, book.art, book.get("grid", {})); for k in bits: bits[k].m.set_shader_parameter("day", float(book.get("day", 0.0)))
+	for k in book.get("seams", {}): work[k] = 1.0 if Game.p.flags.get(_flag(k), false) else 0.0
 	for k in book.get("chimes", {}).get("bits", []): ring_glow[k] = 0.0
 func _flag(k: String) -> String: return "%s_%s" % [id, k]
 func main_bit() -> String: return book.res.bits[0]
@@ -95,8 +108,10 @@ func _chimes(sp: Vector2) -> void:
 
 func step_body(_dt: float) -> void:
 	var g := eco.time; var r: Dictionary = book.res; var f := signf(face) * maxf(absf(face), .12)
+	var nth := 0; var round_ := maxf(with_t, 0.0) if r.get("loop", false) else 0.0
 	for k in r.bits:
-		place(k, (bits[k].pv as Vector2) + off, clampf(drift.y * .0011, -.3, .3) * f * float(r.face), f); var L: Array = []
+		var turn := Vector2.from_angle(round_ * 1.5 + nth * PI) * minf(round_, 1.0) * 95.0; nth += 1          # two that play go round the boat
+		place(k, (bits[k].pv as Vector2) + off + turn, clampf(drift.y * .0011, -.3, .3) * f * float(r.face), f); var L: Array = []
 		for q in r.bends: L.append([q[0], q[1], q[2], sin(g * float(q[4]) * (1.0 + drift.length() * .003) + float(q[5])) * float(q[3])])
 		if L.size(): bends(k, L)
 		bits[k].m.set_shader_parameter("glow", float(r.glow) + flush * .9)
@@ -105,6 +120,7 @@ func step_body(_dt: float) -> void:
 	for k in book.get("drift", {}): var q: Array = book.drift[k]; place(k, (bits[k].pv as Vector2) + Vector2(sin(g * float(q[2])) * float(q[0]), sin(g * float(q[2]) * 2.3) * float(q[1])), sin(g * float(q[2]) * 2.3 + 1.2) * .03); bits[k].m.set_shader_parameter("glow", flush * .35)
 	for k in work:
 		bits[k].m.set_shader_parameter("shine", 1.0 if _pull > 0 else 0.0); var q: Dictionary = book.seams[k]
+		if q.has("stay"): continue
 		if q.has("turn"): place(k, bits[k].pv, work[k] * TAU * float(q.turn))
 		else: bits[k].m.set_shader_parameter("gone", work[k] * .98); bits[k].n.visible = work[k] < 1.0
 	var w := world(spot()); pos = Vector3(w.x, w.y, -4.0); position = pos; frame = centre - w

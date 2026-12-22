@@ -1979,5 +1979,91 @@
    718,
    -158.2
   ]
+ },
+ "garden_ray": {
+  "name": "Garden Eagle Ray",
+  "sci": "Aetobatus hortensis",
+  "family": "Myliobatidae",
+  "desc": "Spotted like a night with too many stars. It does one lap of the coral trees every morning, checking that they are all still there.",
+  "y": [
+   -26.9,
+   -24.9
+  ],
+  "x": [
+   805,
+   807
+  ],
+  "rarity": "uncommon",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 4,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 320,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Clams, if it can surprise one",
+  "tips": "Under the great coral trees, 54 metres.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   806,
+   -25.9
+  ]
+ },
+ "kelp_dancer": {
+  "name": "The Two",
+  "sci": "Zalophus saltator",
+  "family": "Otariidae",
+  "desc": "A pair of sea lions who have never once been seen apart, or still. If you hold your boat steady they will take it as an invitation.",
+  "y": [
+   -17.4,
+   -15.399999999999999
+  ],
+  "x": [
+   644,
+   646
+  ],
+  "rarity": "uncommon",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 4,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 210,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Rockfish, eventually",
+  "tips": "In the first clearing of the kelp forest, 32 metres. Hold steady.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   645,
+   -16.4
+  ]
  }
 }

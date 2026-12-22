@@ -34,6 +34,7 @@ func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
 	pos = Vector3(at.x, at.y, rng.randf_range(def.z[0], def.z[1])); _phase = rng.randf(); _breath = rng.randf_range(15, 45)
 	mesh = MeshInstance3D.new(); mesh.mesh = eco.mesh_of(id); mesh.scale = Vector3.ONE * float(def.scale) * size_k; mesh.extra_cull_margin = 40
 	mat = Submarine.rig_mat({"rig": int(def.rig), "body": def.body, "beat": def.get("beat", 5.0), "amp": def.get("amp", .16), "variant": float(variant), "grain": .12})
+	if PaintedSkin.has(id): mat = PaintedSkin.dress(mesh, id, size_k); mat.set_shader_parameter("variant", float(variant))
 	mesh.material_override = mat; add_child(mesh)
 	dir = 1 if rng.randf() < .5 else -1; facing = dir
 	match def.kind:
@@ -54,6 +55,7 @@ func _enter(s: String) -> void:
 	if s != state: state = s; t = 0.0
 
 func _seat() -> void:      # settle on the ground below home
+	if PaintedScene.den(home): pos = Vector3(home.x, home.y, PaintedScene.DEN_Z); dir = 1; facing = 1.0; return
 	for i in 80:
 		if eco.stream.clearance(plan()) < .15: break
 		pos.y -= .25
@@ -100,6 +102,7 @@ func _present() -> void:
 	mesh.rotation.z = lerp_angle(mesh.rotation.z, pitch + (vel.x * -.25 if def.kind == "jelly" else 0.0), .08)
 	mesh.rotation.x = lerpf(mesh.rotation.x, flat * signf(facing + .001), .1)
 	mat.set_shader_parameter("custom", Vector4(_phase, effort, .5, camo))
+	if PaintedSkin.has(id): PaintedSkin.stir(mat, id, eco.time + _phase * 20.0, effort)
 
 ## Seek with arrival, terrain avoidance and separation from the hull.
 func _steer(target: Vector2, speed: float, dt: float, k := 1.6) -> void:

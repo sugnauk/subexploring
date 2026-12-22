@@ -485,5 +485,33 @@
   "reward": 3400,
   "needs": "marigold",
   "do": "Pass through"
+ },
+ "dancers": {
+  "title": "The Two",
+  "who": "Mira Sol, animal behaviourist",
+  "text": "Every pilot who comes through the kelp says two sea lions followed them. I think it is always the same two. Park somewhere obvious and be good company.",
+  "goal": {
+   "type": "research",
+   "of": "kelp_dancer",
+   "count": 2
+  },
+  "reward": 520,
+  "needs": "banks",
+  "at": "kelp_clearing",
+  "do": "Learn about the two sea lions"
+ },
+ "orchardist": {
+  "title": "Morning Rounds",
+  "who": "Ines Carrow, coral gardener",
+  "text": "An eagle ray has been inspecting my trees. Every day, every tree. I would like to know whether I am passing.",
+  "goal": {
+   "type": "research",
+   "of": "garden_ray",
+   "count": 2
+  },
+  "reward": 700,
+  "needs": "banks",
+  "at": "coral_trees",
+  "do": "Learn about the eagle ray"
  }
 }

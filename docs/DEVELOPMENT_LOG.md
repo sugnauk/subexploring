@@ -1,6 +1,8 @@
 # Development log
 
 ## Painted places
+
+**The three sunlit paintings (coral trees, kelp, home reef).** They stand in open water, so `place.py` gained `sea`: the picture's sides break into grains instead of ending in a line. The home reef is scenery (`home_reef.gd`), not a resident, so the first contracts keep their real animals; `PaintedSkin` gives the turtle, octopus and angelfish cut-outs from the painting wherever they live, aquarium included. The octopus sits in the painted den, which has no collision of its own. Checked: logic, nav, places, aquarium, play_loop, dev, play, place_vents, and views in both renderers. Not checked: frame rate on a real graphics card.
 The places in the reference paintings are now rebuilt from the paintings themselves, the way the animals were.
 
 - `art/paint/place.py` cuts a painting into a far plate, middle ground, near ground, a dark front and whatever moves. The painted boat, its lamp beam and the instruments are taken out and the water behind them is filled in from its surroundings.

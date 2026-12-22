@@ -29,12 +29,13 @@ var _threat_at := Vector2.ZERO
 var _tight := 1.0
 var fixed_n := 0              # aquarium shoals are exactly as large as the player made them
 var taken := 0
+var painted := false
 
 func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
-	eco = e; id = sid; def = Data.species[sid]; home = at; center = at; _goal = at; rng.seed = sd
+	eco = e; id = sid; def = Data.species[sid]; painted = PaintedSkin.has(sid); home = at; center = at; _goal = at; rng.seed = sd
 	n = rng.randi_range(int(def.group[0]), int(def.group[1])) if fixed_n == 0 else fixed_n; size_k = clampf(rng.randfn(1, .07), .8, 1.25)
 	if fixed_n == 0 and rng.randf() < .10 * minf(n / 8.0, 1.6): variant = Ecosystem.roll_variant(rng, 5.0); if variant: variant_of = rng.randi() % n
-	mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = eco.mesh_of(id); mm.instance_count = n; for i in n: mm.set_instance_color(i, Color.WHITE)
+	mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = PaintedSkin.quad(id) if PaintedSkin.has(id) else eco.mesh_of(id); mm.instance_count = n; for i in n: mm.set_instance_color(i, Color.WHITE)
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.extra_cull_margin = 60; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = eco.school_material(id); add_child(mi)
 	var sp := float(def.scale) * (1.15 if n < 12 else .95); var spread := pow(n, .5) * sp * .8
@@ -75,7 +76,7 @@ func step(dt: float) -> void:
 	lead_vel = lead_vel.lerp(want, dt * 1.6); center += lead_vel * dt
 	_tight = lerpf(_tight, 1.0 + (1.3 if alarm > .55 else -.25 * alarm), dt * 2.0)
 	var ang := lead_vel.angle() if lead_vel.x > 0 else PI - lead_vel.angle(); ang = clampf(wrapf(ang, -PI, PI), -.6, .6) * signf(lead_vel.x)
-	var c := cos(ang); var s := sin(ang); var t := eco.time; var scl := float(def.scale) * size_k; var sp2 := sub.planar()
+	var c := cos(ang); var s := sin(ang); var t := eco.time; var scl := (1.0 if painted else float(def.scale)) * size_k; var sp2 := sub.planar()
 	for i in n:
 		var o := slot[i] * _tight; var p := P[i]
 		var wob := Vector2(sin(t * .7 + ph[i] * 40.0), cos(t * .53 + ph[i] * 57.0)) * .45

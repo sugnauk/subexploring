@@ -39,7 +39,9 @@ One screen each, the size of the painting, cut into layers (`art/paint/place.py`
 | The Andromeda | 386 m, through the trench wall | Done: mackerel escort, a whale that sings back, the ship's wheel turns |
 | Its boiler room | 418 m | Done: two valves make the boiler breathe and throw the boat upward, the paymaster's locker |
 | Its hold and engine | 418 m | Done: the winch lowers the hook and lifts the safe |
-| Coral trees, kelp forest, home reef | 54, 32 and 24 m | To do |
+| Coral trees | 54 m | Done: the eagle ray visits quiet boats, tangs circle, the giant clam gives pearls |
+| Kelp forest | 32 m | Done: two sea lions play round the boat, five starfish to find |
+| Home reef | 24 m | Done: painted Overlook; turtle, octopus and angelfish everywhere are cut from the painting |
 
 All seven painted animals are in. Not yet known: whether each encounter is fun and fairly pitched, which needs people playing.
 

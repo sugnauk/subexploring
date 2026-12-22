@@ -25,13 +25,17 @@ uniform float glow = 0.0; uniform vec3 beat = vec3(0.0);            // base, swi
 uniform vec4 flow = vec4(0.0); uniform vec2 origin = vec2(0.0);      // what stirs in the water: painting pixels, grain, speed, held at (1 foot, 2 top, 5 smoke rising from its foot)
 uniform vec3 run = vec3(0.0);     // a light running along the piece: where, how wide, how bright
 uniform float crisp = 0.0;        // for a piece laid over its own paint: no veiled rim
+uniform vec4 custom = vec4(0.0);  // w: how far it has taken the rock's colour
+uniform float variant = 0.0;      // 1 albino 2 golden 3 melanistic
+uniform float school = 0.0;       // one of many: a MultiMesh of painted fish
 uniform float lost = 0.0;         // 1: only water left
 uniform float gone = 0.0;         // eaten away from its faintest paint
 uniform float mpp = .033;         // rig 3: metres per painting pixel, and the handles it bends about
 uniform int bend_n = 0; uniform vec4 bend_a[8]; uniform vec4 bend_b[8];
-varying vec3 wp; varying vec3 wn; varying vec2 sp; varying float v_sunk;
+varying vec4 cu; varying vec3 wp; varying vec3 wn; varying vec2 sp; varying float v_sunk;
 void vertex() {
-	vec3 v = VERTEX, n = NORMAL; vec4 q;
+	vec3 v = VERTEX, n = NORMAL; vec4 q; cu = mix(custom, INSTANCE_CUSTOM, school);
+	if (school > .5) v.z += sin(g_time * 9.0 * (.5 + .5 * cu.y) + cu.x * 40.0 + v.x * 3.0) * .16 * smoothstep(.2, -.6, v.x);
 	if (rig == 9) {
 		float s = clamp(VERTEX.x, 0.0, 1.0) * 23.0; int i = int(min(floor(s), 22.0)); float f = s - float(i);
 		vec3 b = spine[i].xyz, c = spine[i + 1].xyz, a = i > 0 ? spine[i - 1].xyz : b * 2.0 - c, d = i < 22 ? spine[i + 2].xyz : c * 2.0 - b;
@@ -82,6 +86,9 @@ void fragment() {
 	}
 	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5 + max(gone * .5, crisp) || (gone > 0.0 && dot(t.rgb, vec3(.34)) < gone * .75)) discard;
 	vec3 c = t.rgb; c *= 1.0 - crease * .7;
+	float odd = floor((school > .5 ? max(cu.z - 1.0, 0.0) : variant) + .5), lm = dot(c, vec3(.33)); if (school > .5 && cu.z < 1.5) odd = 0.0;
+	if (odd > 2.5) c = c * .30 + vec3(.03, .03, .06); else if (odd > 1.5) c = vec3(1.0, .74, .22) * (.35 + lm); else if (odd > .5) c = mix(c, vec3(1.0, .95, .92) * (.55 + .6 * lm), .8);
+	c = mix(c, vec3(.36, .35, .31) * (.45 + 1.1 * lm), school > .5 ? 0.0 : cu.w * .8);
 	float organ = smoothstep(.16, .36, c.b - c.r) * smoothstep(.50, .74, c.b) * (1.0 - eye);
 	c = mix(c, vec3(.30, .30, .22) * (.5 + .7 * c.g), organ * (1.0 - wake)); 
 	c = mix(c, vec3(.70, .26, .14) * (.25 + dot(c, vec3(.45))), flush * hide_tint * (1.0 - eye) * (1.0 - organ));
@@ -90,7 +97,7 @@ void fragment() {
 	pulse += beat.x + beat.y * sin(g_time * beat.z + wp.x * .5) + run.z * exp(-(UV.x * page.x - run.x) * (UV.x * page.x - run.x) / max(run.y * run.y, 1.0));
 	pulse += glow + charge * .6 * (.2 + .8 * step(.55, noise2(wp.xy * 1.3 + g_time * 9.0)) * smoothstep(.12, .5, c.b)); c = mix(c, vec3(.62, .92, 1.0) * (.35 + dot(c, vec3(.4))), clamp(charge * .35, 0.0, .6));
 	float hour = day > 0.0 ? mix(.55, 1.0, clamp(g_env.x / max(day, .001), 0.0, 1.0)) : 1.0; vec3 lin = to_lin(c);
-	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - .03) * 3.0, 0.0, .5));
+	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - (day > .5 ? .075 : .03)) * 3.0, 0.0, .5));
 	veil *= 1.0 - lost;
 	ALBEDO = lin * .35 * veil; EMISSION = mix(water_at(sp), lin * (hour + pulse * 1.6), veil) + sonar_echo(wp, wn) * .6;
 	NORMAL = safe_n(mat3(VIEW_MATRIX) * wn); ROUGHNESS = 1.0;

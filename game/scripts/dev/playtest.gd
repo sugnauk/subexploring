@@ -411,7 +411,7 @@ func giant_jelly() -> void:
 func giant_view() -> void:
 	var st := "octopus"
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): st = x.substr(3)
-	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "oarfish": ["oarfish", 1119.8, -454.4, 1130, -454.1], "whale": ["old_whale", 874.3, -269, 890, -268], "jelly": ["lantern_jelly", 1321.5, -448.7, 1338, -442.2], "vents": ["lantern_string", 1303.2, -384.4, 1312, -383.9], "orchard": ["ghost_ray", 1329, -480.7, 1338, -480.5], "cavern": ["cave_shoal", 705.7, -59.2, 715, -59], "volcano": ["young_cone", 1253, -350, 1262, -349.6], "liner": ["deck_mackerel", 617.3, -149.3, 625, -149.2], "boiler": ["stoker", 664.3, -156.6, 672, -157.5], "hold": ["purser", 708.4, -156.6, 718, -158.2], "vault": ["doorkeeper", 1131.3, -232.8, 1141.3, -233.3]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
+	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "oarfish": ["oarfish", 1119.8, -454.4, 1130, -454.1], "whale": ["old_whale", 874.3, -269, 890, -268], "jelly": ["lantern_jelly", 1321.5, -448.7, 1338, -442.2], "vents": ["lantern_string", 1303.2, -384.4, 1312, -383.9], "orchard": ["ghost_ray", 1329, -480.7, 1338, -480.5], "cavern": ["cave_shoal", 705.7, -59.2, 715, -59], "volcano": ["young_cone", 1253, -350, 1262, -349.6], "trees": ["garden_ray", 796.4, -27, 806, -25.9], "kelp": ["kelp_dancer", 635.3, -16.1, 645, -16.4], "liner": ["deck_mackerel", 617.3, -149.3, 625, -149.2], "boiler": ["stoker", 664.3, -156.6, 672, -157.5], "hold": ["purser", 708.4, -156.6, 718, -158.2], "vault": ["doorkeeper", 1131.3, -232.8, 1141.3, -233.3]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
 	var skip := func(sec: float) -> void: for i in int(sec * 60): sub.position = Vector3(at.x, at.y, 0); sub.linear_velocity = Vector3.ZERO; sub.noise = .1; main.eco.time += 1.0 / 60; g.step(1.0 / 60)
 	match st:
 		"octopus": g._enter("stirring"); skip.call(4.3)
@@ -432,7 +432,7 @@ func giant_view() -> void:
 		"oarfish_right": g._lead(); g.speed = 330; skip.call(22.0)
 		"oarfish_ring": g._ring(g.paint_px(at)); skip.call(3.9)
 		"whale_far": g._enter("coming"); skip.call(4.0)
-		"vents", "orchard", "cavern", "volcano", "vault", "liner", "boiler", "hold": skip.call(1.5)
+		"vents", "orchard", "cavern", "volcano", "vault", "liner", "boiler", "hold", "trees", "kelp": skip.call(1.5)
 		"hold_half": g.work.winch = .5; skip.call(1.5)
 		"hold_up": g.work.winch = 1.0; skip.call(1.5)
 		"volcano_blow": g.enter("blowing"); skip.call(1.9)

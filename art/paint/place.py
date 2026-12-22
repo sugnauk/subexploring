@@ -11,8 +11,21 @@ def smooth(img, hole, grain=.008, avoid=None):
     for c, w in lv[-2::-1]: up = cv2.GaussianBlur(cv2.resize(f, (w.shape[1], w.shape[0]), interpolation=cv2.INTER_LINEAR), (0, 0), 1.2); k = np.clip(w, 0, 1)[..., None]; f = c + up * (1 - k)
     k = blur(nd.binary_dilation(hole, iterations=4).astype(np.float32), 2)[..., None]; return img * (1 - k) + (f + RND.normal(0, grain, img.shape[:2])[..., None]) * k
 
+def upright(img, hole, foot=1.0):
+    """Fill each column of a hole from what stands above and below it: for trunks, posts and still water."""
+    out = img.copy(); r = np.random.default_rng(4)
+    for x in np.where(hole.any(0))[0]:
+        y = np.where(hole[:, x])[0]; a, b = max(y[0] - 3, 0), min(y[-1] + 3, H - 1); u = ((y - a) / max(b - a, 1))[:, None]; u = u * u * (3 - 2 * u); up = img[max(a - 9, 0):a + 1, x]; dn = img[b:b + 10, x] if foot else up; out[y, x] = up[r.integers(0, len(up), len(y))] * (1 - u) + dn[r.integers(0, len(dn), len(y))] * u
+    k = nd.binary_erosion(hole, iterations=1)[..., None]; return np.where(k, blur3(out, .9), out)
+def blur3(a, s): return np.dstack([blur(a[..., i], s) for i in range(a.shape[-1])])
 class Place(Cut):
+    sea = None          # (left, right, top) in pixels: a painting in open water breaks up into grains at these sides instead of ending in a line
     def __init__(self, name, painting, ppm=43.0): super().__init__(name, painting, ppm)
+    def save(self, name, rgb, a, pivot, z, **more):
+        if self.sea:
+            h, w = a.shape; r = np.random.default_rng(9); n = blur(r.random((h // 4 + 2, w // 4 + 2)), 2.2); n = (n - n.min()) / (n.max() - n.min()); n = n * .75 + r.random(n.shape) * .25; g = np.repeat(np.repeat(n, 4, 0), 4, 1)[:h, :w]; y, x = np.mgrid[:h, :w]; le, ri, to = self.sea
+            k = np.minimum(np.minimum(x / le, (W - 1 - x) / ri), y / to); a = np.where(k > g * .96 + .02, a, 0)
+        super().save(name, rgb, a, pivot, z, **more)
     def wipe(self, polys, stamp=False, src=None):
         """Take the painted boat, its beam and the instruments out of the picture."""
         h = np.max([poly(o) for o in polys], 0) > .5

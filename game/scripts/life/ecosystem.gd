@@ -26,6 +26,7 @@ func giant_near(p: Vector2, r := 60.0) -> Giant:
 func emperor() -> Emperor:
 	for a in active: if a is Emperor: return a
 	return null
+var reef: HomeReef              # the painted water at the Overlook: scenery, not a record
 var _meshes := {}
 var _mats := {}
 
@@ -37,7 +38,7 @@ func populate(world_seed: int) -> void:
 	var r := RandomNumberGenerator.new()
 	for id in Data.species:
 		var d: Dictionary = Data.species[id]; r.seed = hash(id) ^ world_seed; var placed: Array[Vector2] = []
-		if id == "octopus": placed.append(Vector2(84.2, -17.6))         # the den in the reference composition
+		if id == "octopus": placed.append(PaintedScene.DEN)         # the den in the reference composition
 		if id == "angelfish": placed.append(Vector2(106.0, -13.6))
 		if id == "turtle": placed.append(Vector2(110.5, -10.8))
 		if id == "sperm_whale": placed.append(Vector2(392, -66))
@@ -57,7 +58,7 @@ func populate(world_seed: int) -> void:
 				tries += 1; var p := Vector2(r.randf_range(z[0], z[1]), r.randf_range(z[2], z[3]))
 				if stream.clearance(p) < maxf(1.2 + float(d.scale) * float(d.body) * .4, 2.0 if d.kind == "school" else 0.0): continue
 				placed.append(p); n += 1
-		if d.kind != "giant": placed = placed.filter(func(q: Vector2) -> bool: return not PaintedScene.owns(q))          # nothing swims across a painting but what was painted there
+		if d.kind != "giant": placed = placed.filter(func(q: Vector2) -> bool: return not PaintedScene.owns(q) or PaintedScene.cast(id, q))          # nothing swims across a painting but what was painted there
 		for i in placed.size(): sites.append({"id": id, "at": placed[i], "seed": hash([id, i, world_seed]), "node": null})
 
 func mesh_of(id: String) -> Mesh:
@@ -65,6 +66,7 @@ func mesh_of(id: String) -> Mesh:
 	return _meshes[id]
 
 func school_material(id: String) -> ShaderMaterial:
+	if not _mats.has(id) and PaintedSkin.has(id): _mats[id] = PaintedSkin.paint(id); _mats[id].set_shader_parameter("school", 1.0)
 	if not _mats.has(id): _mats[id] = Submarine.rig_mat({"rig": 1, "use_instance": 1.0, "beat": 9.0, "amp": .17})
 	return _mats[id]
 
@@ -92,6 +94,9 @@ func nearest_school(p: Vector2, r: float) -> School:
 	return best
 
 func update_sites(at: Vector2) -> void:
+	var by: bool = not pen.has_area() and at.distance_to(PaintedScene.REEF) < SIM_RANGE + (14.0 if reef else 0.0)
+	if by and reef == null: reef = HomeReef.new(); add_child(reef); reef.raise(self)
+	elif reef and not by: reef.queue_free(); reef = null
 	for s in sites:
 		var whale: bool = Data.species[s.id].kind in ["whale", "emperor", "giant"]; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
 		if int(s.get("gone", 0)) > Game.p.days: continue
@@ -110,7 +115,7 @@ func _new_animal(id: String) -> Creature:
 		"lantern_string": return LanternVents.new()
 		"stoker": return BoilerRoom.new()
 		"purser": return EngineHold.new()
-		"ghost_ray", "cave_shoal", "deck_mackerel": return PaintedScene.new()
+		"ghost_ray", "cave_shoal", "deck_mackerel", "garden_ray", "kelp_dancer": return PaintedScene.new()
 		"young_cone": return YoungVolcano.new()
 		"doorkeeper": return TideDoor.new()
 		"breaker": return Breaker.new()
@@ -123,6 +128,7 @@ static func _pos(n: Node3D) -> Vector2: return n.center if n is School else n.pl
 func step(dt: float) -> void:
 	time += dt
 	for a in active: a.step(dt)
+	if reef: reef.stir(dt)
 	pinged = false
 
 ## Everything photographable or audible right now.
