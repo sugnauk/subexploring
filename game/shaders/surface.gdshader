@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, unshaded, shadows_disabled;
+#include "screen.gdshaderinc"
 #include "common.gdshaderinc"
 varying vec3 wp; varying vec2 sp;
 void vertex() {
@@ -18,4 +19,5 @@ void fragment() {
 	vec3 c = mix(deep, mid, smoothstep(.45, .85, k)); c = mix(c, hi, smoothstep(.86, 1.0, k) * .8); c = mix(c, wh * 1.5, glint);
 	float fg = 1.0 - exp(-max(-wp.z - 6.0, 0.0) * g_env.w * .75);
 	ALBEDO = mix(c * g_env.x, water_at(sp) * 1.05, clamp(fg, 0.0, 1.0));
+	OUT_FLAT
 }

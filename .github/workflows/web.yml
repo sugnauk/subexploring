@@ -1,0 +1,54 @@
+name: Playable web build
+# Tests the game, exports it for browsers and publishes it on GitHub Pages.
+on:
+  push:
+    branches: ["claude/charming-albattani-ka2mbj", "main"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+env:
+  GODOT: 4.7-stable
+  TEMPLATES: 4.7.stable
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and its web templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT"
+          mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
+          for f in "Godot_v${GODOT}_linux.x86_64.zip" "Godot_v${GODOT}_export_templates.tpz" SHA512-SUMS.txt; do curl -fsSL --retry 4 -O "$base/$f"; done
+          sha512sum --ignore-missing -c SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip" && mkdir -p bin && mv "Godot_v${GODOT}_linux.x86_64" bin/godot && echo "$PWD/bin" >> "$GITHUB_PATH"
+          dir="$HOME/.local/share/godot/export_templates/$TEMPLATES"; mkdir -p "$dir"
+          unzip -q -j "Godot_v${GODOT}_export_templates.tpz" "templates/web_nothreads_*" templates/version.txt -d "$dir"
+      - name: Import assets
+        run: godot --headless --path game --import
+      - name: Test the game logic
+        run: LIMIT=300 tools/test/playtest.sh logic
+      - name: Export
+        run: |
+          mkdir -p build/web
+          godot --headless --path game --export-release Web "$PWD/build/web/index.html" 2>&1 | tee export.log
+          ! grep -E "SCRIPT ERROR|SHADER ERROR|export.*failed" export.log
+          test -s build/web/index.wasm && test -s build/web/index.pck
+          touch build/web/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v4

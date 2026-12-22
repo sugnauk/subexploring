@@ -5,12 +5,17 @@ extends Giant
 ## harder bout; after the third it owes you. Calm visitors are shown an anchor at once, loud ones have to earn the opening.
 ## asleep -> awake -> (showing | raging) -> spent -> ... three anchors ... -> offering -> settling -> asleep
 
-const K := .8
+## Body, arms and set are cut from the painting itself (art/paint/octopus.py) and stand where the painter put them:
+## px() turns a painting pixel at a depth into the world point that lands on it when the camera stands at CENTRE.
+const PX := 41.8
+const CENTRE := Vector2(1050, -122)
 const HEAD := Vector3(1056.6, -121.64, -9.0)
 const EYE := Vector2(1054.2, -121.4)
+const ARMS := ["lift", "sweep", "coil", "far_a", "far_b", "far_c"]
+const GRIP := 19                       # the knot of the lifted arm that holds the carved arch
+const HOLD := Vector2(2.9, 2.5)        # from the middle of the arch to that knot
 const BED := -132.6
-const PILLAR := Vector2(1066.8, -133.4)
-const BARBS := [[1, 13], [0, 9], [5, 11]]                # which arm, how far along
+const BARBS := [[1, 14], [0, 14], [2, 11]]               # which arm, how far along
 const BOUT := [["lash"], ["slam", "lash"], ["stones", "slam", "lash"]]
 const TELL := {"lash": 1.5, "slam": 1.7, "stones": 1.6}
 const SPAN := {"lash": 3.3, "slam": 3.8, "stones": 5.2}
@@ -24,42 +29,55 @@ var rounds := 0
 var pull := 0.0
 var struck := false
 var locked := Vector2.ZERO
-var lid_mats: Array = []
-var pupil: MeshInstance3D
-var ball: MeshInstance3D
+var rest: Array = []          # painted control points of each arm
+var painted: Array = []
 var ring: MeshInstance3D
 var barbs: Array = []         # {m, off, v}
 var stones: Array = []        # {m, p, v, w, st: 0 gone 1 resting 2 falling 3 held 4 thrown}
 var _calm := 0.0
 var _hum := 0.0
-var _lamps: Array = []
 var _wince := 0.0
 var _gaze := Vector2.ZERO
+var _pupil := 1.0
 
-func model() -> String: return "titan_head"
+func model() -> String: return "octo_parts"
 func names() -> Dictionary: return {"asleep": "resting", "stirring": "stirring", "awake": "investigating", "showing": "investigating", "raging": "defending territory", "spent": "resting", "offering": "offering", "settling": "resting"}
 func radius() -> float: return 11.0 if state == "asleep" else 6.0
+static func px(x: float, y: float, z: float) -> Vector3:
+	var s := 45.0 / (45.0 - signf(z) * maxf(absf(z) - 2.5, 0.0)); var sh := 1.5 * (1.0 - exp(z * .16)) if z < 0 else -z * .24; return Vector3(CENTRE.x + (x - 836.0) / PX / s, CENTRE.y + (-(y - 470.5) / PX - sh) / s, z)
+func paint(pic: String, p := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/painted.gdshader"); m.set_shader_parameter("art", load("res://art/octopus/%s.png" % pic)); for k in p: m.set_shader_parameter(k, p[k])
+	painted.append(m); return m
+func still(m: Mesh, mt: Material) -> MeshInstance3D: var i := part(m, mt, self); i.top_level = true; i.global_transform = Transform3D.IDENTITY; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return i
+static func sheet(f: String) -> Variant: return JSON.parse_string(FileAccess.get_file_as_string("res://art/octopus/%s.json" % f))
+
 func build() -> void:
-	state = "asleep"; pos = HEAD; stage = Rect2(1014, -133, 84, 34); frame = Vector2(-7, .5); view_size = 25.0; camo = .8; drawn = int(Game.p.flags.get("anchors", 0)); var R := PackedVector4Array()
-	for q in [[6.9, 3.4, 1.5], [3.6, 1.0, .85], [4.4, 4.7, .62], [2.2, 4.2, .5], [.6, 3.3, .72], [9.3, 5.6, .8], [-1.6, 3.9, .42], [10.6, 2.6, .95], [2.0, -1.6, .55], [-.6, -3.3, .48], [-3.4, -4.2, .4], [-6.4, -4.6, .34], [13.4, 4.8, .7], [-9.4, -2.6, .3], [15.0, 1.6, 1.1], [1.7, -.2, .34]]: R.append(Vector4(q[0], q[1], q[2], 1))
-	mat.set_shader_parameter("skin", 1); mat.set_shader_parameter("rings", R); var body := Node3D.new(); body.scale = Vector3.ONE * K; add_child(body); mesh = part(parts.Head, mat, body); part(parts.Town, WorldStream._mat("kit", {"key": .55}), body)
-	ball = part(parts.Eye, skin({"glow": 1.1, "key": .5}), body); pupil = part(parts.Pupil, skin({"glow": 1.0}), body)
-	for q in ["LidA", "LidB"]: var lm := skin({"skin": 1, "rig": 10, "key": .4}); lid_mats.append(lm); part(parts[q], lm, body)
-	var am := WorldStream.glb_mesh("res://models/titan_arm.glb")
-	for i in 8: limb(am, skin({"rig": 9, "body": 42.0, "thick": [.80, .94, .72, .74, .62, .66, .74, .56][i], "skin": 1, "flip": [-1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0, -1.0][i]}))
-	var kit := WorldStream._mat("kit", {"key": .5}); ring = part(WorldStream.glb_mesh("res://models/ruin_ring.glb"), kit, self); ring.top_level = true
-	var col := part(WorldStream.glb_mesh("res://models/ruin_pillar.glb"), kit, self); col.top_level = true; col.global_transform = Transform3D(Basis(Vector3.BACK, -.17).scaled(Vector3.ONE * .92), Vector3(PILLAR.x - 1.0, PILLAR.y - .5, -1.6))
-	for i in 3: var m := part(WorldStream.glb_mesh("res://models/ruin_anchor.glb"), WorldStream._mat("kit", {"key": .5}), self); m.top_level = true; m.scale = Vector3.ONE * .85; barbs.append({"m": m, "off": Transform3D.IDENTITY, "v": Vector3.ZERO, "out": i < drawn}); m.visible = i >= drawn
-	for i in 42:
-		var b := part(WorldStream.glb_mesh("res://models/ruin_block.glb", ["A", "B", "C"][i % 3]), kit, self); b.top_level = true; b.scale = Vector3.ONE * (rng.randf_range(.5, 1.0) if i % 4 else 1.35); stones.append({"m": b, "p": Vector3.ZERO, "v": Vector3.ZERO, "w": Vector3.ZERO, "a": rng.randf_range(-.5, .5), "st": 0, "i": i})
+	state = "asleep"; pos = HEAD; stage = Rect2(1014, -133, 84, 34); frame = CENTRE - Vector2(HEAD.x, HEAD.y); view_size = 22.5; pin = .92; camo = .8; drawn = int(Game.p.flags.get("anchors", 0))
+	var lids: Dictionary = sheet("eye"); mat = paint("body", {"rig": 1, "page": Vector2(1416, 1031), "lid_up": PackedFloat32Array(lids.up), "lid_dn": PackedFloat32Array(lids.dn)}); mesh = still(parts.Body, mat)
+	for k in ["column", "stub_a", "stub_b", "rubble_a", "rubble_b", "pier", "aqueduct_l", "aqueduct_c", "front_l", "front_r"]: still(parts[k], paint(k))
+	ring = still(parts.ring, paint("ring")); var strips := {}; var pts: Dictionary = sheet("arms"); var am: Node3D = (load("res://models/octo_arms.glb") as PackedScene).instantiate()
+	for c in am.find_children("*", "MeshInstance3D", true, false): strips[String(c.name)] = c.mesh
+	am.free()
+	for i in ARMS.size():
+		var P := PackedVector3Array(); var n: int = pts[ARMS[i]].size(); var z := -3.0
+		for j in n:
+			var q: Array = pts[ARMS[i]][j]; var u := float(j) / (n - 1)
+			match i:
+				0: z = lerpf(-12.0, -3.2, smoothstep(0, 5.0, j))
+				1: z = lerpf(-5.5, -1.7, smoothstep(0, 5.5, j))
+				2: z = -3.4 + 2.6 * smoothstep(0, .22, u) * smoothstep(1.0, .80, u)
+				_: z = [-13.0, -14.0, -15.0][i - 3]
+			P.append(px(q[0], q[1], z))
+		rest.append(P); limb(strips[ARMS[i]], paint("arm_" + ARMS[i], {"rig": 9, "wide": (45.0 + maxf(-z - 2.5, 0)) / 45.0})); limbs[i].mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 3: var m := part(WorldStream.glb_mesh("res://models/ruin_anchor.glb"), WorldStream._mat("kit", {"key": .5}), self); m.top_level = true; m.scale = Vector3.ONE * .85; barbs.append({"m": m, "off": Transform3D.IDENTITY, "v": Vector3.ZERO, "out": i < drawn}); m.visible = false
+	var sm := paint("stones"); var kinds: int = (sheet("stones") as Array).size()
+	for i in 40: var b := still(parts["Stone%d" % (i % kinds)], sm); b.scale = Vector3.ONE * (1.0 if i < kinds else rng.randf_range(.5, .9)); stones.append({"m": b, "p": Vector3.ZERO, "v": Vector3.ZERO, "w": Vector3.ZERO, "a": 0.0, "st": 0, "i": i})
 	_bury()
-	for q in [[Vector3(-13, 13, 9), "ffe2a8", 26.0, 3.2], [Vector3(6, 13, 7), "d8ffd0", 24.0, 2.6], [Vector3(-2, .5, 7), "ff9a2a", 9.0, 1.0]]: var l := OmniLight3D.new(); l.position = q[0]; l.light_color = Color(q[1]); l.omni_range = q[2]; l.light_energy = q[3]; l.omni_attenuation = .8; add_child(l); _lamps.append([l, q[3]])
 
 ## While it sleeps, rubble has gathered along the brow and over the eye.
+const BROW := [[690, 524], [760, 508], [830, 492], [890, 448], [930, 392], [975, 362], [1030, 344], [1085, 338], [1140, 300], [1205, 250], [1290, 196]]
 func _bury() -> void:
-	for s in stones:
-		var u: float = float(s.i) / (stones.size() - 1); var x := lerpf(-9.6, 3.6, u); var crown := [-1.6, .2, 2.6, 4.0, 5.0, 5.6, 6.3][mini(int(u * 6.99), 6)] as float; var y: float = crown - [0.0, 1.5, 3.1][s.i % 3] - rng.randf() * .5
-		var t2 := clampf((y + 2.0) / (crown + 2.0), 0, .97); var dep := (minf(8.0, 1.6 + (x + 19) * .55) + .3) * pow(maxf(0, 1 - t2 * t2), .55); s.p = HEAD + Vector3(x, y, dep + .5) * K; s.st = 1; s.m.visible = true
+	for s in stones: var u: float = float(s.i * 7 % stones.size()) / stones.size() * 9.999; var a: Array = BROW[int(u)]; var b: Array = BROW[int(u) + 1]; var f := u - int(u); s.p = px(lerpf(a[0], b[0], f), lerpf(a[1], b[1], f) + 6 + rng.randf() * [26, 60][s.i % 2], -3.9 + .02 * s.i); s.st = 1; s.a = rng.randf_range(-.2, .2); s.m.visible = true
 
 func mind(dt: float, sp: Vector2, ping: bool) -> void:
 	var sub := eco.sub; var here := stage.has_point(sp) and not sub.docked; var glare := lit(EYE); var dist := sp.distance_to(EYE); _wince = move_toward(_wince, 0, dt * .7)
@@ -94,16 +112,16 @@ func mind(dt: float, sp: Vector2, ping: bool) -> void:
 				else: _rage()
 		"offering":
 			open = move_toward(open, .5, dt)
-			if t > 4.0 and t - dt <= 4.0: var p: Vector3 = limbs[5].P[N - 4]; gift("tablet", Vector2(p.x, p.y + 1.6)); tale("gift"); Game.puff.emit(Vector2(p.x, p.y), .5); Sfx.play("whale", .5, .6)
+			if t > 4.0 and t - dt <= 4.0: var p: Vector3 = limbs[1].P[N - 6]; gift("tablet", Vector2(p.x, p.y + 1.6)); tale("gift"); Game.puff.emit(Vector2(p.x, p.y), .5); Sfx.play("whale", .5, .6)
 			if t > 26.0 or not here and t > 6.0: _enter("settling")
 		"settling":
 			wake = move_toward(wake, 0, dt / 9.0); open = move_toward(open, 0, dt * .16); temper = 0
 			if wake <= 0: _enter("asleep"); cool = 45.0
 	if state not in ["showing", "spent"]: pull = 0
 	camo = .8 * (1.0 - smoothstep(0, .4, wake)); flush = move_toward(flush, {"raging": .75, "spent": .25}.get(state, 0.0), dt)
-	for i in [0, 1, 2, 5]:
+	for i in [0, 1, 2]:
 		if act != "" and i in [0, 1]: continue
-		var q := nearest(limbs[i], sp, 1.7); if q[1] > 1: var c: Vector3 = limbs[i].P[q[1]]; solid(Vector2(c.x, c.y), 1.0, 6.0)
+		var q := nearest(limbs[i], sp, 1.9); if q[1] > 1: var c: Vector3 = limbs[i].P[q[1]]; solid(Vector2(c.x, c.y), 1.1, 6.0)
 
 # ---------------------------------------------------------------- the bout
 func _rage() -> void: bout = BOUT[mini(drawn, 2)].duplicate(); act = ""; act_t = 0; temper = 0; _enter("raging"); Sfx.play("squid", 1.0, .55); Game.thump.emit(.5)
@@ -122,10 +140,10 @@ func _bout(dt: float, sp: Vector2, here: bool) -> void:
 	match act:
 		"lash":
 			if now: Sfx.play("jet", 1.0, .7)
-			if act_t > tell and act_t < tell + .75 and not struck and nearest(limbs[1], sp)[0] < float(sub.rig.radius) + .9: _hit(9.0, Vector2(-9.0, signf(sp.y - locked.y + .01) * 3.0))
+			if act_t > tell and act_t < tell + .75 and not struck and nearest(limbs[1], sp)[0] < float(sub.rig.radius) + 1.3: _hit(9.0, Vector2(-9.0, signf(sp.y - locked.y + .01) * 3.0))
 		"slam":
-			var tip: Vector3 = limbs[0].P[N - 5]
-			if act_t > tell and not struck and Vector2(tip.x, tip.y).distance_to(sp) < float(sub.rig.radius) + 2.4: _hit(12.0, Vector2(signf(sp.x - tip.x + .01) * 7.0, -6.0))
+			var tip: Vector3 = limbs[0].P[GRIP] - Vector3(HOLD.x, HOLD.y, 0)
+			if act_t > tell and not struck and Vector2(tip.x, tip.y).distance_to(sp) < float(sub.rig.radius) + 2.6: _hit(12.0, Vector2(signf(sp.x - tip.x + .01) * 7.0, -6.0))
 			if act_t > tell + .42 and act_t - dt <= tell + .42:
 				Sfx.play("thud", 1.0, .5); Game.thump.emit(1.0); for k in 7: Game.puff.emit(Vector2(locked.x + (k - 3) * 1.5, BED), 1.3)
 				if absf(sp.x - locked.x) < 9.0 and sp.y < BED + 7.0: sub.apply_central_impulse(Vector3(signf(sp.x - locked.x + .01) * 5.0, 3.0, 0) * sub.mass)
@@ -157,23 +175,22 @@ func tug(dt: float) -> void:
 func _loosen(s: Dictionary) -> void:
 	if s.st != 1: return
 	s.st = 2; s.v = Vector3(rng.randf_range(-2.4, -.3), rng.randf_range(-.2, 1.4), .7); s.w = Vector3(rng.randf(), rng.randf(), rng.randf_range(-1, 1)) * 1.6; if s.i % 6 == 0: Game.puff.emit(Vector2(s.p.x - 1.0, s.p.y + 1.0), .2)
-func w(x: float, y: float, z: float) -> Vector3: return Vector3(x, lerpf(BED + (y + 122.0) * .10 + .5, y, smoothstep(0, 1, wake)), z)
 func step_body(dt: float) -> void:
-	var g := eco.time; position = HEAD + Vector3(sin(g * 41.0) * .05 * _wince, sin(g * .62) * .10 - _wince * .25, 0); pos = position; scale = Vector3(1.0, 1.0 + sin(g * .62) * .006, 1.0)
+	var g := eco.time; position = HEAD; pos = position; mesh.position = Vector3(sin(g * 41.0) * .06 * _wince, -_wince * .22, 0)
 	for s in stones:
 		if s.st == 0: continue
 		if s.st == 2 or s.st == 4: s.v.y -= (2.6 if s.st == 2 else 2.2) * dt; s.v *= 1.0 - (.5 if s.st == 2 else 0.0) * dt; s.p += s.v * dt; s.a += s.w.z * dt + (dt * 2.0 if s.st == 4 else 0.0)
 		elif s.st == 3: s.p.y = move_toward(s.p.y, -116.5 + sin(g * 2.0 + s.n) * .4 + (s.n % 3) * 1.3, dt * 13.0); s.a += dt
-		if s.p.y < BED - .4 and s.st != 3: s.st = 0; s.p.y = BED - .4; Game.puff.emit(Vector2(s.p.x, BED), .7); Sfx.play("thud", .22, rng.randf_range(.7, 1.0))
-		s.m.transform = Transform3D(Basis(Vector3.BACK, s.a).rotated(Vector3.RIGHT, s.a * .7 if s.st != 1 else .15).scaled(s.m.scale), s.p)
+		if s.p.y < BED - .4 and s.st != 3: s.st = 0; s.p.y = BED - .4; Game.puff.emit(Vector2(s.p.x, BED), .3); Sfx.play("thud", .22, rng.randf_range(.7, 1.0))
+		s.m.transform = Transform3D(Basis(Vector3.BACK, s.a).scaled(Vector3.ONE * s.m.scale.x), s.p)
 	var blink := smoothstep(.12, 0, absf(fmod(g, 6.7) - .15)) if state != "asleep" else 0.0
-	for m in lid_mats: m.set_shader_parameter("custom", Vector4(open * (1.0 - blink) * (1.0 - .5 * _wince), 1, 0, 0)); m.set_shader_parameter("flush", flush * .5)
-	var sunk := 1.5 * (1.0 - smoothstep(0, .4, open)); var to := (eco.sub.planar() - EYE).limit_length(14.0) / 14.0 if eco.sub else Vector2.LEFT; _gaze = _gaze.lerp(Vector2(to.x * .30, to.y * .34), minf(dt * 2.0, 1)); pupil.position = Vector3(_gaze.x, .3 * (1.0 - pupil.scale.y) + _gaze.y, .16 - sunk); ball.position.z = -sunk; ball.visible = open > .02; pupil.visible = ball.visible; var wide := 1.25 if state == "raging" else .82 if eco.sub and eco.sub.lights else 1.05; pupil.scale.y = lerpf(pupil.scale.y, wide, minf(dt * 1.5, 1))
-	var glow := lerpf(.04, 1.0, wake) * (1.0 + flush * .6); mat.set_shader_parameter("key", .26 + .16 * wake); mat.set_shader_parameter("shine", glow); mat.set_shader_parameter("flush", flush * .4)
-	for i in 3: (_lamps[i][0] as OmniLight3D).light_energy = float(_lamps[i][1]) * (lerpf(.55, 1.0, wake) if i < 2 else open)
+	var to := (eco.sub.planar() - EYE).limit_length(14.0) / 14.0 if eco.sub else Vector2(-.9, 0); _gaze = _gaze.lerp(Vector2(to.x + .9, -to.y) * Vector2(17, 9), minf(dt * 2.0, 1)); _pupil = lerpf(_pupil, 1.5 if state == "raging" else 1.0 if eco.sub and eco.sub.lights else 1.25, minf(dt * 1.5, 1))
+	mat.set_shader_parameter("open", clampf(open / .58, 0, 1.14) * (1.0 - blink) * (1.0 - .5 * _wince)); mat.set_shader_parameter("gaze", _gaze); mat.set_shader_parameter("pupil", _pupil)
+	mat.set_shader_parameter("wake", wake); mat.set_shader_parameter("flush", flush)
 	_arms(dt, g)
-	for a in limbs: a.mat.set_shader_parameter("key", .24 + .14 * wake); a.mat.set_shader_parameter("flush", flush * .4); a.mat.set_shader_parameter("glow", lerpf(.10, 1.0, wake) * (1.0 + flush * .5))
-	var h: Vector3 = limbs[0].P[N - 5]; var n: Vector3 = limbs[0].P[N - 3]; ring.transform = Transform3D(Basis(Vector3.BACK, clampf(atan2(h.y - n.y, h.x - n.x) * .5, -.5, .6)).scaled(Vector3.ONE * .86), h + Vector3(.5, -.5, -.9))
+	for i in 6: limbs[i].mat.set_shader_parameter("wake", wake); limbs[i].mat.set_shader_parameter("flush", flush if i < 3 else 0.0)
+	var A: PackedVector3Array = limbs[0].P; var d0 := _grip_rest[1] as Vector2; var d1 := Vector2(A[GRIP + 2].x - A[GRIP - 2].x, A[GRIP + 2].y - A[GRIP - 2].y); var o0 := _grip_rest[0] as Vector3
+	ring.transform = Transform3D(Basis.IDENTITY, A[GRIP]) * Transform3D(Basis(Vector3.BACK, clampf(d0.angle_to(d1), -.5, .5)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -o0)
 	for i in 3:
 		var b: Dictionary = barbs[i]
 		if b.out:
@@ -182,32 +199,32 @@ func step_body(dt: float) -> void:
 			if b.m.position.y < BED - 2.5: b.m.visible = false; Sfx.play("thud", .7, .6); Game.puff.emit(Vector2(b.m.position.x, BED), 1.2)
 			continue
 		var L: Dictionary = limbs[BARBS[i][0]]; var j: int = BARBS[i][1]; var d: Vector3 = (L.P[j + 1] - L.P[j - 1]).normalized(); var up := Vector3(-d.y, d.x, 0).normalized(); if up.y < 0: up = -up
-		b.m.transform = Transform3D(Basis(Vector3.BACK, up.angle_to(Vector3.UP) * signf(-up.x + .001) - .22 + sin(g * 23.0) * .05 * float(pull > 0 and i == drawn)).scaled(Vector3.ONE * .85), L.P[j] + up * (.75 + pull * 1.1 * float(i == drawn)) + Vector3(0, 0, .5))
+		var out: float = _give if state in ["showing", "spent"] and i == drawn else 0.0; b.m.visible = out > .05
+		b.m.transform = Transform3D(Basis(Vector3.BACK, up.angle_to(Vector3.UP) * signf(-up.x + .001) - .22 + sin(g * 23.0) * .05 * float(pull > 0 and i == drawn)).scaled(Vector3.ONE * maxf(.85 * out, .01)), L.P[j] + up * (lerpf(-.6, .85, out) + pull * 1.1 * float(i == drawn)) + Vector3(0, 0, .1))
 
+## At rest every arm lies on the painting's own curve; sleep lays them down, attacks bend them out of it.
+var _give := 0.0
+var _grip_rest: Array = [Vector3.ZERO, Vector2.LEFT]
 func _arms(dt: float, g: float) -> void:
-	var s1 := sin(g * .5) * .5; var s2 := sin(g * .37 + 2.0) * .6; var give := smoothstep(0, 1, t / 3.0) if state in ["showing", "spent", "offering"] else 0.0; var sh := func(i: int) -> float: return give if state != "offering" and drawn < 3 and BARBS[drawn][0] == i else 0.0
-	# 0: over the brow, up, and round the stone it carries
-	var P: PackedVector3Array; var quick := 1.0; var o: float = sh.call(0)
-	if act == "slam":
-		var up := smoothstep(0, 1.0, act_t); var dn := smoothstep(float(TELL.slam), float(TELL.slam) + .4, act_t); var x := lerpf(1040.0, locked.x, up); var y := lerpf(lerpf(-112.0, maxf(locked.y + 13.0, -114.0), up), BED + 1.6, dn); quick = 2.4 if dn == 0 else 9.0
-		P = PackedVector3Array([Vector3(1057, -118, -10), Vector3(1052.6, -116.4, -7), Vector3(lerpf(1052.6, x, .30), lerpf(-115, y, .30) + 3.0, -5), Vector3(lerpf(1052.6, x, .62), lerpf(-115, y, .62) + 4.0, -3), Vector3(x + 1.6, y + 2.6, -1.2), Vector3(x, y, -.6), Vector3(x - 1.8, y - 1.0, -.6)])
-	else: P = PackedVector3Array([w(1059, -118.4, -11), w(1054.6, -117.4, -8), w(1050.4, -118.0, -5.4), w(1047.4, -117.0 - o * 5.0, -4.2 + o * 2.4), w(1046.0 - o * 2.0, -114.4 + s1 * .4 - o * 11.0, -3.8 + o * 2.6), w(1043.8 - o * 2.6, -112.8 + s1 * .6 - o * 14.0, -3.6 + o * 2.4), w(1041.0 - o * 3.2, -113.2 + s1 * .6 - o * 15.0, -3.2 + o * 2), w(1039.4 - o * 4.0, -115.0 + s1 * .6 - o * 14.6, -2.6 + o)])
-	lay(limbs[0], P, dt, quick)
-	# 1: the long one across the floor
-	quick = 1.0; o = sh.call(1)
-	if act == "lash":
-		var tl: float = TELL.lash; var out := smoothstep(tl, tl + .28, act_t) * (1.0 - smoothstep(tl + 1.0, tl + 1.8, act_t)); var y := locked.y; quick = 2.6 if out == 0 else 14.0
-		P = PackedVector3Array([Vector3(1062, -125, -8), Vector3(1058.6, -127.6, -3.4)])
-		for j in range(1, 8): var u := j / 7.0; var coil := Vector3(1055.4 + sin(u * 6.0) * 2.6 * (1.0 - u * .4), lerpf(-127.0, y, minf(u * 1.8, 1)) + cos(u * 6.0) * 2.2 * (1.0 - u * .4), -1.6); var reach := Vector3(lerpf(1057.0, minf(locked.x - 6.0, 1040.0), u), lerpf(-127.0, y, smoothstep(0, .5, u)), lerpf(-2.6, 0, minf(u * 2.0, 1))); P.append(coil.lerp(reach, out))
-	else: P = PackedVector3Array([w(1070, -127.5, -7), w(1064, -128.6, -2.0), w(1057.6, -130.6, .4), w(1051.4, -130.9 + o, 1.6 - o), w(1045.6, -129.2 + o * .6, 2.2 - o * 1.6), w(1040.0, -126.6 + s2 * .3 - o * .6, 2.2 - o * 1.6), w(1034.6, -125.4 + s2 * .5 - o * 2.0, 2.0 - o), w(1030.0, -126.6 + s2 * .5 - o, 1.6), w(1027.4, -129.2 + s2 * .3, 1.4)])
-	lay(limbs[1], P, dt, quick)
-	# 2: holding on to the last standing column
-	P = PackedVector3Array([w(1074, -122.5, -8), w(1071.6, -123.4, -4)])
-	for j in 8: var th := .3 + j * 1.02; P.append(Vector3(PILLAR.x + .4 + cos(th) * 2.5, lerpf(BED + .8, -124.8 - j * .42, wake), -1.6 + sin(th) * 2.4))
-	P.append(w(1063.4, -129.4, .4)); lay(limbs[2], P, dt)
-	lay(limbs[3], [w(1064, -119, -13), w(1057.6, -113.0, -15), w(1051, -112.4 + s2 * .5, -16), w(1046.4, -115.4 + s2 * .5, -16), w(1045.4, -120.6, -15), w(1048, -124.6, -14), w(1052, -126, -13)], dt)
-	lay(limbs[4], [w(1052, -126, -12), w(1045, -121.6, -14), w(1038.6, -117.6 + s1, -15), w(1032.0, -118.6 + s1, -15), w(1027.8, -123.4, -14), w(1025.4, -128.6, -13), w(1027, -130.4, -13)], dt)
-	o = give if state == "offering" else 0.0; var e: float = sh.call(5)
-	lay(limbs[5], [w(1056, -128, -6), w(1050, -130.6, -4), w(1044.4, -131.2 + e * 2.0, -4 + e * 2.4), w(1039.8, lerpf(-130.4, -127.0, maxf(o, e)), -3.4 + e * 2.4), w(1036.2, lerpf(-128.0, -124.2, o) + s1 * .3 - e, lerpf(-4.0, -1.2, maxf(o, e))), w(1035.4, lerpf(-125.4, -121.8, o) + s1 * .4 - e * 2.0, lerpf(-4.4, -.5, maxf(o, e))), w(1037.4, lerpf(-124.6, -121.6, o) + s1 * .4 - e * 2.0, lerpf(-4.4, -.5, maxf(o, e)))], dt)
-	lay(limbs[6], [w(1070, -126, -6), w(1076, -130.6, -4), w(1083, -131.6, -3), w(1090, -129 + s2 * .5, -4), w(1094, -124.6 + s2, -5), w(1092.4, -121.4 + s2, -5), w(1090, -122.6 + s2, -5)], dt)
-	lay(limbs[7], [w(1076, -120, -13), w(1082, -122, -13), w(1090, -119 + s1, -14), w(1097, -114 + s1, -15), w(1103, -115, -15), w(1105, -119, -15)], dt)
+	_give = smoothstep(0, 1, t / 3.0) if state in ["showing", "spent", "offering"] else 0.0; var up := smoothstep(0, 1, wake)
+	if limbs[0].new:
+		lay(limbs[0], rest[0], 0); var A: PackedVector3Array = limbs[0].P; _grip_rest = [A[GRIP], Vector2(A[GRIP + 2].x - A[GRIP - 2].x, A[GRIP + 2].y - A[GRIP - 2].y)]; limbs[0].new = true
+	for i in 6:
+		var P := (rest[i] as PackedVector3Array).duplicate(); var n := P.size(); var quick := 1.0; var showing := _give if state != "offering" and drawn < 3 and BARBS[drawn][0] == i else 0.0
+		for j in n:
+			var u := float(j) / (n - 1); var q := P[j]; var free := smoothstep(.05, .5, u) * (1.0 if i != 2 else .25); q += Vector3(sin(g * .43 + i * 1.7 - u * 3.0) * .22, sin(g * .55 + i * 2.1 - u * 4.0) * .34, 0) * free
+			match i:
+				0: q.y = lerpf(minf(q.y, BED + 3.4 + (q.y + 122.0) * .10), q.y, up); q += Vector3(-1.5, -5.0, 1.6) * showing * smoothstep(.25, .7, u)
+				1: q.y = lerpf(minf(q.y, BED + .9 + (q.y + 128.0) * .06), q.y, up); q += Vector3(0, 1.6, .5) * showing * exp(-pow((u - .60) * 5.0, 2.0)); q += Vector3(1.0, 5.4, .8) * (_give if state == "offering" else 0.0) * smoothstep(.55, .85, u)
+				2: q += Vector3(0, .7, .3) * showing
+				_: q.y -= (1.0 - up) * 11.0
+			P[j] = q
+		if i == 0 and act == "slam":
+			var lift := smoothstep(0, 1.0, act_t); var fall := smoothstep(float(TELL.slam), float(TELL.slam) + .4, act_t) * (1.0 - smoothstep(float(TELL.slam) + 1.1, float(SPAN.slam), act_t)); quick = 2.4 if act_t < TELL.slam else 9.0 if act_t < TELL.slam + 1.1 else 1.4
+			var tip := Vector3(locked.x + HOLD.x, lerpf(maxf(locked.y + 10.0, -114.0), BED + 1.4 + HOLD.y, fall), -.5)
+			var c1 := P[3] + Vector3(-1.0, 6.0, 1.0); var c2 := Vector3(tip.x - .5, maxf(P[3].y, tip.y + 5.0) + 6.5, -1.0)
+			for j in range(3, n): var u := minf((j - 3) / 7.7, 1.0); var way := P[3].bezier_interpolate(c1, c2, tip, u) + Vector3(-.75, -.25, 0) * maxf(j - 10.7, 0); P[j] = P[j].lerp(way, (lift if act_t < TELL.slam + 1.1 else fall) * minf((j - 2) / 2.0, 1.0))
+		if i == 1 and act == "lash":
+			var tl: float = TELL.lash; var out := smoothstep(tl, tl + .28, act_t) * (1.0 - smoothstep(tl + 1.0, tl + 1.8, act_t)); var y := locked.y; quick = 2.6 if act_t < tl else 14.0 if act_t < tl + 1.0 else 2.0; var gather := smoothstep(0, .8, act_t) * (1.0 - smoothstep(tl + 1.0, tl + 1.8, act_t))
+			for j in range(9, n): var u := (j - 9.0) / (n - 10.0); var coil := Vector3(lerpf(1052.8, 1045.0, u) + sin(u * 6.6) * 2.7 * minf(u * 3.0, 1), lerpf(-130.8, y, minf(u * 1.7, 1)) + (1.0 - cos(u * 6.6)) * 1.5, -1.6); var reach := Vector3(lerpf(1052.8, minf(locked.x - 7.0, 1038.0), u), lerpf(-130.8, y, smoothstep(0, .46, u)), lerpf(-1.7, 0, minf(u * 2.0, 1))); P[j] = P[j].lerp(coil.lerp(reach, out), gather)
+		lay(limbs[i], P, dt, quick)

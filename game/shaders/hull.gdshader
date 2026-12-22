@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, specular_disabled, ambient_light_disabled;
+#include "screen.gdshaderinc"
 // The Marigold. mode 0 torn front faces, 1 hanging plates, 2 far hull wall, 3 extruded edges and decks
 #include "common.gdshaderinc"
 #include "lighting.gdshaderinc"
@@ -44,4 +45,5 @@ void fragment() {
 	}
 	vec3 alb = to_lin(c); v_sun = sun_at(wp.y) * 1.2; float fg = mode == 2 ? .10 : fog_amount(wp.z) * .6; vec3 water = water_at(sp);
 	ALBEDO = alb * (1.0 - fg); EMISSION = alb * ambient_light(n) * (mode == 2 ? .25 : 1.0) * (1.0 - fg) + g_shade.rgb * fg * .5 + em; NORMAL = safe_n(mat3(VIEW_MATRIX) * n); EMISSION += sonar_echo(wp, n); ROUGHNESS = 1.0;
+	OUT_LIT
 }

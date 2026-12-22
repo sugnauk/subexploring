@@ -5,6 +5,12 @@ Midnight Canyon with a full giant squid encounter, then a walkable public aquari
 
 Covered: `squid`, `squid_fight`, `squid_dodge` (signs, trust, temper, grips and each way out, strikes can be dodged) and `aquarium` (capture with real input, refusals, docking, funding, stocking, welfare, a day's income, servicing, centrepiece, projection, rescue, walking, desk, door, saving). `logic` and `whale` still pass. Screenshots compared with references 3 and 7.
 
+### Painted bosses and the browser build
+- `art/paint/octopus.py` cuts a painting into parts, repairs what stood behind other things from nearby brushwork, and builds relief meshes with the painting's outlines. `RuinOctopus.px()` maps a painting pixel at a depth to the world point that lands on it, so the resting pose is the painting. This replaces the modelled octopus described below.
+- `shaders/painted.gdshader` shows paint as painted. The lids are the painted hide drawn down over the painted eye.
+- `.github/workflows/web.yml` tests, exports and publishes the game to GitHub Pages on every push. Browsers use Godot's Compatibility renderer, which stores 8-bit screen values and has no normals buffer: `shaders/screen.gdshaderinc` and `post3d.gdshader` handle both. Desktop output is unchanged.
+- World images are read as raw files, so their `.import` files say `keep`. Without that no exported build could load them.
+
 ### City Octopus
 - Four great rooms were dug below the old sea floor (`layout.rooms/tunnels/furnish`), plus the slab the Sleeping City lies on. The bake still asserts every landmark and item can be reached.
 - The octopus is built in `art/blender/octopus.py`. Its lids carry their own travel in UV.y (shader rig 10), so the eye opens as skin, not as a ball in a socket.

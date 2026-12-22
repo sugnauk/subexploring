@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
+#include "screen.gdshaderinc"
 #include "common.gdshaderinc"
 uniform vec4 dome = vec4(.27, -.42, 2., 1.24); // x0, sill y, x1, radius
 uniform float smoked = 0.0;
@@ -16,4 +17,5 @@ void fragment() {
 	float hi = clamp(arc * .6 + spot, 0.0, 1.0); c = mix(c, vec3(1.0), hi * mix(1.0, .5, smoked));
 	ALBEDO = c * mix(.45, 1.0, g_env.x);
 	ALPHA = clamp(.13 + smoked * .35 + .7 * rim + hi * .85, 0.0, .95);
+	OUT_FLAT
 }

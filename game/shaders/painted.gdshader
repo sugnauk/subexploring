@@ -1,0 +1,68 @@
+shader_type spatial;
+render_mode skip_vertex_transform, cull_disabled, specular_disabled, ambient_light_disabled;
+#include "screen.gdshaderinc"
+// Parts cut from a painting (art/paint): the brushwork brings its own light, so it is shown as painted. The boat's lamps add to it.
+// Alpha: below .5 is not there; from .5 to 1 the paint comes out of the water's own colour.
+#include "common.gdshaderinc"
+uniform sampler2D art : filter_linear_mipmap, repeat_disable;
+uniform int rig = 0;              // 0 rigid 1 the hill, breathing, with the eye 9 a limb along a spine
+uniform vec4 spine[24];
+uniform float wide = 1.0;
+uniform float wake = 1.0;         // light organs: 0 out .. 1 as painted
+uniform float flush = 0.0;
+uniform float open = 1.0;         // 1 is the painted opening
+uniform vec2 gaze = vec2(0.0);    // painting pixels
+uniform float pupil = 1.0;
+uniform float lid_up[17]; uniform float lid_dn[17];
+uniform vec2 page = vec2(1.0);    // picture size in painting pixels
+uniform float day = .20;          // sunlight in this water by day
+varying vec3 wp; varying vec3 wn; varying vec2 sp; varying float v_sunk;
+void vertex() {
+	vec3 v = VERTEX, n = NORMAL; vec4 q;
+	if (rig == 9) {
+		float s = clamp(VERTEX.x, 0.0, 1.0) * 23.0; int i = int(min(floor(s), 22.0)); float f = s - float(i);
+		vec3 b = spine[i].xyz, c = spine[i + 1].xyz, a = i > 0 ? spine[i - 1].xyz : b * 2.0 - c, d = i < 22 ? spine[i + 2].xyz : c * 2.0 - b;
+		vec3 m0 = (c - a) * .5, m1 = (d - b) * .5; float f2 = f * f, f3 = f2 * f;
+		vec3 ctr = b * (2.0 * f3 - 3.0 * f2 + 1.0) + m0 * (f3 - 2.0 * f2 + f) + c * (3.0 * f2 - 2.0 * f3) + m1 * (f3 - f2);
+		vec3 T = b * (6.0 * f2 - 6.0 * f) + m0 * (3.0 * f2 - 4.0 * f + 1.0) + c * (6.0 * f - 6.0 * f2) + m1 * (3.0 * f2 - 2.0 * f); T.z = 0.0; T = safe_n(T);
+		vec3 N = vec3(-T.y, T.x, 0.0); q = vec4(ctr + (N * VERTEX.y + vec3(0.0, 0.0, VERTEX.z)) * wide, 1.0); wn = safe_n(N * n.y + vec3(0.0, 0.0, abs(n.z) + .2));
+	} else {
+		q = MODEL_MATRIX * vec4(v, 1.0); wn = safe_n(mat3(MODEL_MATRIX) * n);
+		if (rig == 1) { float k = smoothstep(-131.0, -119.0, q.y); q.y += sin(g_time * .62 + q.x * .05) * .11 * k; q.x += sin(g_time * .62 + 1.2) * .05 * k; }
+	}
+	wp = q.xyz; VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = safe_n(mat3(VIEW_MATRIX) * wn);
+	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
+}
+float at(float a[17], float u) { float s = clamp(u, 0.0, 1.0) * 16.0; int i = int(min(floor(s), 15.0)); return mix(a[i], a[i + 1], s - float(i)); }
+const float E0 = 944.0, E1 = 1090.0, BX = 556.0;
+void fragment() {
+	vec2 uv = UV; float eye = 0.0, crease = 0.0;
+	if (rig == 1) {     // the lids are the painted hide itself, drawn down over the painted eye
+		vec2 p = vec2(uv.x * page.x + BX, uv.y * page.y); float u = (p.x - E0) / (E1 - E0);
+		if (u > 0.0 && u < 1.0 && p.y > 330.0 && p.y < 500.0) {
+			float a = at(lid_up, u), b = at(lid_dn, u), c = mix(b - 1.0, a, open), hood = a - 3.0;
+			if (p.y > hood && p.y <= c) { float t = c - p.y; crease = (smoothstep(5.0, 0.0, t) * .7 + smoothstep(9.0, 0.0, p.y - hood) * .75) * smoothstep(1.0, .7, open) + .12; t = mod(t, 72.0); p.y = a - 4.0 - (t < 36.0 ? t : 72.0 - t); }
+			else if (p.y > c && p.y < b) {
+				vec2 q = p; if (open > 1.0) q.y = b - (b - p.y) * (b - a) / max(b - c, 1.0);
+				float in_y = clamp((q.y - a) / max(b - a, 1.0), 0.0, 1.0); float w = smoothstep(0.0, .28, u) * smoothstep(1.0, .74, u) * smoothstep(0.0, .30, in_y) * smoothstep(1.0, .70, in_y);
+				vec2 d = q - gaze * w - vec2(1013.0, 445.0); vec2 ax = normalize(vec2(1.0, -.306)), ay = vec2(-ax.y, ax.x); float across = dot(d, ay); float body = exp(-pow(across / 26.0, 2.0)) * w; across *= mix(1.0, 1.0 / pupil, body);
+				p = vec2(1013.0, 445.0) + ax * dot(d, ax) + ay * across; p.y = clamp(p.y, a + 1.0, b - 1.0); eye = 1.0; crease = smoothstep(7.0, 0.0, UV.y * page.y - c) * .55 * step(open, .97);
+			}
+			uv = vec2((p.x - BX) / page.x, p.y / page.y);
+		}
+	}
+	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5) discard;
+	vec3 c = t.rgb; c *= 1.0 - crease * .7;
+	float organ = smoothstep(.16, .36, c.b - c.r) * smoothstep(.50, .74, c.b) * (1.0 - eye);
+	c = mix(c, vec3(.30, .30, .22) * (.5 + .7 * c.g), organ * (1.0 - wake)); 
+	c = mix(c, vec3(.70, .26, .14) * (.25 + dot(c, vec3(.45))), flush * .30 * (1.0 - eye) * (1.0 - organ));
+	float pulse = organ * wake * (.10 + .10 * sin(g_time * 1.4 - wp.x * .4) + flush * .7) + eye * flush * .25;
+	float hour = mix(.55, 1.0, clamp(g_env.x / day, 0.0, 1.0)); vec3 lin = to_lin(c);
+	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - .03) * 3.0, 0.0, .5));
+	ALBEDO = lin * .35 * veil; EMISSION = mix(water_at(sp), lin * (hour + pulse * 1.6), veil) + sonar_echo(wp, wn) * .6;
+	NORMAL = safe_n(mat3(VIEW_MATRIX) * wn); ROUGHNESS = 1.0;
+	OUT_LIT
+}
+void light() {
+	if (!LIGHT_IS_DIRECTIONAL) { float k = clamp(dot(NORMAL, LIGHT) * .4 + .6, 0.0, 1.0) * ATTENUATION; DIFFUSE_LIGHT += floor(k * 7.0 + .5) / 7.0 * LIGHT_COLOR / PI; }
+}

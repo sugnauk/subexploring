@@ -34,7 +34,7 @@ func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
 	eco = e; id = sid; def = Data.species[sid]; home = at; center = at; _goal = at; rng.seed = sd
 	n = rng.randi_range(int(def.group[0]), int(def.group[1])) if fixed_n == 0 else fixed_n; size_k = clampf(rng.randfn(1, .07), .8, 1.25)
 	if fixed_n == 0 and rng.randf() < .10 * minf(n / 8.0, 1.6): variant = Ecosystem.roll_variant(rng, 5.0); if variant: variant_of = rng.randi() % n
-	mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = eco.mesh_of(id); mm.instance_count = n
+	mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = eco.mesh_of(id); mm.instance_count = n; for i in n: mm.set_instance_color(i, Color.WHITE)
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.extra_cull_margin = 60; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = eco.school_material(id); add_child(mi)
 	var sp := float(def.scale) * (1.15 if n < 12 else .95); var spread := pow(n, .5) * sp * .8

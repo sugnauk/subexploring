@@ -1,6 +1,7 @@
 shader_type spatial;
 // The lantern jelly: living glass. Premultiplied, so tissue can both glow and veil what lies behind it.
 render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled;
+#include "screen.gdshaderinc"
 #include "common.gdshaderinc"
 uniform int kind = 0;            // 0 bell 1 core and veins 2 frilled arm 3 stinging thread
 uniform float beat = 0.0;        // bell phase, 0..1 squeezed
@@ -47,4 +48,5 @@ void fragment() {
 		c = CYA * (.20 + .34 * dash) * (.55 + .9 * charge) + vec3(.45, .95, 1.0) * bead * (.8 + 1.6 * charge) + vec3(.35, .9, 1.0) * smoothstep(.975, 1.0, w) * 1.6; c *= .55 + .45 * smoothstep(.0, .1, w); c *= mix(.55, 1.15, step(.4, rnd)); a = .25 * charge;
 	}
 	float fg = fog_amount(wp.z) * .55, keep = (1.0 - fg) * (1.0 - veil); ALBEDO = to_lin(c) * 1.9 * keep; ALPHA = clamp(a, 0.0, .9) * keep;
+	OUT_PREMUL
 }

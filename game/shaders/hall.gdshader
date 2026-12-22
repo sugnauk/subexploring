@@ -1,6 +1,7 @@
 shader_type spatial;
 // The aquarium hall: dry land, lit only by strip lamps and by the tanks themselves. Straight-on view; depth shears down the frame.
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "screen.gdshaderinc"
 uniform int kind = 0;               // 0 built 1 floor 2 glass 3 person 4 silhouette 5 lamp cone 6 console icon
 uniform vec4 lamps[12];             // x, y, strength, -
 uniform vec4 rects[4];              // tank openings: x0, x1, y0, y1
@@ -72,4 +73,5 @@ void fragment() {
 		o = lin(a) * mix(L, vec3(1.0), 0.0) * (kind == 3 ? 1.0 : 1.7) + lin(a) * em * 2.6;
 	}
 	ALBEDO = o;
+	OUT_FLAT
 }

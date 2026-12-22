@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, specular_disabled, ambient_light_disabled;
+#include "screen.gdshaderinc"
 #include "common.gdshaderinc"
 #include "lighting.gdshaderinc"
 uniform float sway = 0.0;
@@ -45,4 +46,5 @@ void fragment() {
 	NORMAL = safe_n((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
+	OUT_LIT
 }

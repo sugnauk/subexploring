@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, specular_disabled, ambient_light_disabled;
+#include "screen.gdshaderinc"
 // Built and mineral things. UV.x surface: 0 plain 1 rusted steel 2 timber 3 brass 4 cut stone 5 painted alloy 6 crystal
 #include "common.gdshaderinc"
 #include "lighting.gdshaderinc"
@@ -33,4 +34,5 @@ void fragment() {
 	if (key > .0) { float k = clamp(dot(n, normalize(vec3(-.45, .72, .52))), 0.0, 1.0); EMISSION += alb * key * (vec3(1.15, 1.02, .76) * k * k * 2.2 + vec3(.06, .14, .18)) * keep; }
 	EMISSION += vec3(1., .82, .4) * pick * (.10 + .10 * sin(g_time * 5.0)) * step(.6, fract((wp.x + wp.y) * 1.2 - g_time * .8));
 	NORMAL = safe_n(mat3(VIEW_MATRIX) * n); EMISSION += sonar_echo(wp, n) * (1.0 - dk); ROUGHNESS = 1.0;
+	OUT_LIT
 }

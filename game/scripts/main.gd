@@ -219,7 +219,7 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 		if e and e.veil < .97 and e.state != "flee" and pos.distance_to(e.plan()) < 62.0:
 			var low: bool = e.state == "lair"; size = maxf(size, 24.0 if low else 33.5); var h := size * view.aspect() * .5; want = pos + Vector2(clampf((e.pos.x - pos.x) * .54, -h + 9.0, h - 9.0), clampf((e.pos.y - pos.y) * .3, -6, 6)) + _look * .3
 		var gi := eco.giant_near(pos)
-		if gi and gi.veil < .9: size = maxf(size, gi.view_size); var h := size * view.aspect() * .5; var o := Vector2(gi.pos.x, gi.pos.y) + gi.frame - pos; want = pos + Vector2(clampf(o.x * .62, -h + 9.0, h - 9.0), clampf(o.y * .62, -size * .5 + 6.0, size * .5 - 6.0)) + _look * .25
+		if gi and gi.veil < .9: size = maxf(size, gi.view_size); var h := size * view.aspect() * .5; var o := Vector2(gi.pos.x, gi.pos.y) + gi.frame - pos; want = pos + Vector2(clampf(o.x * gi.pin, -h + 9.0, h - 9.0), clampf(o.y * gi.pin, -size * .5 + 6.0, size * .5 - 6.0)) + _look * .25
 		for a in eco.active:       # pull back for giants
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))

@@ -19,9 +19,11 @@ Bosses, one at a time (shared base `life/giant.gd`):
 
 | Boss | Place | State |
 |---|---|---|
-| City Octopus | The Sleeping City, 280 m | Built: own model file, hide shader, three-anchor encounter (lash, slam, thrown stones), calm route, findings, contract |
+| City Octopus | The Sleeping City, 280 m | Built from the painting itself (`art/paint/octopus.py`): body, arms, arch, column, stones and set are cut from it and move; three-anchor encounter, calm route, findings, contract |
 | Anvil Crab | Anvil Flats, 3,800 m | Draft: model, walking, warning, one attack. Needs its own full pass |
 | The Old Whale | The Silent Fleet, 1,300 m | Draft: visits, answers sonar. Needs detail and scenery |
 | Cathedral Jelly | Cathedral Deep, 9,600 m | Draft: thread waves, charging light. Core still too bright |
+
+Waiting their turn: the oarfish (9,850 m) and the sawfish (193 m), paintings in `art/paintings`.
 
 Next candidates: the hydrothermal vents painting with mining equipment, the wreck exterior painting, the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.

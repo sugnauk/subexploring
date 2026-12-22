@@ -15,6 +15,7 @@ var act_t := 0.0
 var stage := Rect2()          # water in which it takes notice
 var frame := Vector2.ZERO     # what the camera should include, relative to pos
 var view_size := 30.0
+var pin := .62               # how firmly the camera keeps to that framing
 var hint := ""
 var _given := 0
 

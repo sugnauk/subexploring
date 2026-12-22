@@ -39,7 +39,7 @@ func _ready() -> void:
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color("0898b3")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.glow_enabled = true; env.glow_intensity = .55; env.glow_bloom = .04; env.glow_hdr_threshold = 1.05; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_enabled = true; env.glow_intensity = .55; env.glow_bloom = .04; env.glow_hdr_threshold = 1.05 if RenderingServer.get_current_rendering_method() != "gl_compatibility" else .92; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	for i in 7: env.set("glow_levels/%d" % (i + 1), [.6, .8, .5, .2, 0, 0, 0][i])
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 

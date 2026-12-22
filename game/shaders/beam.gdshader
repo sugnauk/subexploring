@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "screen.gdshaderinc"
 #include "common.gdshaderinc"
 uniform float power = 1.0;
 uniform float len = 11.0;
@@ -18,4 +19,5 @@ void fragment() {
 	float m = mote * core * smoothstep(0.0, .25, fall);
 	ALBEDO = mix(vec3(1., .74, .26), vec3(1., .92, .60), smoothstep(.1, .7, k)) + m * .5;
 	ALPHA = clamp(k * .72 * day + m * .8, 0.0, 1.0) * power;
+	OUT_FLAT
 }

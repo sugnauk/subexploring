@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, specular_disabled, ambient_light_disabled;
+#include "screen.gdshaderinc"
 // Rigged-by-shader actors. INSTANCE_CUSTOM: x phase, y effort (tail-beat energy), z tint, w alarm/camouflage
 #include "common.gdshaderinc"
 #include "lighting.gdshaderinc"
@@ -138,4 +139,5 @@ void fragment() {
 	if (ghost > .5) { float ln = .62 + .38 * step(.4, fract(wp.y * 3.2 - g_time * .6)); ALBEDO = vec3(0.0); EMISSION = vec3(.10, .62, .78) * (.18 + .9 * lum + .7 * pow(1.0 - abs(n.z), 2.0)) * ln * (.88 + .12 * sin(g_time * 9.0)) + water * .55; }
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
+	OUT_LIT
 }

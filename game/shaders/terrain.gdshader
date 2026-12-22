@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, specular_disabled, ambient_light_disabled;
+#include "screen.gdshaderinc"
 #include "common.gdshaderinc"
 #include "lighting.gdshaderinc"
 uniform float seabed = 0.0; // 1 on the distant sea floor sheet
@@ -80,4 +81,5 @@ void fragment() {
 	EMISSION += glowc * (1.0 - fg) * (1.0 - dk);
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
+	OUT_LIT
 }

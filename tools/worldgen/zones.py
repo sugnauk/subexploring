@@ -56,8 +56,7 @@ for i, (x, z, s) in enumerate([(1478, -4.5, 1.3), (1489, -7.0, 1.6), (1501, -3.6
 for a in [("grave_mast", 877.0, -277, -3.6, 1.0, 0, 0), ("grave_bow", 900.0, -276, -4.6, 1.0, 0, 0), ("grave_mast", 947, -274, -9.0, .9, .4, .3), ("grave_ribs", 858, -270, -5.0, 1.0, .2), ("grave_ribs", 928, -276, -7.5, 1.3, -.3), ("wreck_chain", 895, -270, -1.6, 1.0), ("grave_bow", 838, -258, -8.5, .9, 3.0, .1), ("wreck_crate", 885, -280, -1.0, 1.1, .5, .2), ("wreck_crate_broken", 926, -277, -1.6, 1.0, .4)]: put(*a)
 # --- Anvil Flats
 for a in [("lava_smoker", 1118, -373, -1.6, .8), ("lava_smoker", 1171, -374, -1.8, .75), ("lava_smoker", 1101, -379, -6.0, .8), ("lava_smoker", 1186, -376, -6.0, .9), ("lava_smoker", 1080, -372, -4.0, .8), ("lava_pillow_a", 1144, -380, -4.0, 1.4), ("lava_pillow_b", 1151, -380, -2.4, 1.1)]: put(*a)
-# --- the Sleeping City
-for a in [("ruin_arch", 1031, -128, -6.0, 1.3), ("ruin_column_broken", 1027, -128, -2.4, 1.1), ("ruin_arch", 1043, -130, -9.0, 1.5, .2), ("ruin_column_broken", 1038, -130, 1.5, .8), ("ruin_column", 1022, -114, -3, .8)]: put(*a)
+# --- the Sleeping City brings its own set: the painted parts in life/ruin_octopus.gd
 PLACE = P
 
 # living clams: x, y to drop from, z, scale, pearl
