@@ -26,4 +26,6 @@ Bosses, one at a time (shared base `life/giant.gd`):
 
 Waiting their turn: the oarfish (9,850 m) and the sawfish (193 m), paintings in `art/paintings`.
 
+Built: course keeping (`sub/nav.gd`): a route through open water to the current contract, home or any point on the chart.
+
 Next candidates: the hydrothermal vents painting with mining equipment, the wreck exterior painting, the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.

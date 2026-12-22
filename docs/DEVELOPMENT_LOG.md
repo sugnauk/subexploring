@@ -5,6 +5,12 @@ Midnight Canyon with a full giant squid encounter, then a walkable public aquari
 
 Covered: `squid`, `squid_fight`, `squid_dodge` (signs, trust, temper, grips and each way out, strikes can be dodged) and `aquarium` (capture with real input, refusals, docking, funding, stocking, welfare, a day's income, servicing, centrepiece, projection, rescue, walking, desk, door, saving). `logic` and `whale` still pass. Screenshots compared with references 3 and 7.
 
+### Finding your way
+- `scripts/sub/nav.gd` lays a course with A* on the baked clearance raster (2 m cells), prefers roomy water, and only goes below the hull rating when there is no other way. Contracts carry `at` (landmark) and `do` (short instruction) in `contracts.json`; animals without a landmark use the nearest site they live at.
+- HUD: course lights ahead of the boat and a course panel. N cycles contracts and home. Options can turn the lights off.
+- Chart: zoom, drag, click to set a course, and a destination list for keyboard and controller. It also opens in harbour, where Q/E (LB/RB) turn pages and lists keep their place.
+- Playtests: `nav` lays a course to every place and steers one by the lights alone.
+
 ### Painted bosses and the browser build
 - `art/paint/octopus.py` cuts a painting into parts, repairs what stood behind other things from nearby brushwork, and builds relief meshes with the painting's outlines. `RuinOctopus.px()` maps a painting pixel at a depth to the world point that lands on it, so the resting pose is the painting. This replaces the modelled octopus described below.
 - `shaders/painted.gdshader` shows paint as painted. The lids are the painted hide drawn down over the painted eye.

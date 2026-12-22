@@ -379,6 +379,37 @@ func shops() -> void:
 	for t in ["Market", "Moorings", "Shipyard"]: main.screens._tab = t; main.screens.open("harbour"); await shot("12_" + t.to_lower())
 	main.screens._from = "title"; main.screens.open("options"); await shot("13_options"); Game.p.hold = [{"uid": "e", "item": "idol"}, {"uid": "f", "item": "amethyst"}]; main.cast_off(); main.pause_with("hold"); await shot("16_hold"); main.resume(); main.pause_with("map"); await shot("11_map")
 
+## Courses: every contract and every place can be reached by the course laid for it.
+func nav() -> void:
+	main.begin(); main.cast_off(); await run(.5); var n: Nav = main.nav; main.sub.def.max_depth = 99999.0; ok(n.goal.name == "The Overlook", "a new company is sent to the Overlook"); ok(n.path.size() > 20 and n.left > 50, "course laid (%d m)" % n.left)
+	var bad := []; var t0 := Time.get_ticks_msec(); var worst := 0
+	for l in main.stream.index.landmarks:
+		if l.id == "harbour": continue
+		var t := Time.get_ticks_msec(); n.mark(Vector2(l.x, l.y), l.name, float(l.r)); worst = maxi(worst, Time.get_ticks_msec() - t)
+		var low := INF; for p in n.path: low = minf(low, main.stream.clearance(p))
+		if n.path.size() < 2 or n.path[-1].distance_to(n.goal.at) > float(l.r) or low < 0: bad.append([l.id, n.path[-1], snappedf(low, .1)])
+	ok(bad.is_empty(), "every place can be reached through open water %s" % [bad]); print("    slowest course %d ms, all %d ms" % [worst, Time.get_ticks_msec() - t0])
+	bad.clear(); for c in Data.contracts: var g := n.goal_of(c); if g.is_empty() or not g.has("at") or g.do == "": bad.append(c)
+	ok(bad.is_empty(), "every contract says where to go and what to do %s" % [bad])
+	Game.p.nav = {"mode": "contract", "id": ""}; n.refresh(); await tap("course"); ok(n.goal.name == "The Old Arch", "course key: next contract"); await tap("course"); ok(n.goal.home, "course key: then home"); await tap("course"); ok(n.goal.name == "The Overlook", "course key: and round again")
+	# steer by the lights alone, all the way to the caves
+	await put(main.HARBOUR); n.mark(Vector2(212, -19), "Honeycomb Caves", 14.0); var t := 0.0; var hull: float = main.sub.hull
+	while not n.arrived and t < 90:
+		var d: Vector2 = n.ahead(5.0) - main.sub.planar(); for a in [["move_right", d.x], ["move_left", -d.x], ["move_up", d.y], ["move_down", -d.y]]: press(a[0], a[1] > .9)
+		await get_tree().physics_frame; t += 1 / 60.0
+	for a in ["move_right", "move_left", "move_up", "move_down"]: press(a, false)
+	ok(n.arrived, "following the lights reaches the caves (%.0f s)" % t); ok(main.sub.hull > hull - 10, "without hitting anything much (hull %.0f)" % main.sub.hull)
+	main.sub.def.max_depth = 120.0; n.mark(Vector2(390, -108), "Whale Basin", 18.0); ok(n.too_deep > 120, "warns when the course is too deep (%d m)" % n.too_deep)
+	Game.p.progress.first_light = {"ready": true}; n.follow("first_light"); ok(n.goal.home, "finished contract points home")
+	# screens
+	main.pause_with("map"); await get_tree().process_frame; await get_tree().process_frame; var m: MapView = main.screens.root.find_children("*", "MapView", true, false)[0]; var spot := m.w2m(Vector2(158, -17)); m.pick(spot); ok(n.goal.name == "The Old Arch", "clicking a place on the chart sets a course"); m.pick(m.w2m(Vector2(130, -9))); ok(n.goal.name == "Marked water" and n.goal.at.distance_to(Vector2(130, -9)) < .5, "clicking open water too")
+	var w := m.m2w(Vector2(300, 200)); m.zoom_by(1.5, Vector2(300, 200)); ok(m.m2w(Vector2(300, 200)).distance_to(w) < .5, "zoom keeps the spot under the cursor"); await tap("map"); ok(main.playing and main.screens.current == "", "back to the dive")
+	main.dock(); await run(.1); main.screens._tab = "Contracts"; main.screens.open("harbour"); await tap("rotate_right"); ok(main.screens._tab == "Market", "page keys turn harbour tabs"); await tap("map"); ok(main.screens.current == "map", "chart opens in harbour"); await tap("map"); ok(main.screens.current == "harbour", "and returns there")
+
+func nav_view() -> void:
+	main.begin(); await shot("nv_harbour"); main.cast_off(); await run(1.2); await shot("nv_start"); Game.toast.emit("x", "info"); main.hud.toasts.clear(); main.hud._place_life = 0; await put(Vector2(140, -13)); main.nav.follow("arch"); await run(1.0); await shot("nv_dive")
+	main.pause_with("map"); await run(.2); await shot("nv_map"); main.resume(); Game.p.visited = main.stream.index.landmarks.map(func(l): return l.id); Game.p.active = ["first_light", "voice", "hill", "marigold"]; main.nav.follow("voice"); main.pause_with("map"); await shot("nv_map_late"); main.resume(); await run(.4); await shot("nv_deep"); main.pause_with("pause"); await shot("nv_pause"); main.resume(); main.dock(); main.screens._tab = "Moorings"; main.screens.open("harbour"); await shot("nv_moor")
+
 func night() -> void:
 	main.begin(); main.cast_off(); main.mood.hour = 18.2; await put(Vector2(96, -12)); await run(1.5); await shot("14_dusk"); main.mood.hour = 23.0; await run(1); await shot("15_night")
 

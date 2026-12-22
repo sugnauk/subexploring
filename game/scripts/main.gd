@@ -21,7 +21,7 @@ var _hyd := 0.0
 var _title_t := 0.0
 var world_root: Node3D
 var hall: Hall
-var scenery: Scenery; var salvage: Salvage
+var scenery: Scenery; var salvage: Salvage; var nav: Nav
 var act := Callable()          # what the interact key does right now
 
 func _ready() -> void:
@@ -32,7 +32,7 @@ func _ready() -> void:
 	eco = Ecosystem.new(); eco.stream = stream; world_root.add_child(eco); Fx.new().attach(world_root)
 	salvage = Salvage.new(); salvage.main = self; world_root.add_child(salvage); scenery = Scenery.new(); scenery.main = self; scenery.stream = stream; world_root.add_child(scenery); scenery.build()
 	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
-	Game.landmarks = stream.index.landmarks; _build_harbour()
+	nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
 	hall = Hall.new(); hall.main = self; add_child(hall)
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
@@ -80,16 +80,19 @@ func dock(first := false) -> void:
 	chart.pack(); Game.p.hour = mood.hour; Game.save(); screens.open("harbour"); Sfx.play("creak", .4)
 
 func cast_off() -> void:
-	screens.close(); salvage.bags = int(sub.def.bags); sub.docked = false; sub.control = true; playing = true; Game.p.stats.expeditions += 1; hud.announce("Emerald Reef")
+	screens.close(); salvage.bags = int(sub.def.bags); sub.docked = false; sub.control = true; playing = true; Game.p.stats.expeditions += 1; hud.announce("Emerald Reef"); nav.refresh(); nav.plan()
 	_near = "harbour"; unpub = Game.unpublished().size()
 	if Game.p.stats.expeditions == 1:
-		Game.toast.emit("%s%s%s%s to steer, %s to boost" % [Settings.key_name("move_up"), Settings.key_name("move_left"), Settings.key_name("move_down"), Settings.key_name("move_right"), Settings.key_name("boost")], "info"); Game.toast.emit("%s raises the camera, %s sends a sonar pulse" % [Settings.key_name("camera"), Settings.key_name("sonar")], "info")
+		Game.toast.emit("%s%s%s%s to steer, %s to boost" % [Settings.key_name("move_up"), Settings.key_name("move_left"), Settings.key_name("move_down"), Settings.key_name("move_right"), Settings.key_name("boost")], "info"); Game.toast.emit("%s raises the camera, %s sends a sonar pulse" % [Settings.key_name("camera"), Settings.key_name("sonar")], "info"); Game.toast.emit("Follow the lights to your contract. %s changes course, %s opens the chart" % [Settings.key_name("course"), Settings.key_name("map")], "good")
 
 func enter_hall() -> void: screens.close(); view.visible = false; view.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; hall.enter(); Sfx.play("creak", .3, 1.4)
 func leave_hall() -> void: hall.leave(); view.visible = true; view.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; Game.p.hour = mood.hour; Game.save(); screens._tab = "Aquarium"; screens.open("harbour")
 
 func pause_with(n: String) -> void: get_tree().paused = true; screens.open(n)
-func resume() -> void: get_tree().paused = false; screens.close()
+func resume() -> void:
+	get_tree().paused = false
+	if not playing and sub.docked: screens.open("harbour")
+	else: screens.close()
 func quit_to_title() -> void: get_tree().paused = false; chart.pack(); Game.p.hour = mood.hour; Game.save(); _place_sub(Vector2(99.5, -11.0)); to_title()
 func tow_home() -> void: get_tree().paused = false; screens.close(); _recover("Towed home", .10)
 func _on_death(cause: String) -> void:
@@ -122,9 +125,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if screens.current == "hold" and e.is_action_pressed("inventory"): resume(); return
 	if screens.current in ["journal", "map"] and (e.is_action_pressed("journal") or e.is_action_pressed("map")): resume(); return
+	if screens.current == "harbour":
+		if e.is_action_pressed("journal") or e.is_action_pressed("map"): screens.open("journal" if e.is_action_pressed("journal") else "map")
+		elif e.is_action_pressed("rotate_left") or e.is_action_pressed("rotate_right"): screens.turn_tab(-1 if e.is_action_pressed("rotate_left") else 1)
 	if not playing or screens.current != "": return
 	if e.is_action_pressed("journal"): pause_with("journal")
 	elif e.is_action_pressed("map"): pause_with("map")
+	elif e.is_action_pressed("course"): nav.cycle(); Sfx.play("ui", .6)
 	elif e.is_action_pressed("camera"): cam_tool.toggle(not cam_tool.on)
 	elif e.is_action_pressed("lights"): sub.lights = not sub.lights; Sfx.play("ui", .5, .8)
 	elif e.is_action_pressed("silent"): sub.silent = not sub.silent; Sfx.play("ui", .5, .6)
@@ -163,7 +170,7 @@ func _process(dt: float) -> void:
 	if playing: Sfx.bed("motor", (.10 + clampf(sub.throttle.length(), 0, 1) * .32 + (.2 if sub.boosting else 0.0)) * (.35 if sub.silent else 1.0) * (0.0 if sub.battery <= 0 else 1.0), .8 + sub.throttle.length() * .35 + (.35 if sub.boosting else 0.0))
 
 func _dive(dt: float, pos: Vector2) -> void:
-	sonar.step(dt)
+	sonar.step(dt); nav.step(dt)
 	if cam_tool.on: cam_tool.step(dt, aim)
 	elif Input.is_action_just_pressed("zoom_in"): _want_size = maxf(_want_size - 2, 16.5)
 	elif Input.is_action_just_pressed("zoom_out"): _want_size = minf(_want_size + 2, 32.5)
@@ -194,7 +201,7 @@ func _dive(dt: float, pos: Vector2) -> void:
 func _tender() -> void: mood.hour = fmod(mood.hour + 1.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("The tender brought you in", "info")
 func depart(id: String) -> void:
 	for l in stream.index.landmarks:
-		if l.id == id: cast_off(); if id != "harbour": _place_sub(Vector2(l.x, l.y)); _cam = Vector2(l.x, l.y); _near = id; hud.announce(l.name)
+		if l.id == id: cast_off(); if id != "harbour": _place_sub(Vector2(l.x, l.y)); _cam = Vector2(l.x, l.y); _near = id; nav.plan(); hud.announce(l.name)
 
 ## What the giant allows right now, in words.
 func _emperor(pos: Vector2) -> void:

@@ -9,17 +9,31 @@ var _tab := "Contracts"
 var _sel := ""
 var _capture := ""
 var _from := ""
+var _key := ""
+var _scroll: ScrollContainer
+var _first: Button            # what has focus when the screen opens
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); theme = Style.theme(); mouse_filter = MOUSE_FILTER_IGNORE; process_mode = PROCESS_MODE_ALWAYS; texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func open(n: String) -> void:
+	var keep := 0; var key := n + (_tab if n == "harbour" else ""); var at := -1             # rebuilt in place: stay where the reader was
+	if root and key == _key: if is_instance_valid(_scroll): keep = _scroll.scroll_vertical; var f := get_viewport().gui_get_focus_owner(); at = _buttons().find(f) if f else -1
+	_scroll = null; _first = null; _key = key
 	close(); current = n; root = Control.new(); root.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(root)
 	if n != "title" and n != "harbour" and n != "tank": var dim := ColorRect.new(); dim.color = Color(.0, .04, .09, .62); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); root.add_child(dim)
 	call("_" + n)
-	var b := root.find_children("*", "Button", true, false)
-	for x in b: if not x.disabled: x.grab_focus.call_deferred(); break
+	var b := _buttons(); var want: Button = b[at] if at >= 0 and at < b.size() and not b[at].disabled else _first
+	if want == null: for x in b: if not x.disabled: want = x; break
+	if want: want.grab_focus.call_deferred()
+	if keep > 0 and _scroll: _restore(_scroll, keep)
+	if keep > 0 or at >= 0: return
 	root.modulate.a = 0; create_tween().tween_property(root, "modulate:a", 1.0, .14)
+
+func _buttons() -> Array: return root.find_children("*", "Button", true, false)
+func _restore(s: ScrollContainer, y: int) -> void:
+	for i in 2: await get_tree().process_frame
+	if is_instance_valid(s): s.scroll_vertical = y
 
 func close() -> void:
 	if root: root.queue_free(); root = null
@@ -31,7 +45,7 @@ func panel(sz: Vector2, pos_k := Vector2(.5, .5)) -> VBoxContainer:
 	var v := VBoxContainer.new(); p.add_child(v); return v
 
 func scroller(parent: Control, sz: Vector2) -> VBoxContainer:
-	var s := ScrollContainer.new(); s.custom_minimum_size = sz; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; parent.add_child(s)
+	var s := ScrollContainer.new(); s.custom_minimum_size = sz; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; parent.add_child(s); s.follow_focus = true; _scroll = s
 	var v := VBoxContainer.new(); v.size_flags_horizontal = SIZE_EXPAND_FILL; s.add_child(v); return v
 
 func _title() -> void:
@@ -49,7 +63,7 @@ func _confirm() -> void:
 
 func _pause() -> void:
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
-	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
+	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
 	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow costs 10% of your credits.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
 
 func _options() -> void:
@@ -59,7 +73,7 @@ func _options() -> void:
 		l.add_child(Style.label(o[1], 22, Style.DIM)); var s := HSlider.new(); s.max_value = 1; s.step = .05; s.value = Settings.v[o[0]]; s.custom_minimum_size.y = 24; s.value_changed.connect(func(x): Settings.set_opt(o[0], x)); l.add_child(s)
 	var res := {360: "Pixel detail: authentic (360)", 540: "Pixel detail: fine (540)", 720: "Pixel detail: ultra (720)"}
 	l.add_child(Style.button(res[int(Settings.v.res)], func(): var k := res.keys(); Settings.set_opt("res", k[(k.find(int(Settings.v.res)) + 1) % 3]); open("options")))
-	for o in [["fullscreen", "Fullscreen"], ["shadows", "Sun shadows"], ["vsync", "VSync"]]: l.add_child(Style.button("%s: %s" % [o[1], "on" if Settings.v[o[0]] else "off"], func(): Settings.set_opt(o[0], not Settings.v[o[0]]); open("options")))
+	for o in [["fullscreen", "Fullscreen"], ["shadows", "Sun shadows"], ["vsync", "VSync"], ["guide", "Course lights"]]: l.add_child(Style.button("%s: %s" % [o[1], "on" if Settings.v[o[0]] else "off"], func(): Settings.set_opt(o[0], not Settings.v[o[0]]); open("options")))
 	var r := VBoxContainer.new(); h.add_child(r); r.add_child(Style.label("Controls (select, then press a key)", 22, Style.DIM)); var g := scroller(r, Vector2(560, 540))
 	for a in Settings.ACTIONS:
 		var row := HBoxContainer.new(); g.add_child(row); var n := Style.label(Settings.ACTIONS[a][0]); n.size_flags_horizontal = SIZE_EXPAND_FILL; row.add_child(n)
@@ -98,17 +112,34 @@ func _journal() -> void:
 	if r.variants.size(): detail.add_child(Style.label("Variants: " + ", ".join(r.variants.map(func(x): return Ecosystem.VARIANT[int(x)])), 22, Style.RARITY.legendary))
 
 func _map() -> void:
-	var v := panel(Vector2(1640, 0)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Chart of the Atlas Sea", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t)
-	top.add_child(Style.label("%.1f%% surveyed" % main.chart.percent(), 22, Style.DIM)); top.add_child(Style.button("Close", main.resume)); var m := MapView.new(); m.main = main; m.custom_minimum_size = Vector2(1580, 1580.0 * 512 / 1600); v.add_child(m)
-	v.add_child(Style.label("Left click places a marker, click it again to remove it.", 22, Style.DIM))
+	var v := panel(Vector2(1720, 0)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Chart of the Atlas Sea", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t)
+	top.add_child(Style.label("%.1f%% surveyed" % main.chart.percent(), 22, Style.DIM)); var m := MapView.new(); m.main = main
+	top.add_child(Style.button("+", func(): m.zoom_by(1.5))); top.add_child(Style.button("-", func(): m.zoom_by(1 / 1.5))); top.add_child(Style.button("Close", main.resume)); main.nav.refresh()
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 24); v.add_child(h); m.custom_minimum_size = Vector2(1240, 1240.0 * 512 / 1600 * 1.85); h.add_child(m)
+	var side := VBoxContainer.new(); h.add_child(side); side.add_child(Style.label("Set course for", 22, Style.DIM)); var l := scroller(side, Vector2(400, 690)); var nav: Nav = main.nav; var bs: Array = []
+	var ink := func(): for q in bs: q[0].add_theme_color_override("font_color", Style.CYAN if q[1] == nav.goal.get("title", "") + nav.goal.get("name", "") else Style.TEXT)
+	var add := func(txt: String, tag: String, cb: Callable) -> void:
+		var b := Style.button(txt, func(): cb.call(); ink.call(); m.frame()); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = 370; l.add_child(b); bs.append([b, tag]); if _first == null: _first = b
+	add.call("Lantern Harbour", "Heading homeLantern Harbour", nav.home)
+	if Game.p.active.size(): l.add_child(Style.label("Contracts", 22, Style.DIM))
+	for c in Game.p.active: var g := nav.goal_of(c); if not g.is_empty(): add.call(g.title, g.title + g.name, nav.follow.bind(c))
+	var been: Array = Game.landmarks.filter(func(q): return q.id in Game.p.visited and q.id != "harbour")
+	if been.size(): l.add_child(Style.label("Places", 22, Style.DIM))
+	for q in been: add.call(q.name, "Your course" + q.name, nav.mark.bind(Vector2(q.x, q.y), q.name, float(q.r)))
+	ink.call(); m.chosen.connect(ink)
+	v.add_child(Style.label("Click a place or open water to set a course. Wheel zooms, drag moves the chart.", 22, Style.DIM))
+
+const TABS := ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorings", "Aquarium"]
+func turn_tab(d: int) -> void: _tab = TABS[posmod(TABS.find(_tab) + d, TABS.size())]; Sfx.play("ui", .7); open("harbour")
 
 func _harbour() -> void:
-	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
+	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.button("Chart", func(): open("map"))); top.add_child(Style.button("Journal", func(): open("journal"))); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
 	var tabs := HBoxContainer.new(); v.add_child(tabs)
-	for n in ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorings", "Aquarium"]:
-		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3))
+	for n in TABS:
+		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3)); _first = b
 		tabs.add_child(b)
-	var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; tabs.add_child(s); tabs.add_child(Style.button("Cast off", main.cast_off)); var l := scroller(v, Vector2(1120, 690)); call("_h_" + _tab.to_lower(), l)
+	var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; tabs.add_child(s); var off := Style.button("Cast off", main.cast_off); off.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); tabs.add_child(off); var l := scroller(v, Vector2(1120, 660)); call("_h_" + _tab.to_lower(), l)
+	v.add_child(Style.label("%s and %s change page" % ([Settings.key_name("rotate_left"), Settings.key_name("rotate_right")] if not Settings.using_pad else ["LB", "RB"]), 22, Style.DIM))
 
 func _card(l: Control, title: String, body: String, note: String, btn: String, cb: Callable, dis := false, col := Style.TEXT) -> void:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(.04, .15, .26, .9), Color("174a66"), 3, 20)); l.add_child(p); var h := HBoxContainer.new(); p.add_child(h); var v := VBoxContainer.new(); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 6); h.add_child(v)
@@ -117,7 +148,8 @@ func _card(l: Control, title: String, body: String, note: String, btn: String, c
 
 func _h_contracts(l: Control) -> void:
 	if Game.p.active.any(func(c): return Game.is_ready(c)): l.add_child(Style.button("Report finished contracts", func(): var g := Game.turn_in(); Sfx.play("coin"); Game.toast.emit("Paid %s" % Style.money(g), "good"); Game.save(); open("harbour")))
-	for c in Game.p.active: var d: Dictionary = Data.contracts[c]; _card(l, "%s   %s" % [d.title, Style.money(d.reward)], "%s\n%s" % [d.who, d.text], Game.progress_text(c), "", Callable())
+	var on: String = main.nav._contract() if Game.p.nav.mode == "contract" else ""
+	for c in Game.p.active: var d: Dictionary = Data.contracts[c]; _card(l, "%s   %s" % [d.title, Style.money(d.reward)], "%s\n%s" % [d.who, d.text], Game.progress_text(c), "" if Game.is_ready(c) else ("Course set" if on == c else "Set course"), func(): main.nav.follow(c); Game.save(); open("harbour"), on == c)
 	for c in Game.available(): var d: Dictionary = Data.contracts[c]; _card(l, "%s   %s" % [d.title, Style.money(d.reward)], "%s\n%s" % [d.who, d.text], "", "Accept", func(): Game.accept(c); Game.save(); open("harbour"))
 
 func _h_publish(l: Control) -> void:
@@ -137,10 +169,13 @@ func _h_workshop(l: Control) -> void:
 const MOORINGS := ["gate", "kelp", "albatross", "trench", "ruins", "volcano", "canyon", "lumen", "city", "fleet", "anvil", "nave"]
 func _h_moorings(l: Control) -> void:
 	l.add_child(Style.label("The tender can lower you at any mooring you have already reached.", 22, Style.DIM, 1000))
-	for q in main.stream.index.landmarks:
-		if not q.id in MOORINGS or not q.id in Game.p.visited: continue
+	main.nav.refresh(); var to: Vector2 = main.nav.goal.get("at", main.HARBOUR); var open_to: Array = main.stream.index.landmarks.filter(func(q): return q.id in MOORINGS and q.id in Game.p.visited)
+	var far := func(q): return Vector2(q.x, q.y).distance_to(to)
+	open_to.sort_custom(func(a, b): return far.call(a) < far.call(b)); var near: String = open_to[0].id if open_to.size() and far.call(open_to[0]) < main.HARBOUR.distance_to(to) else ""
+	if open_to.is_empty(): l.add_child(Style.label("None yet. The first is the Blue Gate, in the reef's outer wall.", 22, Style.DIM, 1000))
+	for q in open_to:
 		var d := int(Data.depth_of(q.y)); var fee := 20 + int(d * .12); var deep: bool = d > Game.sub_def().max_depth
-		_card(l, q.name, "%d m" % d, "Deeper than your hull is rated" if deep else "", "Lower away  %s" % Style.money(fee), func(): Game.p.money -= fee; main.depart(q.id), deep or Game.p.money < fee)
+		_card(l, q.name, "%d m" % d, "Deeper than your hull is rated" if deep else ("Closest to your course: %s" % main.nav.goal.name if q.id == near else ""), "Lower away  %s" % Style.money(fee), func(): Game.p.money -= fee; main.depart(q.id), deep or Game.p.money < fee)
 
 func _h_market(l: Control) -> void:
 	if Game.p.landed.is_empty(): l.add_child(Style.label("The warehouse is empty. Whatever you bring back in the hold, or send up on a lift bag, is sold here.", 22, Style.DIM, 1000)); return

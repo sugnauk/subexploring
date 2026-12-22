@@ -32,7 +32,9 @@ func width(s: String, sz: int) -> float: return f.get_string_size(s, HORIZONTAL_
 func _draw() -> void:
 	if main == null or main.sub == null or not main.playing or main.screens.current != "": return
 	var sub: Submarine = main.sub
+	if Settings.v.guide and not main.cam_tool.on: _trail(sub)
 	_depth(sub); _radar(sub, Vector2(size.x - 118, 118))
+	if not main.cam_tool.on and shot_life <= 0: _course()
 	if main.cam_tool.on: _viewfinder()
 	if not main.cam_tool.on: _tool(sub)
 	_messages(sub)
@@ -86,9 +88,39 @@ func _radar(sub: Submarine, c: Vector2) -> void:
 		if b.vol > .25: txt(c + Vector2.from_angle(ang) * (r + 34) - Vector2(width(b.kind, 11) * .5, -4), b.kind, 11, col)
 	draw_arc(c, r, 0, TAU, 56, Style.CYAN, 3.5); draw_circle(c, 4.5, Color(.8, 1, 1))
 
+## Small lights running ahead along the course, and a ring where it ends.
+func _trail(sub: Submarine) -> void:
+	var n: Nav = main.nav; var v: PixelView = main.view
+	if n.goal.is_empty() or n.path.size() < 2: return
+	var end := v.world_to_screen(n.goal.at); var c := Style.RED if n.too_deep else Color("ffe58a"); var px := size.y / float(Settings.v.res)
+	if not n.arrived and n.left < 60:
+		var r := 20.0 + 4 * sin(Time.get_ticks_msec() * .004); draw_arc(end, r, 0, TAU, 28, Color(0, .05, .12, .6), 9); draw_arc(end, r, 0, TAU, 28, c, 4); draw_rect(Rect2(end - Vector2(4, 4), Vector2(8, 8)), Color(c, .9))
+	if n.arrived: return
+	var s := 5.0 + fmod(Time.get_ticks_msec() * .0016, 1.0) * 3.0
+	while s < minf(34.0, n.left - 1.0):
+		var p := v.world_to_screen(n.ahead(s)); var q := v.world_to_screen(n.ahead(s + .8)); var d := (q - p).normalized(); var a := smoothstep(4.5, 8.0, s) * smoothstep(34.0, 18.0, s) * .95; var k := px * 3.6
+		if d != Vector2.ZERO:
+			var arrow := PackedVector2Array([p + (d.orthogonal() - d) * k, p, p - (d.orthogonal() + d) * k]); draw_polyline(arrow, Color(0, .05, .12, a * .6), px * 3.4); draw_polyline(arrow, Color(c, a), px * 1.5)
+		s += 3.0
+
+## Where to, how far, what for.
+func _course() -> void:
+	var n: Nav = main.nav; var g := n.goal
+	if g.is_empty(): return
+	var over := n.too_deep > 0; var here := n.arrived; var note: String = "Goes to %s m, hull rated %s m" % [Style.money(n.too_deep).trim_suffix(" cr"), Style.money(main.sub.def.max_depth).trim_suffix(" cr")] if over else String(g.do)
+	var far := "You are here" if here else "%s m" % Style.money(roundi(n.left / 5.0) * 5).trim_suffix(" cr"); var w := maxf(maxf(width(g.name, 22), width(note, 22)) + 36, maxf(width(g.title, 22) + width(far, 22) + 90, 260)); var r := Rect2(size.x - 28 - w, 226, w, 104 if note != "" else 76); plate(r); var o := r.position
+	txt(o + Vector2(18, 30), g.title, 22, Style.DIM); txt(o + Vector2(w - 18 - width(far, 22), 30), far, 22, Style.TEAL if here else Style.CYAN)
+	if not here and n.path.size() > 1:
+		var d: Vector2 = (n.ahead(10.0) - main.sub.planar()) * Vector2(1, -1); d = d.normalized(); var c := o + Vector2(w - 36 - width(far, 22), 22); draw_colored_polygon(PackedVector2Array([c + d * 11, c - d * 8 + d.orthogonal() * 8, c - d * 8 - d.orthogonal() * 8]), Style.CYAN)
+	txt(o + Vector2(18, 58), g.name, 22); if note != "": txt(o + Vector2(18, 86), note, 22, Style.AMBER if over else Style.DIM)
+
 func _messages(sub: Submarine) -> void:
 	var cx := size.x * .5; var pr: String = main.prompt
-	if pr != "": var w := width(pr, 22) + 48; plate(Rect2(cx - w * .5, size.y - 92, w, 44)); txt(Vector2(cx - w * .5 + 24, size.y - 63), pr)
+	if pr != "":
+		var w := width(pr, 22) + 48; var up := 0.0
+		for t in toasts: if cx - w * .5 < 96 + width(t[0], 22): up = toasts.size() * 50.0       # step over the notices, never onto them
+		if up == 0 and cx + w * .5 > size.x - 352: up = 24.0
+		plate(Rect2(cx - w * .5, size.y - 92 - up, w, 44)); txt(Vector2(cx - w * .5 + 24, size.y - 63 - up), pr)
 	var warn := ""
 	if sub.depth() > sub.def.max_depth: warn = "HULL RATED TO %d m" % int(sub.def.max_depth)
 	elif sub.battery <= 0: warn = "BATTERY EMPTY  -  BALLAST BLOWN"

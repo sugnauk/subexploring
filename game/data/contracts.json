@@ -7,7 +7,9 @@
    "type": "species",
    "count": 3
   },
-  "reward": 300
+  "reward": 300,
+  "at": "overlook",
+  "do": "Photograph three species"
  },
  "banded": {
   "title": "Seven on Patrol",
@@ -18,7 +20,8 @@
    "species": "angelfish",
    "count": 3
   },
-  "reward": 260
+  "reward": 260,
+  "do": "Three angelfish in one frame"
  },
  "arch": {
   "title": "Through the Old Arch",
@@ -31,7 +34,8 @@
     "honeycomb"
    ]
   },
-  "reward": 350
+  "reward": 350,
+  "do": "Pass through"
  },
  "nine_brains": {
   "title": "Nine Brains",
@@ -43,7 +47,9 @@
    "count": 1,
    "min_score": 45
   },
-  "reward": 520
+  "reward": 520,
+  "at": "overlook",
+  "do": "Photograph the octopus"
  },
  "breath": {
   "title": "Between Breaths",
@@ -57,7 +63,8 @@
     "breathing"
    ]
   },
-  "reward": 600
+  "reward": 600,
+  "do": "Photograph it feeding or breathing"
  },
  "teeth": {
   "title": "The Hunt",
@@ -71,7 +78,8 @@
    ]
   },
   "reward": 900,
-  "needs": "banded"
+  "needs": "banded",
+  "do": "Photograph it hunting"
  },
  "edge": {
   "title": "Over the Edge",
@@ -85,7 +93,8 @@
    ]
   },
   "reward": 800,
-  "needs": "arch"
+  "needs": "arch",
+  "do": "Pass through"
  },
  "voice": {
   "title": "The Voice in the Basin",
@@ -97,7 +106,9 @@
    "count": 1
   },
   "reward": 2500,
-  "needs": "edge"
+  "needs": "edge",
+  "at": "basin",
+  "do": "Photograph the whale"
  },
  "banks": {
   "title": "Past the Blue Gate",
@@ -110,7 +121,8 @@
     "garden"
    ]
   },
-  "reward": 450
+  "reward": 450,
+  "do": "Pass through"
  },
  "playmates": {
   "title": "Playmates",
@@ -124,7 +136,9 @@
    ]
   },
   "reward": 700,
-  "needs": "banks"
+  "needs": "banks",
+  "at": "kelp",
+  "do": "Photograph a sea lion playing"
  },
  "pearls": {
   "title": "An Open Clam",
@@ -136,7 +150,9 @@
    "count": 2
   },
   "reward": 420,
-  "needs": "banks"
+  "needs": "banks",
+  "at": "lagoon",
+  "do": "Collect two pearls"
  },
  "albatross": {
   "title": "The Fallen Albatross",
@@ -148,7 +164,9 @@
    "count": 1
   },
   "reward": 1200,
-  "needs": "banks"
+  "needs": "banks",
+  "at": "albatross",
+  "do": "Find the flight recorder"
  },
  "echo": {
   "title": "Under the Banks",
@@ -162,7 +180,8 @@
    ]
   },
   "reward": 900,
-  "needs": "banks"
+  "needs": "banks",
+  "do": "Pass through"
  },
  "marigold": {
   "title": "The Marigold",
@@ -173,7 +192,9 @@
    "item": "safe",
    "count": 1
   },
-  "reward": 2800
+  "reward": 2800,
+  "at": "hold",
+  "do": "Tow the safe out"
  },
  "observatory": {
   "title": "Who Built This",
@@ -185,7 +206,9 @@
    "count": 1
   },
   "reward": 6000,
-  "needs": "marigold"
+  "needs": "marigold",
+  "at": "vault",
+  "do": "Open the vault"
  },
  "cinder": {
   "title": "Mount Cinder",
@@ -199,7 +222,8 @@
    ]
   },
   "reward": 7500,
-  "needs": "marigold"
+  "needs": "marigold",
+  "do": "Pass through"
  },
  "lumen": {
   "title": "The Last Light Down",
@@ -212,7 +236,9 @@
    "min_score": 40
   },
   "reward": 25000,
-  "needs": "cinder"
+  "needs": "cinder",
+  "at": "lumen",
+  "do": "Photograph the star manta"
  },
  "emperor_signs": {
   "title": "Station Seven Is Silent",
@@ -224,7 +250,9 @@
    "count": 1
   },
   "reward": 4200,
-  "needs": "cinder"
+  "needs": "cinder",
+  "at": "canyon",
+  "do": "Find the hydrophone"
  },
  "emperor": {
   "title": "The Emperor",
@@ -236,7 +264,9 @@
    "count": 4
   },
   "reward": 16000,
-  "needs": "emperor_signs"
+  "needs": "emperor_signs",
+  "at": "canyon",
+  "do": "Learn about the Emperor"
  },
  "hill": {
   "title": "The Hill That Breathes",
@@ -248,7 +278,9 @@
    "count": 3
   },
   "reward": 7000,
-  "needs": "banks"
+  "needs": "banks",
+  "at": "city",
+  "do": "Learn about the hill"
  },
  "grandmother": {
   "title": "Grandmother",
@@ -260,7 +292,9 @@
    "count": 2
   },
   "reward": 9000,
-  "needs": "marigold"
+  "needs": "marigold",
+  "at": "fleet",
+  "do": "Wait quietly for the whale"
  },
  "anvil": {
   "title": "Something Is Hammering",
@@ -272,7 +306,9 @@
    "count": 3
   },
   "reward": 14000,
-  "needs": "cinder"
+  "needs": "cinder",
+  "at": "anvil",
+  "do": "Learn about the hammering"
  },
  "cathedral": {
   "title": "The Second Sun",
@@ -284,6 +320,8 @@
    "count": 2
   },
   "reward": 24000,
-  "needs": "lumen"
+  "needs": "lumen",
+  "at": "nave",
+  "do": "Learn about the light"
  }
 }
