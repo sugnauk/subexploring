@@ -34,6 +34,7 @@ func _draw() -> void:
 	var sub: Submarine = main.sub
 	_depth(sub); _radar(sub, Vector2(size.x - 118, 118))
 	if main.cam_tool.on: _viewfinder()
+	if not main.cam_tool.on: _tool(sub)
 	_messages(sub)
 	if shot_life > 0: _shot_card()
 
@@ -48,6 +49,13 @@ func _depth(sub: Submarine) -> void:
 	if sub.hull < 99.5 or _hull_show > 0: txt(Vector2(38, y + 16), "HULL", 22, Style.DIM); _bar(Vector2(98, y + 2), sub.hull / 100, Style.AMBER if sub.hull > 30 else Style.RED); y += 28
 	if sub.silent: txt(Vector2(38, y + 18), "SILENT RUNNING", 22, Style.CYAN); y += 28
 	if main.unpub > 0: txt(Vector2(38, y + 18), "%d unpublished photo%s" % [main.unpub, "" if main.unpub == 1 else "s"], 22, Style.DIM)
+
+func _tool(sub: Submarine) -> void:
+	var s: Salvage = main.salvage; var w := 312.0; var o := Vector2(size.x - w - 28, size.y - 96); plate(Rect2(o, Vector2(w, 68)))
+	txt(o + Vector2(16, 28), Salvage.NAMES[s.tool], 22); txt(o + Vector2(16, 54), "%s next tool" % Settings.key_name("equipment"), 11, Style.DIM); var cap := s.capacity(); var u := s.used(); var n := mini(cap, 12)
+	txt(o + Vector2(w - 16 - width("%d / %d" % [u, cap], 22), 28), "%d / %d" % [u, cap], 22, Style.TEXT if u < cap else Style.AMBER)
+	for i in n: draw_rect(Rect2(o + Vector2(w - 16 - (n - i) * 11, 40), Vector2(8, 10)), Style.TEAL if i < ceili(float(u) / cap * n) else Color(.05, .20, .28))
+	if s.burning and s.target != null: var full := 2.2 if s.target is Loot else 2.6; var left: float = s.target.cut if s.target is Loot else s.target.hp; _bar(Vector2(size.x * .5 - 64, size.y * .5 + 90), 1.0 - left / full, Style.AMBER)
 
 func _cells(p: Vector2, k: float, c: Color) -> void:
 	var n := 7; plate(Rect2(p, Vector2(n * 26 + 14, 28))); var lit := k * n
@@ -69,6 +77,7 @@ func _radar(sub: Submarine, c: Vector2) -> void:
 		if q.length() > r * .96: continue
 		var a: float = clampf(b.life / 3.0, 0, 1)
 		if b.kind == "rock": draw_rect(Rect2(c + q - Vector2(1.5, 1.5), Vector2(4, 4)), Color(.25, .75, .72, .75 * a))
+		elif b.kind == "metal": draw_colored_polygon(PackedVector2Array([c + q + Vector2(0, -5), c + q + Vector2(5, 0), c + q + Vector2(0, 5), c + q + Vector2(-5, 0)]), Color(Style.AMBER, a))
 		else: draw_circle(c + q, 2.5 + b.size * 1.6, Color(.55, 1, .85, a))
 	for b in s.bearings:
 		if b.vol < .04: continue

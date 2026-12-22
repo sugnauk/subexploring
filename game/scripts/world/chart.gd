@@ -15,7 +15,11 @@ var stream: WorldStream
 func setup(s: WorldStream) -> void:
 	stream = s; bounds = s.bounds; w = int(bounds.size.x / CELL); h = int(bounds.size.y / CELL); mask.resize(w * h)
 	if Game.p.explored != "":
-		var d := Marshalls.base64_to_raw(Game.p.explored).decompress(w * h, FileAccess.COMPRESSION_DEFLATE); if d.size() == w * h: mask = d
+		var d := Marshalls.base64_to_raw(Game.p.explored).decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
+		if d.size() == w * h: mask = d
+		elif d.size() == 224 * 76:      # charts from before the sea grew: same corner, smaller sheet
+			for y in 76:
+				for x in 224: mask[y * w + x] = d[y * 224 + x]
 	img = Image.create(w, h, false, Image.FORMAT_RGBA8); tex = ImageTexture.create_from_image(img)
 
 func pack() -> void: Game.p.explored = Marshalls.raw_to_base64(mask.compress(FileAccess.COMPRESSION_DEFLATE))
@@ -44,15 +48,15 @@ func texture() -> ImageTexture:
 					var wp := Vector2(bounds.position.x + (x + .5) * CELL, bounds.end.y - (y + .5) * CELL); var q := stream.clearance(wp)
 					if wp.y > 0: c = Color(.55, .85, .95, .5)
 					elif q < 0: c = Color("2a5568") if q < -1.4 else Color("63c7cf")
-					else: c = Color("0d5f86").lerp(Color("051a38"), clampf(-wp.y / 130.0, 0, 1))
+					else: c = Color("0d5f86").lerp(Color("051a38"), clampf(-wp.y / 260.0, 0, 1))
 				img.set_pixel(x, y, c)
 		tex.update(img)
 	return tex
 
-func percent() -> int:
+func percent() -> float:
 	var open := 0; var seen := 0
 	for y in range(0, h, 2):
 		for x in range(0, w, 2):
 			var wp := Vector2(bounds.position.x + (x + .5) * CELL, bounds.end.y - (y + .5) * CELL)
 			if wp.y < 0 and stream.clearance(wp) > 0: open += 1; seen += mask[y * w + x]
-	return int(100.0 * seen / maxf(open, 1))
+	return 100.0 * seen / maxf(open, 1)

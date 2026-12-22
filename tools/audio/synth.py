@@ -78,7 +78,15 @@ def pad(chords, d, bright, vib=.12, bells=None):
             for _ in range(bells[1]):
                 k = i * n + int(rng.uniform(.3, d - .5) * SR); b = bell(N(rng.choice(ch) + 24), 3.0) * rng.uniform(.10, .28) * bells[0]; pan = rng.uniform(.25, .75); e_ = min(len(b), out.shape[1] - k); out[0, k:k + e_] += b[:e_] * (1 - pan); out[1, k:k + e_] += b[:e_] * pan
     o = rev(out, 4.5, .45, 3500)[:, :out.shape[1]]; tail = SR * 4; b = o[:, :-tail].copy(); b[:, :tail] += o[:, -tail:]; return b
-J = {"motor": (motor, .7), "amb_reef": (reef, .55), "amb_deep": (deep, .7), "ping": (ping, .6), "echo": (echo, .4), "shutter": (shutter, .6), "thud": (thud, .9), "boost": (boost, .7), "creak": (creak, .7), "ui": (ui, .3),
+def claw():
+    t = T(.7); x = bp(nz(len(t)), 900, 4200) * np.exp(-t * 26) + .7 * np.sin(2 * np.pi * 310 * t) * np.exp(-t * 18)
+    for s in (.12, .19, .26): k = int(s * SR); n = 2200; x[k:k + n] += bp(nz(n), 1400, 5000) * np.exp(-np.arange(n) / 260) * .5
+    return rev(x, 1.2, .3)
+def torch():
+    t = T(5); x = bp(nz(len(t)), 600, 3800) * (.7 + .3 * np.sin(2 * np.pi * 27 * t)) + bp(nz(len(t)), 60, 260) * 1.4 + .25 * np.sin(2 * np.pi * 122 * t); return loop(x, 1)
+def rumble():
+    t = T(5); x = bp(nz(len(t)), 22, 120) * 5 * np.minimum(t / .12, 1) * np.exp(-t * .75) + bp(nz(len(t)), 120, 700) * np.exp(-t * 2.4) * .8; return rev(x, 4, .5, 500)
+J = {"claw": (claw, .5), "torch": (torch, .4), "rumble": (rumble, .9), "motor": (motor, .7), "amb_reef": (reef, .55), "amb_deep": (deep, .7), "ping": (ping, .6), "echo": (echo, .4), "shutter": (shutter, .6), "thud": (thud, .9), "boost": (boost, .7), "creak": (creak, .7), "ui": (ui, .3),
      "discover": (lambda: seq([N(m) for m in (62, 69, 74, 78, 81)], .13), .6), "rare": (lambda: seq([N(m) for m in (57, 64, 69, 73, 76, 81, 85)], .16, 3.2, .5), .7), "coin": (lambda: seq([N(81), N(88)], .07, .8, .2), .4), "deny": (lambda: seq([N(52), N(49)], .1, .4, .1), .4), "whale": (whale, .8), "clicks": (clicks, .5),
      "mus_reef": (lambda: pad([(38, 50, 57, 62, 66, 69), (43, 50, 59, 62, 66, 71), (35, 47, 54, 62, 66, 69), (45, 52, 57, 61, 64, 71)], 9, 1.7, bells=(1, 7)), .5),
      "mus_deep": (lambda: pad([(33, 45, 52, 57, 60), (29, 41, 48, 57, 64), (31, 43, 50, 55, 62), (28, 40, 47, 55, 59)], 12, 2.3, .3, bells=(.7, 3)), .55),

@@ -30,7 +30,16 @@
    1.5
   ],
   "diet": "Sponges, tunicates",
-  "tips": "Rarely strays from table coral."
+  "tips": "Rarely strays from table coral.",
+  "zones": [
+   [
+    764,
+    960,
+    -29,
+    -10,
+    3
+   ]
+  ]
  },
  "anthias": {
   "name": "Ember Anthias",
@@ -63,7 +72,16 @@
    1.5
   ],
   "diet": "Plankton",
-  "tips": "Hides in coral when a hunter passes."
+  "tips": "Hides in coral when a hunter passes.",
+  "zones": [
+   [
+    764,
+    860,
+    -28,
+    -10,
+    4
+   ]
+  ]
  },
  "blue_tang": {
   "name": "Regal Blue Tang",
@@ -96,7 +114,16 @@
    1.5
   ],
   "diet": "Algae",
-  "tips": ""
+  "tips": "",
+  "zones": [
+   [
+    764,
+    860,
+    -28,
+    -10,
+    3
+   ]
+  ]
  },
  "yellow_tang": {
   "name": "Lemon Tang",
@@ -196,7 +223,16 @@
    1.5
   ],
   "diet": "Coral polyps",
-  "tips": ""
+  "tips": "",
+  "zones": [
+   [
+    764,
+    960,
+    -29,
+    -10,
+    3
+   ]
+  ]
  },
  "lionfish": {
   "name": "Red Lionfish",
@@ -264,7 +300,16 @@
   ],
   "diet": "Fish, octopus",
   "tips": "Look in cave mouths.",
-  "cave": 1
+  "cave": 1,
+  "zones": [
+   [
+    485,
+    565,
+    -172,
+    -145,
+    2
+   ]
+  ]
  },
  "sardine": {
   "name": "Silver Sardine",
@@ -297,7 +342,30 @@
    1
   ],
   "diet": "Plankton",
-  "tips": ""
+  "tips": "",
+  "zones": [
+   [
+    640,
+    1000,
+    -26,
+    -6,
+    3
+   ],
+   [
+    470,
+    600,
+    -60,
+    -8,
+    3
+   ],
+   [
+    490,
+    570,
+    -168,
+    -146,
+    3
+   ]
+  ]
  },
  "fusilier": {
   "name": "Yellowback Fusilier",
@@ -330,7 +398,16 @@
    0
   ],
   "diet": "Plankton",
-  "tips": ""
+  "tips": "",
+  "zones": [
+   [
+    765,
+    985,
+    -28,
+    -8,
+    3
+   ]
+  ]
  },
  "triggerfish": {
   "name": "Clown Triggerfish",
@@ -430,7 +507,23 @@
    1.5
   ],
   "diet": "Zooplankton",
-  "tips": "Shallower at night. Switch your lamps off."
+  "tips": "Shallower at night. Switch your lamps off.",
+  "zones": [
+   [
+    470,
+    590,
+    -170,
+    -90,
+    3
+   ],
+   [
+    1020,
+    1230,
+    -230,
+    -120,
+    4
+   ]
+  ]
  },
  "hatchetfish": {
   "name": "Silver Hatchetfish",
@@ -463,7 +556,23 @@
    1.5
   ],
   "diet": "Copepods",
-  "tips": ""
+  "tips": "",
+  "zones": [
+   [
+    1010,
+    1260,
+    -300,
+    -120,
+    4
+   ],
+   [
+    480,
+    570,
+    -172,
+    -140,
+    2
+   ]
+  ]
  },
  "turtle": {
   "name": "Green Sea Turtle",
@@ -497,7 +606,16 @@
   ],
   "diet": "Seagrass, algae",
   "tips": "Wait near the surface; it must breathe.",
-  "beat": 2.0
+  "beat": 2.0,
+  "zones": [
+   [
+    770,
+    960,
+    -28,
+    -6,
+    2
+   ]
+  ]
  },
  "octopus": {
   "name": "Reef Octopus",
@@ -531,7 +649,16 @@
   ],
   "diet": "Crabs",
   "tips": "Stop your engines. It relaxes when the water is quiet.",
-  "beat": 1.0
+  "beat": 1.0,
+  "zones": [
+   [
+    900,
+    955,
+    -31,
+    -20,
+    1
+   ]
+  ]
  },
  "crab": {
   "name": "Painted Reef Crab",
@@ -600,7 +727,16 @@
   "diet": "Clams, crabs",
   "tips": "Look for a lozenge shape in the sand.",
   "beat": 2.4,
-  "amp": 0.2
+  "amp": 0.2,
+  "zones": [
+   [
+    775,
+    960,
+    -29,
+    -12,
+    2
+   ]
+  ]
  },
  "manta_ray": {
   "name": "Reef Manta",
@@ -635,7 +771,23 @@
   "diet": "Plankton",
   "tips": "Enjoys the bubbles from a slow submarine.",
   "beat": 1.5,
-  "amp": 0.24
+  "amp": 0.24,
+  "zones": [
+   [
+    480,
+    590,
+    -40,
+    -10,
+    1
+   ],
+   [
+    770,
+    980,
+    -24,
+    -8,
+    1
+   ]
+  ]
  },
  "moon_jelly": {
   "name": "Moon Jelly",
@@ -669,7 +821,16 @@
   ],
   "diet": "Plankton",
   "tips": "",
-  "beat": 2.2
+  "beat": 2.2,
+  "zones": [
+   [
+    460,
+    600,
+    -60,
+    -10,
+    4
+   ]
+  ]
  },
  "crown_jelly": {
   "name": "Violet Crown Jelly",
@@ -703,7 +864,23 @@
   ],
   "diet": "Plankton",
   "tips": "Glows brighter in the dark.",
-  "beat": 1.7
+  "beat": 1.7,
+  "zones": [
+   [
+    460,
+    600,
+    -140,
+    -60,
+    4
+   ],
+   [
+    1010,
+    1100,
+    -190,
+    -90,
+    4
+   ]
+  ]
  },
  "reef_shark": {
   "name": "Blacktip Reef Shark",
@@ -739,7 +916,16 @@
   "tips": "Boosting calls it in. Silent running lets you follow it.",
   "beat": 3.6,
   "amp": 0.12,
-  "hunts": 1
+  "hunts": 1,
+  "zones": [
+   [
+    900,
+    985,
+    -28,
+    -8,
+    1
+   ]
+  ]
  },
  "sperm_whale": {
   "name": "Sperm Whale",
@@ -776,5 +962,391 @@
   "beat": 0.9,
   "amp": 0.1,
   "voice": "song"
+ },
+ "sea_lion": {
+  "name": "Banks Sea Lion",
+  "sci": "Zalophus aurantius",
+  "family": "Otariidae",
+  "desc": "Bored within a minute of anything that does not play back. Will bring you a starfish and expect it returned.",
+  "y": [
+   -19,
+   -3
+  ],
+  "x": [
+   620,
+   738
+  ],
+  "rarity": "uncommon",
+  "kind": "sealion",
+  "scale": 1.25,
+  "sites": 4,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 4.2,
+  "radius": 9,
+  "skit": 0.4,
+  "curious": 1.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 210,
+  "rig": 4,
+  "body": 2.4,
+  "z": [
+   -2.5,
+   1.2
+  ],
+  "diet": "Squid, rockfish",
+  "tips": "Cut the motors and wait. They cannot resist a quiet stranger.",
+  "beat": 6.0,
+  "amp": 0.05
+ },
+ "rockfish": {
+  "name": "Copper Rockfish",
+  "sci": "Sebastes cuprius",
+  "family": "Sebastidae",
+  "desc": "Holds one boulder for its whole life, which can be ninety years.",
+  "y": [
+   -22,
+   -8
+  ],
+  "x": [
+   612,
+   745
+  ],
+  "rarity": "common",
+  "kind": "loner",
+  "scale": 1.35,
+  "sites": 8,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.2,
+  "radius": 9,
+  "skit": 0.3,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 48,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -3,
+   1.2
+  ],
+  "diet": "Crabs",
+  "tips": "",
+  "beat": 6.0
+ },
+ "garibaldi": {
+  "name": "Garibaldi",
+  "sci": "Hypsypops rubicundus",
+  "family": "Pomacentridae",
+  "desc": "Males weed a patch of red algae and attack anything that untidies it, submarines included.",
+  "y": [
+   -20,
+   -5
+  ],
+  "x": [
+   612,
+   745
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 1.0,
+  "sites": 6,
+  "group": [
+   2,
+   5
+  ],
+  "speed": 1.6,
+  "radius": 9,
+  "skit": 0.3,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 30,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -3,
+   1.5
+  ],
+  "diet": "Sponges",
+  "tips": ""
+ },
+ "cavefish": {
+  "name": "Blind Tetra",
+  "sci": "Astyanax caecus",
+  "family": "Characidae",
+  "desc": "Traded its eyes for a lateral line that feels a wall from two body lengths away.",
+  "y": [
+   -92,
+   -42
+  ],
+  "x": [
+   625,
+   1000
+  ],
+  "rarity": "uncommon",
+  "kind": "school",
+  "scale": 0.95,
+  "sites": 8,
+  "group": [
+   9,
+   16
+  ],
+  "speed": 1.3,
+  "radius": 9,
+  "skit": 0.9,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 12,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Bat guano, detritus",
+  "tips": "Lights do not bother it. Noise does.",
+  "cave": 0
+ },
+ "viperfish": {
+  "name": "Sloane Viperfish",
+  "sci": "Chauliodus sloani",
+  "family": "Stomiidae",
+  "desc": "Fangs too long for its own mouth. It closes around them.",
+  "y": [
+   -250,
+   -150
+  ],
+  "x": [
+   1000,
+   1240
+  ],
+  "rarity": "uncommon",
+  "kind": "loner",
+  "scale": 1.3,
+  "sites": 6,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.6,
+  "radius": 9,
+  "skit": 0.4,
+  "curious": 0.0,
+  "light": 0.6,
+  "active": "any",
+  "size_cm": 35,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1
+  ],
+  "diet": "Lanternfish",
+  "tips": "Hunts with a light on its back fin.",
+  "hunts": 1,
+  "beat": 6.0
+ },
+ "giant_squid": {
+  "name": "Giant Squid",
+  "sci": "Architeuthis dux",
+  "family": "Architeuthidae",
+  "desc": "Eyes the size of dinner plates, built to see one thing: the glow around an approaching whale.",
+  "y": [
+   -232,
+   -150
+  ],
+  "x": [
+   1060,
+   1062
+  ],
+  "rarity": "legendary",
+  "kind": "whale",
+  "scale": 1.15,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 3.0,
+  "radius": 9,
+  "skit": 0.4,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 1150,
+  "rig": 3,
+  "body": 9.0,
+  "z": [
+   -48,
+   -9
+  ],
+  "diet": "Fish, other squid",
+  "tips": "It watches from the steps above the Observatory. Go dark and it comes closer.",
+  "beat": 1.1,
+  "amp": 0.05,
+  "home": [
+   1082,
+   -214
+  ]
+ },
+ "vent_crab": {
+  "name": "Cinder Crab",
+  "sci": "Kiwa cinis",
+  "family": "Kiwaidae",
+  "desc": "Farms bacteria on its own arms and dances to keep the garden aired.",
+  "y": [
+   -356,
+   -280
+  ],
+  "x": [
+   1262,
+   1428
+  ],
+  "rarity": "uncommon",
+  "kind": "crab",
+  "scale": 1.0,
+  "sites": 8,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 0.6,
+  "radius": 9,
+  "skit": 0.4,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 15,
+  "rig": 6,
+  "body": 1.0,
+  "z": [
+   -1,
+   1.5
+  ],
+  "diet": "Farmed bacteria",
+  "tips": "Never far from warm rock.",
+  "beat": 5.0
+ },
+ "star_manta": {
+  "name": "Constellation Ray",
+  "sci": "Mobula sidera",
+  "family": "Mobulidae",
+  "desc": "Every wing carries a different sky. None of them match ours.",
+  "y": [
+   -474,
+   -432
+  ],
+  "x": [
+   1475,
+   1570
+  ],
+  "rarity": "legendary",
+  "kind": "ray",
+  "scale": 3.4,
+  "sites": 2,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 2.0,
+  "radius": 26,
+  "skit": 0.4,
+  "curious": 1.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 680,
+  "rig": 5,
+  "body": 1.0,
+  "z": [
+   -6,
+   -1
+  ],
+  "diet": "Light",
+  "tips": "It follows lamps. Leave yours on.",
+  "beat": 1.6,
+  "amp": 0.12
+ },
+ "lumen_jelly": {
+  "name": "Lantern Jelly",
+  "sci": "Aurelia lucerna",
+  "family": "Ulmaridae",
+  "desc": "Ring one with a sonar pulse and the whole garden answers.",
+  "y": [
+   -476,
+   -425
+  ],
+  "x": [
+   1445,
+   1580
+  ],
+  "rarity": "uncommon",
+  "kind": "jelly",
+  "scale": 1.3,
+  "sites": 10,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 0.35,
+  "radius": 9,
+  "skit": 0.4,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 60,
+  "rig": 3,
+  "body": 1.0,
+  "z": [
+   -7,
+   2
+  ],
+  "diet": "Marine snow",
+  "tips": "",
+  "beat": 1.8
+ },
+ "lumen_tetra": {
+  "name": "Glass Tetra",
+  "sci": "Paracheirodon abyssi",
+  "family": "Characidae",
+  "desc": "Transparent except for the parts that shine.",
+  "y": [
+   -478,
+   -425
+  ],
+  "x": [
+   1445,
+   1580
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 0.9,
+  "sites": 8,
+  "group": [
+   12,
+   20
+  ],
+  "speed": 1.6,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 8,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -5,
+   1.5
+  ],
+  "diet": "Copepods",
+  "tips": ""
  }
 }

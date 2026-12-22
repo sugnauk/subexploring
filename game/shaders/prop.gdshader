@@ -16,7 +16,7 @@ void vertex() {
 	if (!IN_SHADOW_PASS) { vec3 q = world_warp(VERTEX); sp = q.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(q, 1.0); }
 }
 uniform sampler2D cutaway : filter_linear, repeat_disable;
-uniform vec4 world_rect = vec4(0.0, -144.0, 448.0, 152.0);
+uniform vec4 world_rect = vec4(0.0, -504.0, 1600.0, 512.0);
 // Rock between the camera and an enclosed passage falls into shade, so the way through stays readable
 float cut_shade(vec3 w) {
 	vec2 q = textureLod(cutaway, vec2((w.x - world_rect.x) / world_rect.z, 1.0 - (w.y - world_rect.y) / world_rect.w), 0.0).rg;

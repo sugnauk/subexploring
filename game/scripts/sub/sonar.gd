@@ -28,6 +28,10 @@ func ping() -> void:
 		if q is Creature and not q.mesh.visible: continue
 		if dd < reach * (1.5 if sz > 4 else 1.0) and main.stream.march(pulse_at, (c - pulse_at).normalized(), dd) >= dd - 1.6: _bio.append([dd, c, sz, q])
 
+	for l: Loot in main.salvage.live.values():
+		var dd := l.plan().distance_to(pulse_at)
+		if dd < reach and main.stream.march(pulse_at, (l.plan() - pulse_at).normalized(), dd) >= dd - 1.8: _bio.append([dd, l.plan(), .8, l])
+
 func step(dt: float) -> void:
 	cool -= dt; sweep = fmod(sweep + dt * 1.5, TAU)
 	if pulse_r >= 0:
@@ -36,7 +40,7 @@ func step(dt: float) -> void:
 			if r[1] < reach and r[1] >= a and r[1] < pulse_r: blips.append({"at": pulse_at + Vector2.from_angle(r[0]) * r[1], "kind": "rock", "life": 7.0, "size": 1.0})
 		for b in _bio:
 			if b[0] >= a and b[0] < pulse_r:
-				blips.append({"at": b[1], "kind": "life", "life": 7.0, "size": clampf(b[2], .8, 5)}); Sfx.play("echo", clampf(1.0 - b[0] / 80.0, .15, .8), clampf(1.5 - b[2] * .12, .45, 1.5))
+				blips.append({"at": b[1], "kind": "metal" if is_instance_valid(b[3]) and b[3] is Loot else "life", "life": 7.0, "size": clampf(b[2], .8, 5)}); Sfx.play("echo", clampf(1.0 - b[0] / 80.0, .15, .8), clampf(1.5 - b[2] * .12, .45, 1.5))
 				if not is_instance_valid(b[3]): pass
 				elif b[3] is School: b[3].threat(pulse_at, .35)
 				elif b[2] > 5: Game.toast.emit("Very large contact", "info")
@@ -55,12 +59,12 @@ func _listen() -> void:
 	var s: Submarine = main.sub; var hush := clampf(1.2 - s.noise * 2.4, 0, 1)
 	for q in main.eco.active:
 		var c := Ecosystem._pos(q); var d := c.distance_to(s.planar()); var kind := ""; var rng := 0.0
-		if q.id == "sperm_whale": kind = "song"; rng = 170
+		if q.id in ["sperm_whale", "giant_squid"]: kind = "song"; rng = 170
 		elif q.id == "parrotfish" and q.state == "feed": kind = "crunch"; rng = 24
 		elif q.id == "reef_shark" and q.state == "hunt": kind = "thrash"; rng = 40
 		elif q is School and q.state == "scattering": kind = "rush"; rng = 32
 		elif q.id == "crab": kind = "click"; rng = 14
 		elif q.id == "grouper": kind = "drum"; rng = 26
 		if kind == "" or d > rng: continue
-		if q is Creature and q.id == "sperm_whale" and not q.mesh.visible: continue
+		if q is Creature and q.def.kind == "whale" and not q.mesh.visible: continue
 		if s.def.hydro: bearings.append({"ang": (c - s.planar()).angle(), "kind": kind, "life": .9, "vol": hush * (1.0 - d / rng)})

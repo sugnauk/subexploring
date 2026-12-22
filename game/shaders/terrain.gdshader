@@ -9,7 +9,7 @@ void vertex() {
 	if (!IN_SHADOW_PASS) { vec3 q = world_warp(VERTEX); sp = q.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(q, 1.0); }
 }
 uniform sampler2D cutaway : filter_linear, repeat_disable;
-uniform vec4 world_rect = vec4(0.0, -144.0, 448.0, 152.0);
+uniform vec4 world_rect = vec4(0.0, -504.0, 1600.0, 512.0);
 // Rock between the camera and an enclosed passage falls into shade, so the way through stays readable
 float cut_shade(vec3 w) {
 	vec2 q = textureLod(cutaway, vec2((w.x - world_rect.x) / world_rect.z, 1.0 - (w.y - world_rect.y) / world_rect.w), 0.0).rg;
@@ -36,12 +36,29 @@ void fragment() {
 	float chip = smoothstep(.13, .16, min(jx, jy)) * smoothstep(.27, .2, (1.0 - bf.y) * sz.y); st *= 1.0 + .28 * chip * step(an.y, .75);
 	vec3 bn = (vec3(hash31(bi + 1.0), hash31(bi + 2.0), hash31(bi + 3.0)) - .5) * .55;  // each block faces its own way
 	n = normalize(mix(n, normalize(floor(n * 2.2 + .5) + n * .35), .55 * rk) + bn * rk);
+	// --- geology changes with the region
+	float kv = smoothstep(1230.0, 1256.0, wp.x) * smoothstep(-252.0, -270.0, wp.y) * smoothstep(-400.0, -384.0, wp.y);
+	float kl = smoothstep(-386.0, -404.0, wp.y), kr = smoothstep(1050.0, 1074.0, wp.x) * smoothstep(-184.0, -194.0, wp.y) * (1.0 - kv) * (1.0 - kl);
+	float kc = smoothstep(600.0, 616.0, wp.x) * smoothstep(1006.0, 994.0, wp.x), cave = kc * smoothstep(-34.0, -42.0, wp.y);
+	float flowst = noise2(vec2(p.x * 1.6 + p.z * 1.3, p.y * .16)); vec3 glowc = vec3(0.0);
+	st = mix(st, mix(vec3(.62,.58,.50), vec3(.90,.86,.74), bt * .5 + fine * .5), kc * (1.0 - cave) * .7);
+	st = mix(st, mix(vec3(.30,.34,.32), vec3(.80,.76,.62), smoothstep(.2, .8, flowst)) * (.86 + .2 * fine), cave * .85);
+	float kk = kc * (1.0 - cave) * smoothstep(752.0, 738.0, wp.x); st = mix(st, mix(vec3(.17,.25,.17), vec3(.40,.44,.26), bt * .5 + fine * .5), kk * .86);
+	{   // dressed masonry
+		vec2 mb = vec2(p.x + p.z * step(.6, an.x) + step(1.0, mod(p.y, 2.0)) * .9, p.y); vec2 mf = fract(mb / vec2(1.8, 1.0)); float mh = hash21(floor(mb / vec2(1.8, 1.0)) + 9.0);
+		vec3 mr = mix(vec3(.30,.37,.34), vec3(.52,.55,.45), mh * .7 + fine * .3) * (1.0 - .5 * step(min(min(mf.x, 1.0 - mf.x) * 1.8, min(mf.y, 1.0 - mf.y)), .05)); mr *= 1.0 + .3 * smoothstep(.80, .9, mf.y) * step(an.y, .7); st = mix(st, mr, kr * .9);
+	}
+	st = mix(st, mix(vec3(.10,.11,.15), vec3(.27,.27,.34), bt * .6 + fine * .4), kv);
+	float crack = smoothstep(.10, .0, abs(noise3(p * .55 + 30.0) - .5) - .012) * smoothstep(.50, .72, noise3(p * .13 + 4.0)) * kv; glowc += mix(vec3(1.0, .16, .02), vec3(1.0, .62, .16), crack) * crack * (1.1 + .5 * sin(g_time * .7 + p.x * .3)) * smoothstep(-34.0, -14.0, wp.z);
+	st = mix(st, mix(vec3(.10,.10,.22), vec3(.30,.26,.46), bt * .5 + fine * .5), kl);
+	glowc += mix(vec3(.10,.55,1.0), vec3(.9,.35,1.0), step(.5, hash31(floor(p * 7.0) + 2.0))) * step(.991, hash31(floor(p * 7.0))) * kl * (.6 + .5 * sin(g_time * 1.3 + hash31(floor(p * 7.0) + 1.0) * 40.0));
 	// --- moss settles on top and creeps over the lip
-	float moss = smoothstep(.45, .8, n.y + (noise3(p * 1.3 + 50.0) - .5) * 1.3) * smoothstep(-95.0, -40.0, wp.y);
+	float moss = smoothstep(.45, .8, n.y + (noise3(p * 1.3 + 50.0) - .5) * 1.3) * max(smoothstep(-95.0, -40.0, wp.y) * (1.0 - cave), kr);
 	vec3 mc = mix(vec3(.27,.33,.09), vec3(.60,.61,.17), smoothstep(.35, .7, fine)); moss *= smoothstep(.35, .6, noise3(p * .5 + 70.0)); st = mix(st, mc, moss * .75);
 	// --- sand with ripples and pebbles
 	vec3 sd = mix(vec3(.58,.60,.50), vec3(.78,.76,.60), noise2(p.xz * .7) * .7 + fine * .3);
 	sd *= 1.0 - .07 * smoothstep(.3, .9, sin(p.x * 1.1 + noise2(p.xz * .5) * 5.0 + p.z * 3.6)) - .16 * step(.93, hash21(floor(p.xz * 3.0)));
+	sd = mix(sd, vec3(.16,.15,.18) * (.8 + .5 * fine), kv); sd = mix(sd, vec3(.24,.24,.42) * (.8 + .4 * fine), kl); sd = mix(sd, vec3(.42,.46,.40) * (.8 + .4 * fine), kr);
 	vec3 alb = to_lin(mix(sd, st, rk));
 	float net = smoothstep(.1, .7, n.y) * g_env.y; if (net > .01) net *= caustic(wp);
 	float sun = sun_at(wp.y);
@@ -56,6 +73,7 @@ void fragment() {
 	ALBEDO = alb * keep * mix(.35, 1.0, ao);
 	EMISSION = (alb * amb + vec3(1., .72, .28) * net * net * sun * .30 * (1.0 - rk * .7)) * keep + fogc * fg * (1.0 - dk) + g_shade.rgb * .05 * dk;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	EMISSION += glowc * (1.0 - fg) * (1.0 - dk);
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
 }

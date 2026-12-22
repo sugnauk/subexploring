@@ -71,5 +71,71 @@
   "stat": {
    "sonar_mul": 1.6
   }
+ },
+ "plating_3": {
+  "name": "Pressure Plating III",
+  "desc": "Rated depth +130 m more. With it, even a Minnow can reach the wreck of the Marigold.",
+  "price": 5200,
+  "slot": "hull",
+  "stat": {
+   "max_depth_add": 130
+  },
+  "needs": "plating_2"
+ },
+ "plating_4": {
+  "name": "Abyssal Frames",
+  "desc": "Rated depth +700 m. Needed for the deepest corner of the Lumen Garden.",
+  "price": 26000,
+  "slot": "hull",
+  "stat": {
+   "max_depth_add": 700
+  },
+  "needs": "plating_3"
+ },
+ "rack": {
+  "name": "Cargo Rack",
+  "desc": "Hold capacity +4.",
+  "price": 650,
+  "slot": "salvage",
+  "stat": {
+   "cargo_add": 4
+  }
+ },
+ "winch": {
+  "name": "Power Winch",
+  "desc": "The claw reaches half as far again and tows twice the weight.",
+  "price": 1200,
+  "slot": "salvage",
+  "stat": {
+   "reach_mul": 1.5,
+   "tow_mul": 2.0
+  }
+ },
+ "torch_2": {
+  "name": "Plasma Torch",
+  "desc": "Cuts plate and crystal in half the time.",
+  "price": 1400,
+  "slot": "salvage",
+  "stat": {
+   "cut_mul": 2.0
+  }
+ },
+ "bags": {
+  "name": "Spare Lift Bags",
+  "desc": "Carry three lift bags instead of one.",
+  "price": 900,
+  "slot": "salvage",
+  "stat": {
+   "bags_add": 2
+  }
+ },
+ "shield": {
+  "name": "Ceramic Heat Shield",
+  "desc": "Work beside open lava without cooking.",
+  "price": 8200,
+  "slot": "hull",
+  "stat": {
+   "heat": 1
+  }
  }
 }

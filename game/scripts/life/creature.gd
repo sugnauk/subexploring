@@ -2,7 +2,7 @@ class_name Creature
 extends Node3D
 ## One individually simulated animal: a small state machine over shared steering and senses.
 
-const FRIENDLY := {"rest": "resting", "roam": "roaming", "feed": "feeding", "hunt": "hunting", "hide": "camouflaged", "look": "investigating", "flee": "fleeing", "breathe": "breathing", "bury": "buried", "guard": "defending territory", "follow": "following", "pass": "migrating", "drift": "drifting"}
+const FRIENDLY := {"play": "playing", "rest": "resting", "roam": "roaming", "feed": "feeding", "hunt": "hunting", "hide": "camouflaged", "look": "investigating", "flee": "fleeing", "breathe": "breathing", "bury": "buried", "guard": "defending territory", "follow": "following", "pass": "migrating", "drift": "drifting"}
 
 var eco: Ecosystem
 var id: String
@@ -45,6 +45,7 @@ func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
 	if state == "bury": _seat()
 	_pick_goal()
 
+func sub_lit() -> bool: return eco.sub.lights
 func radius() -> float: return float(def.scale) * float(def.body) * .5 * size_k
 func plan() -> Vector2: return Vector2(pos.x, pos.y)
 func label() -> String: return FRIENDLY.get(state, state)
@@ -61,7 +62,7 @@ func _seat() -> void:      # settle on the ground below home
 func _pick_goal() -> void:
 	for i in 8:
 		var g := home + Vector2(rng.randf_range(-1, 1), rng.randf_range(-.45, .45)) * float(def.radius)
-		g.y = clampf(g.y, def.y[0], def.y[1])
+		if absf(g.x - home.x) < 60 and home.y <= def.y[1] and home.y >= def.y[0]: g.y = clampf(g.y, def.y[0], def.y[1])
 		if eco.stream.clearance(g) > radius() + .6: goal = g; return
 	goal = home
 
@@ -78,6 +79,7 @@ func step(dt: float) -> void:
 		"jelly": _jelly(dt, ds)
 		"shark": _shark(dt, ds, threat)
 		"whale": _whale(dt)
+		"sealion": _sealion(dt, ds, threat)
 	if def.kind != "whale":
 		pos.x += vel.x * dt; pos.y += vel.y * dt
 	if absf(vel.x) > .12: dir = 1 if vel.x > 0 else -1
@@ -232,7 +234,7 @@ func _ray(dt: float, ds: float, threat: float) -> void:
 			if plan().distance_to(goal) < 2 or t > 16:
 				if id == "eagle_ray" and rng.randf() < .4: _enter("feed"); goal = _ground_near(plan())
 				else: _pick_goal(); t = 0
-			if float(def.curious) > 0 and ds < 16 and threat < .5 and rng.randf() < dt * .1: _enter("follow")
+			if float(def.curious) > 0 and ds < (16 if id != "star_manta" or not sub_lit() else 45) and threat < .5 and rng.randf() < dt * (.1 if id != "star_manta" else .6): _enter("follow")
 		"follow":
 			_steer(eco.sub.planar() + Vector2(-6.5 * eco.sub.face_dir, 2.5 + sin(eco.time * .4) * 2), sp * 1.3, dt, .9)
 			if t > 20 or threat > .8: _enter("roam"); _pick_goal()
@@ -262,6 +264,27 @@ func _shark(dt: float, ds: float, threat: float) -> void:
 			if t > 16 or (t > 6 and threat < .3): _enter("roam"); _pick_goal()
 		"hunt": _hunt(dt, 2.5)
 
+## Curious, fast and easily bored: circles a quiet hull, loops, surfaces for air.
+func _sealion(dt: float, ds: float, threat: float) -> void:
+	_breath -= dt; var sp := float(def.speed); var sub := eco.sub
+	match state:
+		"roam":
+			_steer(goal, sp * .7, dt, 1.3)
+			if plan().distance_to(goal) < 2 or t > 9: _pick_goal(); t = 0
+			if _breath < 0: _enter("breathe"); goal = Vector2(pos.x + dir * 6, -1.2)
+			elif ds < 20 and threat < .5: _enter("play")
+		"play":
+			var a := eco.time * 1.25 + _phase * TAU; var c := sub.planar() + sub.velocity() * .8
+			_steer(c + Vector2(cos(a) * (6.0 + 2.0 * sin(a * .37)), sin(a) * 3.4 + sin(a * 2.3)), sp * 1.35, dt, 3.4); mesh.rotation.x = lerp_angle(mesh.rotation.x, sin(eco.time * .9 + _phase * 5) * 2.6, dt * 3)
+			if _breath < 0: _enter("breathe"); goal = Vector2(pos.x + dir * 6, -1.2)
+			elif threat > .85 or ds > 26: _enter("flee")
+		"breathe":
+			_steer(goal, sp, dt, 2.0)
+			if pos.y > -2.2 or t > 9: _breath = rng.randf_range(22, 40); _enter("roam"); _pick_goal()
+		"flee":
+			_flee_from(sub.planar(), sp * 1.8, dt)
+			if t > 2: _enter("roam"); _pick_goal()
+
 var _lane := INF      # depth of this pass, drawn toward a quiet submarine
 func _whale(dt: float) -> void:
 	# a long migration arc: far silhouette, close pass behind the gameplay plane, away again
@@ -271,7 +294,8 @@ func _whale(dt: float) -> void:
 	mesh.visible = true
 	if _lane == INF: _lane = home.y
 	var guest := absf(sp.x - home.x) < 75.0 and sp.y < -42.0
-	if guest: _lane = move_toward(_lane, clampf(sp.y + (3.0 if sub.noise < .55 else 15.0), float(def.y[0]), float(def.y[1])), dt * 1.5)
+	var shy := id == "giant_squid" and sub.lights
+	if guest: _lane = move_toward(_lane, clampf(sp.y + (3.0 if sub.noise < .55 and not shy else 15.0), float(def.y[0]), float(def.y[1])), dt * 1.5)
 	var x := home.x + dir * lerpf(-120, 120, u); var mid := sp.x if guest else home.x
 	var near := exp(-pow((x - mid) / 34.0, 2.0)) * (1.0 if sub.noise < .8 or not guest else .6)
 	var y := _lane + sin(u * PI * 2.0) * 3.0

@@ -58,7 +58,7 @@ func logic() -> void:
 		await tap("primary"); await run(.2); ok(Game.p.photos.size() == 1, "photo recorded"); ok(Game.species_known() == 1, "species documented"); ok(FileAccess.file_exists(Game.photo_dir + "0001.png"), "image saved to disk")
 	press("secondary", false); await tap("camera")
 	# sonar
-	await put(Vector2(100, -13)); await tap("sonar"); await run(1.5); ok(main.sonar.blips.size() > 10, "sonar returns (%d)" % main.sonar.blips.size()); ok(main.chart.percent() > 0, "chart revealed %d%%" % main.chart.percent())
+	await put(Vector2(100, -13)); await tap("sonar"); await run(1.5); ok(main.sonar.blips.size() > 10, "sonar returns (%d)" % main.sonar.blips.size()); ok(main.chart.percent() > 0, "chart revealed %.1f%%" % main.chart.percent())
 	# octopus reacts
 	await put(Vector2(95.5, -16.5)); var oc: Creature = null
 	for q in main.eco.active: if q.id == "octopus" and q.home.distance_to(Vector2(84, -18)) < 8: oc = q
@@ -74,12 +74,69 @@ func logic() -> void:
 	await put(Vector2(345, -70)); await run(4); ok(main.sub.hull < 100, "over-depth damages hull (%.0f)" % main.sub.hull); var m0: int = Game.p.money; await put(main.HARBOUR); ok(main.prompt != "", "dock prompt"); await tap("interact"); ok(main.screens.current == "harbour", "docked")
 	Game.publish_all(); Game.turn_in(); ok(Game.p.money > m0 + 300, "earned %d" % (Game.p.money - m0)); Game.p.money = 5000; ok(Game.buy_upgrade("plating_1"), "bought plating"); ok(not Game.buy_upgrade("plating_1"), "cannot buy twice"); main.refit(); ok(main.sub.def.max_depth == 180, "upgrade changes the vessel"); Game.p.money = 20000; ok(Game.buy_sub("manta"), "bought Manta"); main.refit(); ok(main.sub.id == "manta", "Manta in the water")
 	main.chart.pack(); Game.save(); var before := JSON.stringify(Game.p); Game.reset(); ok(Game.load_save(), "save loads"); ok(JSON.stringify(JSON.parse_string(before)) == JSON.stringify(JSON.parse_string(JSON.stringify(Game.p))), "save round-trips")
+	await salvage_logic()
 	# failure
-	main.cast_off(); Game.p.money = 1000; var n: int = Game.p.photos.size(); main.sub.hurt(500, "collision"); await run(.3); ok(main.screens.current == "harbour" and Game.p.money == 800 and Game.p.photos.size() == n, "wreck costs money, keeps knowledge")
-	for t in ["Contracts", "Publish", "Workshop", "Shipyard"]: main.screens._tab = t; main.screens.open("harbour"); await run(.05)
+	await run(.2)
+	main.cast_off(); Game.p.money = 1000; var n: int = Game.p.photos.size(); Game.p.hold = [{"uid": "x", "item": "mail"}]; main.sub.hurt(500, "collision"); await run(.3); ok(Game.p.hold.is_empty() and Game.p.landed.all(func(h): return h.uid != "x"), "unsecured cargo is lost with the boat"); ok(main.screens.current == "harbour" and Game.p.money == 800 and Game.p.photos.size() == n, "wreck costs money, keeps knowledge")
+	for t in ["Contracts", "Publish", "Workshop", "Shipyard", "Market", "Moorings"]: main.screens._tab = t; main.screens.open("harbour"); await run(.05)
 	main.cast_off()
-	for s in ["journal", "map", "pause", "options"]: main.pause_with(s); await get_tree().process_frame; main.resume()
+	for s in ["journal", "map", "pause", "options", "hold"]: main.pause_with(s); await get_tree().process_frame; main.resume()
 	ok(true, "all screens open")
+
+func hover(at: Vector2, sec: float) -> void:      # hold station while something happens
+	for i in int(sec * 60): main.sub.position = Vector3(at.x, at.y, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+func strong() -> void: main.sub.def.max_depth = 99999.0; main.sub.def.heat = true; main.sub.hull = 100; main.sub.battery = 9999; main.sub.def.battery = 9999
+func site(uid: String) -> Vector2:
+	for q in main.salvage.sites: if q.uid == uid: return q.at
+	return Vector2.ZERO
+func clawing(at: Vector2) -> void:
+	for i in 3: main.aim = at; main.sub.aim = at; main.salvage.primary(); break
+func salvage_logic() -> void:
+	Game.p.money = 0; if main.screens.current != "": main.cast_off()
+	strong(); var s: Salvage = main.salvage; var sc: Scenery = main.scenery
+	# claw a loose item into the hold
+	var at := site("mail1"); await put(at + Vector2(0, 4)); await run(.2); s.tool = "claw"; clawing(s.live.mail1.centre()); await hover(at + Vector2(0, 4), 1.6); ok(Game.p.hold.size() == 1 and s.used() == 1, "claw stows a mail sack")
+	# torch, then claw, a crystal
+	var ore: Dictionary = s.sites.filter(func(q): return q.item == "amethyst")[0]; await put(ore.at + Vector2(0, 2.6)); await run(.2); s.tool = "torch"; var l: Loot = s.live[ore.uid]; press("primary")
+	for i in 240:
+		main.aim = l.centre(); main.sub.position = Vector3(ore.at.x, ore.at.y + 2.6, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+		if l.cut <= 0: break
+	press("primary", false); ok(l.cut <= 0 and s.tool == "claw", "torch frees a crystal"); s.towing = null; main.aim = l.centre(); s.primary(); await hover(main.sub.planar(), 1.8); ok(Game.p.hold.size() == 2, "crystal aboard")
+	# clams shut for noise, open for quiet
+	var c: Dictionary = sc.clams[3]; await put(c.at + Vector2(0, 5)); main.sub.silent = true; await hover(c.at + Vector2(0, 5), 5); ok(c.open > .55, "clam opens for a quiet boat (%.2f)" % c.open)
+	for i in 80: main.sub.noise = 1.2; await get_tree().physics_frame
+	ok(c.open < .3, "clam shuts for a loud one"); await hover(c.at + Vector2(0, 5), 9); main.aim = s.live["clam_%d" % c.i].centre(); s.primary(); await hover(c.at + Vector2(0, 5), 1.8); ok(Game.p.hold.any(func(h): return h.item == "pearl"), "pearl taken from an open clam"); main.sub.silent = false
+	# the safe: too heavy, tow it, bag it
+	at = site("marigold_safe"); await put(at + Vector2(-1, 4.2)); await run(.2); var safe: Loot = s.live.marigold_safe; ok(not s.can_bag(), "no lift bag without a load"); main.aim = safe.centre(); s.primary(); await run(1.0); ok(s.towing == safe, "safe on the tow line")
+	ok(not s.can_bag(), "decks overhead block the lift bag"); safe.global_position = Vector3(559, -146, 0); await put(Vector2(559, -142)); await run(.3); var y0 := safe.position.y; press("move_right"); await run(2.0); press("move_right", false); ok(safe.position.x > 560.0, "tow line drags the safe (x=%.1f)" % safe.position.x)
+	ok(s.can_bag(), "open water accepts a lift bag"); s.bag(); await run(2); ok(safe.position.y > y0 + 1.0 and Game.p.landed.any(func(h): return h.item == "safe"), "safe floats away and is secured"); ok(s.bags == int(main.sub.def.bags) - 1, "bag used")
+	# cut through a bulkhead
+	var w: Dictionary = s.weak[0]; ok(w.body.collision_layer == 1, "bulkhead solid"); s.tool = "torch"; await put(w.at + Vector2(-3.0, 0)); press("primary")
+	for i in 260:
+		main.aim = w.at; main.sub.position = Vector3(w.at.x - 3.0, w.at.y, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+		if w.hp <= 0: break
+	press("primary", false); ok(w.hp <= 0 and w.body.collision_layer == 0, "torch opens the bulkhead"); s.tool = "claw"
+	# three stones, one door
+	ok(sc.vault_body.collision_layer == 1, "vault shut")
+	for k in sc.locks: await put(k.at + Vector2(3, 2)); main.sonar.cool = 0; await tap("sonar"); await run(.8)
+	await run(5); ok(Game.p.flags.get("vault", false) and sc.vault_body.collision_layer == 0, "sonar wakes the stones and opens the vault")
+	# heat
+	main.sub.def.heat = false; main.sub.hull = 100; await put(Vector2(1336, -304)); await run(1); ok(main.sub.hull < 97, "lava heat hurts (%.0f)" % main.sub.hull); main.sub.def.heat = true; main.sub.hull = 100
+	# home by tender, cargo lands and sells
+	await put(Vector2(930, -1.9)); await run(.4); ok(main.act == main._tender, "tender offered at the surface"); await tap("interact"); await run(.3); ok(main.screens.current == "harbour" and Game.p.hold.is_empty() and Game.p.landed.size() >= 4, "tender brings %d items home" % Game.p.landed.size())
+	var t := Game.sell(); ok(t > 2800 and Game.p.money >= t, "market pays %d" % t); ok(s.has_gone("mail1", "mail"), "landed cargo does not come back"); Game.p.visited.append("kelp"); main.depart("kelp"); await run(.3); ok(main.sub.position.x > 600 and main.playing, "lowered at a mooring")
+	for k in ["kelp", "garden", "caverns", "ruins", "volcano", "lumen"]:
+		for q in main.stream.index.landmarks:
+			if q.id == k: ok(main.stream.clearance(Vector2(q.x, q.y)) > 1.2, "%s is open water" % k)
+	main.salvage.towing = null; await put(main.HARBOUR); main.dock()
+
+## zones=a,b takes a picture at each named viewpoint
+const VIEWS := {"boiler": [497, -157.3, 1], "hold": [537, -156.4, 1], "wreck": [526, -146, 1], "kelp": [668, -9, 1], "kelp2": [712, -11, -1], "garden": [790, -18, 1], "garden2": [826, -21, 1], "clams": [872, -26.5, 1], "plane": [912, -23, 1], "plane2": [938, -24, -1], "cave": [712, -62, 1], "cave2": [800, -66, 1], "shaft": [745, -44, -1], "geode": [770, -83, 1], "ruins": [1112, -224, 1], "vault": [1158, -226, 1], "vault2": [1192, -224, 1], "volcano": [1322, -297, 1], "volcano2": [1290, -330, 1], "tube": [1332, -334, 1], "lumen": [1492, -466, 1], "lumen2": [1530, -462, 1], "gate": [436, -20, 1]}
+func zones() -> void:
+	main.begin(); main.cast_off(); var pick: String = "boiler,hold"
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): pick = x.substr(3)
+	for n in pick.split(","):
+		var q: Array = VIEWS[n]; strong(); main.sub.face_dir = q[2]; main.sub.facing = q[2]; await put(Vector2(q[0], q[1])); main.sub.face_dir = q[2]; await run(4.0); main.sub.position = Vector3(q[0], q[1], 0); main._cam = Vector2(q[0] + 3.6 * q[2], q[1]); await shot("z_" + n)
 
 func tour() -> void:
 	await run(1.5); await shot("01_title"); main.begin(); await run(.5); await shot("02_harbour"); main.cast_off(); await run(1); await put(Vector2(93, -11)); main.sub.face_dir = 1; press("move_right"); await run(.7); press("move_right", false); await run(2.0); await shot("03_overlook")

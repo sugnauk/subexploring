@@ -29,15 +29,22 @@ func populate(world_seed: int) -> void:
 		if id == "angelfish": placed.append(Vector2(106.0, -13.6))
 		if id == "turtle": placed.append(Vector2(110.5, -10.8))
 		if id == "sperm_whale": placed.append(Vector2(392, -66))
-		var tries := 0
+		if d.has("home"): placed.append(Vector2(d.home[0], d.home[1]))
+		var tries := 0; var xr: Array = d.get("x", [42, 434])
 		while placed.size() < int(d.sites) and tries < 900:
 			tries += 1
-			var p := Vector2(r.randf_range(42, stream.bounds.end.x - 14), r.randf_range(d.y[0], d.y[1])); var c := stream.clearance(p)
+			var p := Vector2(r.randf_range(xr[0], xr[1]), r.randf_range(d.y[0], d.y[1])); var c := stream.clearance(p)
 			var need := 1.2 + float(d.scale) * float(d.body) * .4
 			if c < need or (d.has("cave") and c > 3.05): continue
 			if d.kind in ["school", "turtle", "shark"] and c < 2.4: continue
 			if placed.any(func(q: Vector2) -> bool: return q.distance_to(p) < 17.0): continue
 			placed.append(p)
+		for z in d.get("zones", []):          # the same animals, living further out
+			var n := 0; tries = 0
+			while n < int(z[4]) and tries < 400:
+				tries += 1; var p := Vector2(r.randf_range(z[0], z[1]), r.randf_range(z[2], z[3]))
+				if stream.clearance(p) < maxf(1.2 + float(d.scale) * float(d.body) * .4, 2.0 if d.kind == "school" else 0.0): continue
+				placed.append(p); n += 1
 		for i in placed.size(): sites.append({"id": id, "at": placed[i], "seed": hash([id, i, world_seed]), "node": null})
 
 func mesh_of(id: String) -> Mesh:
@@ -73,7 +80,7 @@ func nearest_school(p: Vector2, r: float) -> School:
 
 func update_sites(at: Vector2) -> void:
 	for s in sites:
-		var whale: bool = s.id == "sperm_whale"; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
+		var whale: bool = Data.species[s.id].kind == "whale"; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
 		if near and s.node == null:
 			var nd: Node3D = School.new() if Data.species[s.id].kind == "school" else Creature.new()
 			add_child(nd); nd.setup(self, s.id, s.at, s.seed); s.node = nd; active.append(nd)

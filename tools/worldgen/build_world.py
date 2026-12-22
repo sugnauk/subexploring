@@ -11,6 +11,7 @@ from skimage import measure
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 import layout as L
+import wreck as K
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "game", "world")
 H = 0.5
@@ -39,6 +40,19 @@ def vnoise(shape, cell, seed, h=H):
     return g * 2 - 1
 
 
+def anoise(org, shape, cell, seed, h=H):
+    """The same noise on a lattice fixed to the world, so separately baked tiles meet exactly."""
+    ax = []
+    for o, s, c in zip(org, shape, cell):
+        x = (o + np.arange(s) * h) / c; i = np.floor(x).astype(np.int64); f = x - i; ax.append((i, (f * f * (3 - 2 * f)).astype(np.float32)))
+    lo = [a[0][0] for a in ax]; n = [a[0][-1] - a[0][0] + 2 for a in ax]
+    I = np.meshgrid(*[np.arange(l, l + k) for l, k in zip(lo, n)], indexing="ij"); g = hash3(*I, seed + 77)
+    for d in range(3):
+        i, f = ax[d]; sh = [1] * 3; sh[d] = -1; f = f.reshape(sh)
+        g = np.take(g, i - lo[d], d) * (1 - f) + np.take(g, i - lo[d] + 1, d) * f
+    return g * 2 - 1
+
+
 def blocks(X, Y, Z, size, seed):
     """Per-block random protrusion: columnar masonry-like jointing, rows offset like real strata."""
     j = np.floor(Y / size[1] + .3 * np.floor(X / 7.0)).astype(np.int64)
@@ -47,9 +61,10 @@ def blocks(X, Y, Z, size, seed):
     return hash3(i, j, k, seed + 2) - .5
 
 
-def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None):
+def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None, world=False, seal=None):
     """d2: rock sdf in plane (neg inside); floor: height per column. -> solid field (neg inside), rock mask"""
     shp = (len(xs), len(ys), len(zs))
+    vnoise = (lambda sh, c, sd: anoise((xs[0], ys[0], zs[0]), sh, c, sd)) if world else globals()["vnoise"]
     X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij", sparse=False)
     wx = vnoise(shp, (5, 4, 5), seed + 1) * .7
     wy = vnoise(shp, (6, 5, 6), seed + 2) * .45
@@ -60,6 +75,7 @@ def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None):
     zk = np.clip(zs / 2.0, 0, 1)[None, None, :]
     r = np.maximum(d2[:, :, None], -30 + zk * 28.2) + (back + front)[None, None, :]
     if slope is not None: r = r - np.where(zs < 0, np.minimum(-zs, 12), 0)[None, None, :] * (slope[:, :, None] - .36)
+    if seal is not None: r = r - (np.clip((-zs - 4.5) / 7.5, 0, 1) ** 1.4)[None, None, :] * seal[:, :, None] * 24       # chambers end in a rear wall
     amp = np.clip(1 - np.abs(r) / 6, .15, 1)
     r = r + amp * (blocks(X + wx, Y + wy, Z, (1.6, 2.2, 1.7), seed + 3) * 1.5
                    + blocks(X + wx, Y + wy, Z + wx, (.8, 1.1, .9), seed + 9) * .7
@@ -198,37 +214,71 @@ def backdrop(job):
     return name, m, ins
 
 
+def shared(name, dtype):
+    return np.memmap("/dev/shm/atlas_" + name, dtype, "w+", shape=(nx, ny, nz))
+
+
+TILE = 128                                                  # voxels per side when carving in parallel
+def carve_tile(job):
+    i, j = job; a, b = np.s_[i:min(i + TILE, nx)], np.s_[j:min(j + TILE, ny)]
+    d, f = D2[a, b], FL[a]; near = np.abs(d).min() < 13 or np.abs(YS[b][None] - f[:, None]).min() < 5
+    if not near:
+        FIELD[a, b] = np.minimum(d, YS[b][None] - f[:, None])[:, :, None].clip(-6, 6); ROCK[a, b] = 1; return
+    F, R = carve(d, f, XS[a], YS[b], zs, slope=SL[a, b], world=True, seal=L.sealed(*np.meshgrid(XS[a], YS[b], indexing="ij")).astype(np.float32))
+    FIELD[a, b] = F; ROCK[a, b] = R * (1 - L.sandy(*np.meshgrid(XS[a], YS[b], indexing="ij")))[:, :, None]
+
+
+def carve_reef(_):
+    """The reef block keeps its original stones: baked on its own grid, blended into the wider sea."""
+    rx, ry = int((L.REEF[1] - L.X0) / H) + 1, int((L.Y1 - L.REEF[2]) / H) + 1
+    a, b = np.s_[:rx], np.s_[ny - ry:]
+    F2, R2 = carve(D2[a, b], FL[a], XS[a], YS[b], zs, slope=SL[a, b])
+    w = (np.clip((414 - XS[a]) / 8, 0, 1)[:, None] * np.clip((YS[b] + 142) / 4, 0, 1)[None])[:, :, None].astype(np.float32)
+    return F2.astype(np.float32), R2, w
+
+
 def region_chunk(args):
     cx, cy = args
     n = int(CH / H); lo = (cx * n, cy * n, 0); hi = (min(cx * n + n + 1, nx), min(cy * n + n + 1, ny), nz)
-    m = extract(FIELD, ROCK, OCC, (L.X0, L.Y0, Z0), lo, hi)
+    c = FIELD[lo[0]:hi[0], lo[1]:hi[1]]
+    if c.min() > 0 or c.max() < 0 or FARR[lo[0]:hi[0], lo[1]:hi[1]].min() > 40: return cx, cy, None, None     # rock no camera ever reaches
+    o = [max(lo[0] - 17, 0), max(lo[1] - 17, 0)]; s = np.s_[o[0]:hi[0] + 17, o[1]:hi[1] + 17]
+    F = np.array(FIELD[s]); sol = (F < 0).astype(np.float32); occ = [ndi.gaussian_filter(sol, k) for k in (1.6, 4)]
+    m = extract(F, np.array(ROCK[s], np.float32), occ, (L.X0 + o[0] * H, L.Y0 + o[1] * H, Z0), (lo[0] - o[0], lo[1] - o[1], 0), (hi[0] - o[0], hi[1] - o[1], nz))
     if m is None: return cx, cy, None, None
-    rng = np.random.default_rng(cx * 977 + cy * 31 + 5)
+    m = (np.round(m[0] * 128) / 128, np.round(m[1] * 32) / 32, *m[2:])          # compresses far better, invisible at this scale
+    L.FORCE_ZONE = None                                 # this worker may just have dressed a backdrop
+    rng = np.random.default_rng((cx * 977 + round((cy * CH + L.Y0 + 144) / CH) * 31 + 5) % 2**32)
     ins = [i for i in scatter(m, rng, 1.5, L.DRESS) if not L.clear(i[0], i[1], i[2], i[3])]
     return cx, cy, m, ins
 
 
 def main():
-    global FIELD, ROCK, OCC
+    global FARR, FIELD, ROCK, D2, FL, SL, XS, YS
     os.makedirs(OUT, exist_ok=True)
     xs, ys = np.linspace(L.X0, L.X1, nx, dtype=np.float32), np.linspace(L.Y0, L.Y1, ny, dtype=np.float32)
-    X, Y = np.meshgrid(xs, ys, indexing="ij")
-    d2 = L.rock(X, Y).astype(np.float32); fl = L.floor(xs).astype(np.float32)
-    FIELD, ROCK = carve(d2, fl, xs, ys, zs, slope=L.back(X, Y).astype(np.float32))
-    ROCK = ROCK.astype(np.float32)
+    X, Y = np.meshgrid(xs, ys, indexing="ij"); XS, YS = xs, ys
+    D2 = L.rock(X, Y).astype(np.float32); FL = fl = L.floor(xs).astype(np.float32); SL = L.back(X, Y).astype(np.float32)
+    FIELD, ROCK = shared("field", np.float32), shared("rock", np.float32)
+    with ProcessPoolExecutor(4) as ex:
+        reef = ex.submit(carve_reef, 0); list(ex.map(carve_tile, [(i, j) for i in range(0, nx, TILE) for j in range(0, ny, TILE)])); F2, R2, w = reef.result()
+    a, b = np.s_[:F2.shape[0]], np.s_[ny - F2.shape[1]:]
+    FIELD[a, b] = F2 * w + FIELD[a, b] * (1 - w); ROCK[a, b] = R2 * w + ROCK[a, b] * (1 - w); del F2, R2, w
     FIELD[:, :, 0] = np.maximum(FIELD[:, :, 0], .0) + .01  # close the back
-    sol = (FIELD < 0).astype(np.float32)
-    OCC = [ndi.gaussian_filter(sol, s) for s in (1.6, 4)]
     P, idx = Pack(), dict(h=H, chunk=CH, bounds=[L.X0, L.Y0, L.X1, L.Y1], chunks={}, backdrops={}, layers=[], landmarks=L.LANDMARKS)
     # collision: contour of a thin slab around the gameplay plane
     k0 = int(round(-Z0 / H)); slab = np.minimum(FIELD[:, :, k0], np.minimum(FIELD[:, :, k0 - 1], FIELD[:, :, k0 + 1]))
-    slab = np.pad(slab, 1, constant_values=3.0)
+    slab = np.pad(slab, 1, constant_values=3.0); solid = slab[1:-1, 1:-1].copy()
+    wst, wpl = K.build(OUT); steel = np.minimum(wst, wpl)
+    for i, j in ((i, j) for i in range(nx) if K.X0 < xs[i] < K.X1 for j in range(ny) if K.Y0 < ys[j] < K.Y1): solid[i, j] = min(solid[i, j], steel[min(int((K.Y1 - ys[j]) * K.R), K.H - 1), min(int((xs[i] - K.X0) * K.R), K.W - 1)])
     segs = {}
     for c in measure.find_contours(slab, 0.0):
         c = measure.approximate_polygon(c, .22); c = (c - 1) * H + [L.X0, L.Y0]
         for a, b in zip(c[:-1], c[1:]):
             m_ = (a + b) / 2; segs.setdefault((int((m_[0] - L.X0) // CH), int((m_[1] - L.Y0) // CH)), []).append([*a, *b])
-    open_ = np.clip(slab[1:-1, 1:-1] * 40 + 128, 0, 255).astype(np.uint8)  # signed distance-ish raster, >128 = water
+    for q in K.collision(wst) + K.collision(wpl):
+        segs.setdefault((int(((q[0] + q[2]) / 2 - L.X0) // CH), int(((q[1] + q[3]) / 2 - L.Y0) // CH)), []).append(q)
+    open_ = np.clip(solid * 40 + 128, 0, 255).astype(np.uint8)  # signed distance-ish raster, >128 = water
     Image.fromarray(open_.T[::-1]).save(os.path.join(OUT, "solid.png"))
     # cutaway raster: R = interior depth, G = openness of the surroundings (cave walls darken so passages read)
     from scipy.ndimage import gaussian_filter, distance_transform_edt
@@ -236,7 +286,7 @@ def main():
     sky = np.logical_and.accumulate(wet[:, ::-1], axis=1)[:, ::-1]          # water with a clear column to the surface
     blur = lambda a: gaussian_filter(a.astype(np.float32), 4.5 / H, mode="nearest")
     wide = (blur(sky) + .02) / (blur(wet) + .02)
-    deep = np.clip(distance_transform_edt(~wet) * H * 50, 0, 255).astype(np.uint8)
+    FARR = distance_transform_edt(~wet); deep = np.clip(FARR * H * 50, 0, 255).astype(np.uint8)
     Image.fromarray(np.dstack([deep.T[::-1], (wide.T[::-1].clip(0, 1) * 255).astype(np.uint8), open_.T[::-1] * 0])).resize((nx // 2, ny // 2)).save(os.path.join(OUT, "cutaway.png"))
     jobs = [(i, j) for i in range(int(np.ceil((L.X1 - L.X0) / CH))) for j in range(int(np.ceil((L.Y1 - L.Y0) / CH)))]
     total = [0, 0]
@@ -254,7 +304,26 @@ def main():
     for kind, x, y, z, s, yaw, tilt in L.HERO: hero.append((kind, x, snap(x, y, z), z, s, yaw, tilt, .5))
     idx["hero"] = group(hero)
     idx["layers"] = L.LAYERS
+    Q = L.Q; drop = lambda x, y, z=0: round(float(snap(x, y, z)), 2)
+    idx["clams"] = [[x, drop(x, y, z), z, s, p, i] for i, (x, y, z, s, p) in enumerate(Q.CLAMS)]
+    idx["vault"], idx["lava"], idx["heat"], idx["lamps"], idx["shafts"] = Q.VAULT, Q.LAVA, Q.HEAT, Q.LAMPS, Q.SHAFTS
+    Q.VAULT["locks"] = [[x, drop(x, y, -2.2)] for x, y in Q.VAULT["locks"]]
+    idx["loot"] = [[k, item, x, drop(x, y)] for k, item, x, y in Q.LOOT]
+    rng = np.random.default_rng(99); nodes = []
+    at = lambda x, y: solid[min(int(round((x - L.X0) / H)), nx - 1), min(int(round((y - L.Y0) / H)), ny - 1)]
+    for item, (x0, x1), (y0, y1), want in Q.NODES:
+        got = tries = 0
+        while got < want and tries < 9000:
+            tries += 1; x, y = float(rng.uniform(x0, x1)), float(rng.uniform(y0, y1))
+            if at(x, y) < 1.2: continue
+            g = drop(x, y)
+            if g < y0 - 3 or at(x, g + 1.4) < .7 or any(abs(x - q[2]) + abs(g - q[3]) < 6 for q in nodes): continue
+            nodes.append([f"{item}_{len(nodes)}", item, round(x, 2), g]); got += 1
+    idx["nodes"] = nodes; print("nodes", len(nodes))
+    idx["wreck"] = dict(rect=[K.X0, K.Y0, K.X1, K.Y1], deck=pack_mesh(P, K.sides(wst, 1.0, -9.0, .05)), plate=pack_mesh(P, K.sides(wpl, .5, -.4, .05)),
+        props=K.PROPS, lights=K.LIGHTS, loot=K.LOOT, weak=K.WEAK, ports=[[*K.wall(k, x, y), r, k] for k, x, y, r in K.PORTS])
     idx["floor"] = [round(float(v), 2) for v in fl[::4]]; idx["floor_step"] = H * 4
+    idx["bed"] = [round(float(v), 2) for v in L.bed(xs[::4])]
     open(os.path.join(OUT, "world.pack"), "wb").write(P.b)
     json.dump(idx, open(os.path.join(OUT, "world.json"), "w"), separators=(",", ":"))
     print("tris", total[0], "props", total[1], "chunks", len(idx["chunks"]), "pack MB", round(len(P.b) / 1e6, 1), "json KB", os.path.getsize(os.path.join(OUT, "world.json")) // 1024)
@@ -271,3 +340,4 @@ def snap_y(F, x, y, z):
 
 if __name__ == "__main__":
     main()
+    for n in ("field", "rock"): os.remove("/dev/shm/atlas_" + n)

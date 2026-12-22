@@ -1,0 +1,178 @@
+{
+ "kelp_pod": {
+  "name": "Amber Kelp Pods",
+  "desc": "Gas floats rich in alginate. The harbour kitchen buys all of it.",
+  "value": 35,
+  "mass": 0.2,
+  "size": 1,
+  "heavy": 0,
+  "regrow": 1
+ },
+ "pearl": {
+  "name": "Giant Clam Pearl",
+  "desc": "Taken while the clam was open. It never noticed.",
+  "value": 210,
+  "mass": 0.2,
+  "size": 1,
+  "heavy": 0,
+  "regrow": 3
+ },
+ "golden_pearl": {
+  "name": "Golden Pearl",
+  "desc": "Warm to the touch. Nobody can say why.",
+  "value": 5200,
+  "mass": 0.4,
+  "size": 1,
+  "heavy": 0,
+  "regrow": 6
+ },
+ "ore": {
+  "name": "Native Gold in Quartz",
+  "desc": "Reef limestone, cooked and cracked a long time ago.",
+  "value": 140,
+  "mass": 1.2,
+  "size": 1,
+  "heavy": 0,
+  "cut": 1
+ },
+ "amethyst": {
+  "name": "Cave Amethyst",
+  "desc": "Grown over forty thousand quiet years.",
+  "value": 190,
+  "mass": 0.8,
+  "size": 1,
+  "heavy": 0,
+  "cut": 1
+ },
+ "sulphur": {
+  "name": "Vent Sulphur",
+  "desc": "Clean enough for the chandler to use as it is.",
+  "value": 260,
+  "mass": 0.8,
+  "size": 1,
+  "heavy": 0,
+  "cut": 1
+ },
+ "obsidian": {
+  "name": "Sea Obsidian",
+  "desc": "Lava that met cold water and lost.",
+  "value": 420,
+  "mass": 1.0,
+  "size": 1,
+  "heavy": 0,
+  "cut": 1
+ },
+ "lumen": {
+  "name": "Lumenite",
+  "desc": "Glows for a year after it is cut.",
+  "value": 1500,
+  "mass": 0.6,
+  "size": 1,
+  "heavy": 0,
+  "cut": 1
+ },
+ "safe": {
+  "name": "Captain's Safe",
+  "desc": "Still locked. Something slides about inside.",
+  "value": 2400,
+  "mass": 14,
+  "size": 0,
+  "heavy": 1
+ },
+ "crate_porcelain": {
+  "name": "Crate of Porcelain",
+  "desc": "Packed in straw for a buyer in 1911.",
+  "value": 420,
+  "mass": 4,
+  "size": 2,
+  "heavy": 0
+ },
+ "gold_bars": {
+  "name": "Bullion",
+  "desc": "Six bars, no assay marks.",
+  "value": 1300,
+  "mass": 3,
+  "size": 2,
+  "heavy": 0
+ },
+ "diving_helmet": {
+  "name": "Brass Diving Helmet",
+  "desc": "A Siebe twelve-bolt. The museum has asked for one for years.",
+  "value": 900,
+  "mass": 1.6,
+  "size": 2,
+  "heavy": 0
+ },
+ "ship_bell": {
+  "name": "Bell of the Marigold",
+  "desc": "Her name and a launch date: 1908.",
+  "value": 760,
+  "mass": 1.4,
+  "size": 2,
+  "heavy": 0
+ },
+ "ring_bolt": {
+  "name": "Bronze Ring Bolt",
+  "desc": "Scrap value, and rather handsome.",
+  "value": 90,
+  "mass": 0.8,
+  "size": 1,
+  "heavy": 0
+ },
+ "copper_coil": {
+  "name": "Copper Coil",
+  "desc": "Clean copper always sells.",
+  "value": 150,
+  "mass": 1.2,
+  "size": 1,
+  "heavy": 0
+ },
+ "sextant": {
+  "name": "Sextant",
+  "desc": "Set to a star that has moved since.",
+  "value": 380,
+  "mass": 0.4,
+  "size": 1,
+  "heavy": 0
+ },
+ "pressure_gauge": {
+  "name": "Pressure Gauge",
+  "desc": "Stopped at 160 pounds.",
+  "value": 120,
+  "mass": 0.4,
+  "size": 1,
+  "heavy": 0
+ },
+ "black_box": {
+  "name": "Flight Recorder",
+  "desc": "The Albatross left the harbour at dusk with nine aboard. This says what happened next.",
+  "value": 650,
+  "mass": 1.2,
+  "size": 1,
+  "heavy": 0
+ },
+ "mail": {
+  "name": "Mail Sack",
+  "desc": "Waxed canvas. The letters are dry.",
+  "value": 240,
+  "mass": 0.8,
+  "size": 1,
+  "heavy": 0
+ },
+ "tablet": {
+  "name": "Star Tablet",
+  "desc": "A tide table, cut in a script nobody reads yet.",
+  "value": 980,
+  "mass": 2.4,
+  "size": 2,
+  "heavy": 0
+ },
+ "idol": {
+  "name": "The Tidekeeper",
+  "desc": "It was holding the door shut.",
+  "value": 6400,
+  "mass": 2.0,
+  "size": 2,
+  "heavy": 0
+ }
+}

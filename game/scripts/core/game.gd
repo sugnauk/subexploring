@@ -18,7 +18,7 @@ func _ready() -> void: reset()
 
 func reset() -> void:
 	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
-		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "hour": 9.0, "days": 1, "explored": "", "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
 
 func has_save() -> bool: return FileAccess.file_exists(save_path)
 
@@ -42,11 +42,12 @@ func load_save() -> bool:
 # ------------------------------------------------------------ vessel
 func sub_def() -> Dictionary:
 	var d: Dictionary = Data.subs[p.sub].duplicate()
-	d.zoom = 1.0; d.sonar = 1.0; d.hydro = false
+	d.zoom = 1.0; d.sonar = 1.0; d.hydro = false; d.reach = 1.0; d.tow = 1.0; d.cut = 1.0; d.bags = 1; d.heat = d.max_depth > 2000
 	for u in p.upgrades:
 		var s: Dictionary = Data.upgrades[u].stat
 		d.max_depth += float(s.get("max_depth_add", 0)); d.battery *= float(s.get("battery_mul", 1)); d.thrust *= float(s.get("thrust_mul", 1))
 		d.noise *= float(s.get("noise_mul", 1)); d.zoom *= float(s.get("zoom_mul", 1)); d.sonar *= float(s.get("sonar_mul", 1)); d.hydro = d.hydro or s.has("hydro")
+		d.cargo += float(s.get("cargo_add", 0)); d.reach *= float(s.get("reach_mul", 1)); d.tow *= float(s.get("tow_mul", 1)); d.cut *= float(s.get("cut_mul", 1)); d.bags += int(s.get("bags_add", 0)); d.heat = d.heat or s.has("heat")
 	return d
 
 func buy_upgrade(u: String) -> bool:
@@ -67,7 +68,7 @@ func known(id: String) -> bool: return p.species.has(id) and p.species[id].seen 
 func species_known() -> int: return p.species.values().filter(func(r): return r.seen > 0).size()
 
 func behaviours_for(id: String) -> Array:
-	return {"school": ["schooling", "scattering"], "loner": ["roaming", "resting", "fleeing"], "turtle": ["roaming", "feeding", "breathing"], "octopus": ["roaming", "camouflaged", "feeding", "fleeing"], "crab": ["roaming", "feeding", "defending territory"],
+	return {"school": ["schooling", "scattering"], "loner": ["roaming", "resting", "fleeing"], "turtle": ["roaming", "feeding", "breathing"], "octopus": ["roaming", "camouflaged", "feeding", "fleeing"], "sealion": ["roaming", "playing", "breathing"], "crab": ["roaming", "feeding", "defending territory"],
 		"ray": ["roaming", "feeding", "buried"] if id == "eagle_ray" else ["roaming", "following"], "jelly": ["drifting"], "shark": ["roaming", "investigating", "hunting"], "whale": ["migrating"]}[Data.species[id].kind]
 
 ## Applies a scored photograph (see PhotoCamera.assess). Returns what was new about it.
@@ -102,7 +103,30 @@ func publish_all() -> int:
 func available() -> Array:
 	return Data.contracts.keys().filter(func(c): return not c in p.active and not c in p.done and (not Data.contracts[c].has("needs") or Data.contracts[c].needs in p.done))
 
-func accept(c: String) -> void: p.active.append(c); changed.emit()
+func accept(c: String) -> void:
+	p.active.append(c); var g: Dictionary = Data.contracts[c].goal
+	if g.type == "salvage": var n: int = p.landed.filter(func(h): return h.item == g.item).size(); _mark(c, {"n": n}, n >= g.count)      # already in the warehouse counts
+	elif g.type == "visit": for x in g.places: if x in p.visited: visit(x)
+	changed.emit()
+
+# ------------------------------------------------------------ salvage
+## Cargo that reached the harbour. Only now is it gone from the sea for good.
+func land(list: Array) -> void:
+	for h in list:
+		p.landed.append(h)
+		if Data.items[h.item].has("regrow"): p.harvest[h.uid] = p.days
+		else: p.salvaged.append(h.uid)
+		for c in p.active:
+			var g: Dictionary = Data.contracts[c].goal
+			if g.type != "salvage" or g.item != h.item or is_ready(c): continue
+			var q: Dictionary = p.progress.get(c, {}); q.n = int(q.get("n", 0)) + 1; _mark(c, q, q.n >= g.count)
+	changed.emit()
+
+func sell(it := "") -> int:
+	var t := 0
+	for h in p.landed.duplicate(): if it == "" or h.item == it: t += int(Data.items[h.item].value); p.landed.erase(h)
+	p.money += t; changed.emit(); return t
+
 func is_ready(c: String) -> bool: return p.progress.get(c, {}).get("ready", false)
 
 func progress_text(c: String) -> String:
@@ -111,6 +135,7 @@ func progress_text(c: String) -> String:
 	match g.type:
 		"species": return "%d of %d species photographed" % [q.get("list", []).size(), g.count]
 		"visit": return ", ".join(g.places.map(func(x): return ("%s done" if x in q.get("list", []) else "%s") % place_name(x)))
+		"salvage": return "%s landed: %d of %d" % [Data.items[g.item].name, int(q.get("n", 0)), g.count]
 		"behaviour": return "Photograph it " + " or ".join(g.states)
 	return "Photograph needed" + ("" if g.get("count", 1) < 2 else ", %d in frame" % g.count) + ("" if not g.has("min_score") else ", quality %d+" % g.min_score)
 

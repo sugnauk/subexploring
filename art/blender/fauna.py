@@ -246,10 +246,64 @@ def sperm_whale():
     return {"Body": m}
 
 
+def sea_lion():
+    m = Mesh(); T, B = H("6a4a34"), H("c09a6c"); n, q = 30, 18; ts = np.linspace(0, 1, n); A = np.linspace(0, 2 * math.pi, q, endpoint=False)
+    r = [(0, .05), (.03, .10), (.08, .15), (.14, .16), (.2, .17), (.34, .30), (.5, .29), (.72, .17), (.9, .07), (1, .05)]; X = lambda t: 1.25 - 2.3 * t; Y = lambda t: .16 * math.exp(-((t - .06) / .12) ** 2)
+    m.grid([[[X(t), Y(t) + ip(t, r) * math.sin(a), ip(t, r) * .92 * math.cos(a)] for a in A] for t in ts], lambda i, j, p: mix(T, B, smooth(.1, -.9, math.sin(A[j])) * .8) * (1 + .06 * math.sin(i * 3 + j)), lambda i, j: (0, smooth(.35, 1, ts[i])), close_v=True)
+    m.ellipsoid([1.26, .16, 0], [.035, .03, .04], H("1c1410"), 5, 7)
+    for s in (1, -1):
+        m.ellipsoid([1.10, .23, s * .115], .03, H("0c0a0a"), 5, 7); m.tube([[1.0, .24, s * .15], [.93, .22, s * .18]], [.025, .01], T, 5)
+        for k in range(3): m.tube([[1.22, .13, s * .06], [1.18, .08 - k * .03, s * .22]], [.006, .003], B * 1.3, 3)
+        for root, tip, w, rg in (([.48, -.16, .20], [-.10, -.52, .72], .15, .12), ([-1.0, -.01, .04], [-1.42, -.06, .26], .10, 1.0)):
+            root, tip = np.array(root) * [1, 1, s], np.array(tip) * [1, 1, s]; rows = [[root * (1 - t) + tip * t + [w * (1 - .7 * t) * d, .02 * (d == 0), 0] for d in (1, 0, -1)] for t in np.linspace(0, 1, 7)]; m.grid(rows, lambda i, j, p: T * (.9 - .05 * i), lambda i, j, rg=rg: (0, min(1, rg + .04 * i)))
+    return {"Body": m}
+
+
+def star_manta():
+    """The constellation ray of the Lumen Garden: glassy wings carrying a star chart, trailing ribbons."""
+    m = ray("24348a", "e8f0ff", 1.35, True)["Body"]; rng = np.random.default_rng(12); L = 1.35
+    h = lambda x, z: .17 * (1 - abs(z) / L) ** 1.4 * .8 + .03
+    pts = []
+    for s in (1, -1):
+        last = None
+        for i in range(13):
+            z = s * rng.uniform(.12, 1.12); a = abs(z) / L; x = rng.uniform(-.42 * (1 - a) - .1 * a, .45 * (1 - a) - .1 * a); p = np.array([x, h(x, z), z]); m.ellipsoid(p, rng.uniform(.012, .03), H("d8f4ff"), 4, 6, rig=(0, a), emit=1); pts.append((p, a))
+            if last is not None and rng.random() < .75: m.tube([last[0], (last[0] + p) / 2 + [0, .02, 0], p], .006, H("6ac8ff"), 3, rig=lambda t, u=last[1], v=a: (0, u + (v - u) * t), emit=.9)
+            last = (p, a)
+    n = 17; edge = [[.52 * (1 - a ** 1.5) - .10 * a, .02, (a * L) * s] for s in (1, -1) for a in (0,)]
+    for s in (1, -1): m.tube([[.52 * (1 - a ** 1.5) - .10 * a, .015, a * L * s] for a in np.linspace(.1, 1, 16)], .014, H("ff9ae8"), 4, rig=lambda t: (0, .1 + .9 * t), emit=.9)
+    for i, z in enumerate((-.5, -.25, 0, .25, .5)): m.tube([[-.4 - 1.9 * t, .02 + .08 * math.sin(t * 9 + i), z * (1 + .5 * t) + .06 * math.sin(t * 7 + i)] for t in np.linspace(0, 1, 16)], [.022 * (1.1 - t) for t in np.linspace(0, 1, 16)], lambda t, a: mix(H("ff8ad8"), H("6ad8ff"), t), 4, rig=lambda t: (0, .15), emit=.8)
+    return {"Body": m}
+
+
+def giant_squid():
+    m = Mesh(); R, D, W = H("a8443c"), H("5a2030"), H("e8b8a8"); n, q = 30, 20; ts = np.linspace(0, 1, n); A = np.linspace(0, 2 * math.pi, q, endpoint=False); rng = np.random.default_rng(2)
+    r = [(0, .05), (.1, .42), (.3, .78), (.62, .86), (.74, .70), (.8, .62), (.9, .66), (1, .42)]; X = lambda t: -6.4 + 7.6 * t
+    m.grid([[[X(t), ip(t, r) * math.sin(a), ip(t, r) * .9 * math.cos(a)] for a in A] for t in ts], lambda i, j, p: mix(R, D, .5 + .5 * math.sin(i * 1.7 + j * 2.3) * math.sin(j * .9)) if math.sin(A[j]) > -.3 else mix(R, W, .4), lambda i, j: (0, .25 * (1 - ts[i])), close_v=True)
+    for s in (1, -1):
+        m.grid([[[-6.3 + 2.9 * t, .05 * d, s * (.25 * d + 1.35 * math.sin(math.pi * min(1, t * .95 + .03)) ** .8 * d + .3 * (1 - d))] for d in np.linspace(0, 1, 5)] for t in np.linspace(0, 1, 12)], lambda i, j, p: mix(R, D, .3 * (j > 2)), lambda i, j: (0, .3 + .1 * j))
+        m.ellipsoid([.65, .12, s * .55], [.30, .30, .12], H("f0e4c0"), 9, 14); m.ellipsoid([.68, .12, s * .65], [.17, .20, .06], H("080a10"), 7, 10)
+    for i in range(10):
+        a = i / 10 * 6.283 + .2; lng = i in (2, 7); L = 9.5 if lng else rng.uniform(4.4, 5.8); ph = .6 + .31 * i; N = 22
+        path = [[1.0 + L * t, math.sin(a) * (.35 + .9 * t * (1 - .4 * t)) + .35 * math.sin(t * 6 + i), math.cos(a) * (.35 + .8 * t)] for t in np.linspace(0, 1, N)]
+        m.tube(path, [(.2 if not lng else .11) * (1.05 - t) + (.12 if lng and t > .88 else .02) for t in np.linspace(0, 1, N)], lambda t, u: W if math.sin(u) < -.5 else mix(R, D, .5 + .5 * math.sin(t * 40)), 7, rig=lambda t, ph=ph: (ph, t))
+    return {"Body": m}
+
+
+FISH.update({
+    "rockfish": lambda: fish(sc(OVAL, 1.15), sc(OVAL, 1.1), lambda t, v: mix(H("c8502a"), H("f0a060"), smooth(.5, -.7, v)) * (.62 if math.sin(t * 21 + 1) > .35 and v > -.3 else 1), width=.42, dorsal=(.16, .84, .17), anal=(.6, .84, .10), spikes=1, tail="round", tail_h=.26, tail_l=.18, eye=.04, fin=H("b84a28")),
+    "garibaldi": lambda: fish(sc(DEEP, .82), sc(DEEP, .82), shade(H("ff6a10"), H("ff8a1e"), H("ffb040")), width=.28, dorsal=(.2, .9, .14), anal=(.45, .9, .12), tail_h=.36, fin=H("ff7a14")),
+    "cavefish": lambda: fish(sc(SLIM, 1.25), sc(SLIM, 1.35), shade(H("e8dcd8"), H("f6ece6"), H("ffdcd8")), width=.36, dorsal=(.45, .66, .08), anal=(.6, .82, .07), tail="round", tail_h=.2, tail_l=.16, eye=.004, fin=H("fff4f0")),
+    "viperfish": lambda: fish(sc(LONG, 1.2), sc(LONG, 1.4), shade(H("10182a"), H("2a3c58"), H("4a6a88")), width=.4, dorsal=(.2, .3, .22), anal=(.8, .9, .08), tail_h=.2, eye=.045, fin=H("304868")),
+    "lumen_tetra": lambda: fish(OVAL, OVAL, lambda t, v: H("ff70c8") if abs(v) < .25 and t > .15 else H("3048b8"), width=.3, tail="lunate", tail_h=.36, dorsal=(.3, .7, .12), fin=H("8a70ff")),
+})
 JOBS = {k: (lambda f=f: {"Body": f()}) for k, f in FISH.items()}
 JOBS["lanternfish"] = lambda: {"Body": lights(FISH["lanternfish"](), [(.36 - i * .09, -.10 + .01 * i, .05) for i in range(7)], .017, "7fe8ff")}
 JOBS["hatchetfish"] = lambda: {"Body": lights(FISH["hatchetfish"](), [(.30 - i * .055, -.27 + .02 * abs(i - 3), .025) for i in range(7)], .016, "9ff0ff")}
 JOBS.update(turtle=turtle, octopus=octopus, crab=crab, eagle_ray=lambda: ray("2c4664", "e4f0f4"), manta_ray=lambda: ray("1f2836", "e8eef2", 1.3, True), moon_jelly=lambda: jelly("8cc8dc", "cdeef8", "f7b8dc", "cfeaf4"), crown_jelly=lambda: jelly("7a4cf0", "c79bff", "f0b8ff", "9a6cff", 5, emit=.28), reef_shark=shark, sperm_whale=sperm_whale)
+JOBS["viperfish"] = lambda: {"Body": lights(FISH["viperfish"](), [(.36 - i * .085, -.07, .035) for i in range(9)] + [(.40, .20, .0)], .015, "7fe8ff")}
+JOBS["lumen_tetra"] = lambda: {"Body": lights(FISH["lumen_tetra"](), [(.30 - i * .10, .01, .085 - .008 * i) for i in range(6)], .024, "a0f8ff")}
+JOBS.update(sea_lion=sea_lion, star_manta=star_manta, giant_squid=giant_squid, vent_crab=lambda: crab(("e8e4dc", "ffffff", "ffb8a0")), lumen_jelly=lambda: jelly("3a70f0", "ff9ae8", "a0fff0", "ff8ad8", 6, emit=.45))
 if __name__ == "__main__":
     for k in (sys.argv[1:] or JOBS):
         export(k, JOBS[k]())

@@ -9,7 +9,7 @@ func _ready() -> void:
 	view = PixelView.new(); view.internal_h = int(opt.h); add_child(view)
 	mood = WaterMood.new(); view.vp.add_child(mood); mood.hour = float(opt.hour)
 	var q: PackedStringArray = opt.pos.split(","); var p := Vector2(float(q[0]), float(q[1])); var s := float(q[2]) if q.size() > 2 else 22.5
-	view.place(p, s); mood.apply(p.y)
+	view.place(p, s); mood.apply(p)
 	if not opt.has("fleet") and not opt.has("bestiary"):
 		stream = WorldStream.new(); view.vp.add_child(stream); stream.update_view(p, view.half(), true)
 	var ids: Array = Data.subs.keys() if opt.has("fleet") else [opt.only]

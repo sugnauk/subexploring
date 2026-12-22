@@ -20,6 +20,8 @@ var _last := Vector2.ZERO
 var _hyd := 0.0
 var _title_t := 0.0
 var world_root: Node3D
+var scenery: Scenery; var salvage: Salvage
+var act := Callable()          # what the interact key does right now
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -27,6 +29,7 @@ func _ready() -> void:
 	world_root = Node3D.new(); world_root.process_mode = PROCESS_MODE_PAUSABLE; view.vp.add_child(world_root)
 	stream = WorldStream.new(); world_root.add_child(stream); mood = WaterMood.new(); world_root.add_child(mood)
 	eco = Ecosystem.new(); eco.stream = stream; world_root.add_child(eco); Fx.new().attach(world_root)
+	salvage = Salvage.new(); salvage.main = self; world_root.add_child(salvage); scenery = Scenery.new(); scenery.main = self; scenery.stream = stream; world_root.add_child(scenery); scenery.build()
 	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
 	Game.landmarks = stream.index.landmarks; _build_harbour()
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
@@ -39,7 +42,7 @@ func _apply_settings() -> void:
 
 func _load_world() -> void:
 	for a in eco.active: a.queue_free()
-	eco.active.clear(); eco.sites.clear(); eco.populate(int(Game.p.seed)); chart.mask = PackedByteArray(); chart.setup(stream)
+	eco.active.clear(); eco.sites.clear(); eco.populate(int(Game.p.seed)); chart.mask = PackedByteArray(); chart.setup(stream); salvage.populate(); scenery.reset()
 
 func _place_sub(at: Vector2) -> void:
 	if sub: sub.queue_free()
@@ -65,10 +68,14 @@ func begin() -> void: _load_world(); mood.hour = Game.p.hour; dock(true)
 func dock(first := false) -> void:
 	if first: _place_sub(HARBOUR)
 	playing = false; cam_tool.on = false; sub.docked = true; sub.control = false; sub.silent = false; sub.hull = 100.0
+	salvage.drop()
+	if Game.p.hold.size():
+		var got: Array = Game.p.hold.duplicate(); Game.p.hold.clear(); Game.land(got); Game.toast.emit("%d item%s landed at the warehouse" % [got.size(), "" if got.size() == 1 else "s"], "good"); screens._tab = "Market"
 	chart.pack(); Game.p.hour = mood.hour; Game.save(); screens.open("harbour"); Sfx.play("creak", .4)
 
 func cast_off() -> void:
-	screens.close(); sub.docked = false; sub.control = true; playing = true; Game.p.stats.expeditions += 1; hud.announce("Emerald Reef"); _near = "harbour"; unpub = Game.unpublished().size()
+	screens.close(); salvage.bags = int(sub.def.bags); sub.docked = false; sub.control = true; playing = true; Game.p.stats.expeditions += 1; hud.announce("Emerald Reef")
+	_near = "harbour"; unpub = Game.unpublished().size()
 	if Game.p.stats.expeditions == 1:
 		Game.toast.emit("%s%s%s%s to steer, %s to boost" % [Settings.key_name("move_up"), Settings.key_name("move_left"), Settings.key_name("move_down"), Settings.key_name("move_right"), Settings.key_name("boost")], "info"); Game.toast.emit("%s raises the camera, %s sends a sonar pulse" % [Settings.key_name("camera"), Settings.key_name("sonar")], "info")
 
@@ -77,10 +84,12 @@ func resume() -> void: get_tree().paused = false; screens.close()
 func quit_to_title() -> void: get_tree().paused = false; chart.pack(); Game.p.hour = mood.hour; Game.save(); _place_sub(Vector2(99.5, -11.0)); to_title()
 func tow_home() -> void: get_tree().paused = false; screens.close(); _recover("Towed home", .10)
 func _on_death(cause: String) -> void:
-	_recover.call_deferred({"pressure": "Pressure hull lost. The rescue float brought you up", "oxygen": "Air exhausted. The rescue float brought you up"}.get(cause, "Hull breached. The rescue float brought you up"), .20)
+	_recover.call_deferred({"pressure": "Pressure hull lost. The rescue float brought you up", "oxygen": "Air exhausted. The rescue float brought you up", "heat": "Hull seams softened. The rescue float brought you up"}.get(cause, "Hull breached. The rescue float brought you up"), .20)
 
 ## Failure costs money, never knowledge: photographs and the journal always survive.
 func _recover(msg: String, k: float) -> void:
+	var lost: int = Game.p.hold.size() if k > .15 else 0
+	if lost: Game.p.hold.clear(); Game.toast.emit("%d item%s went back to the sea. You know where" % [lost, "" if lost == 1 else "s"], "warn")
 	var fee := int(Game.p.money * k); Game.p.money -= fee; mood.hour = fmod(mood.hour + 3.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("%s. Recovery fee %s" % [msg, Style.money(fee)], "warn")
 
 func _on_photo(shot: Dictionary, img: Image, news: Dictionary) -> void:
@@ -91,10 +100,11 @@ func _on_photo(shot: Dictionary, img: Image, news: Dictionary) -> void:
 # ------------------------------------------------------------ frame
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause"):
-		if screens.current in ["pause", "journal", "map"]: resume()
+		if screens.current in ["pause", "journal", "map", "hold"]: resume()
 		elif playing and cam_tool.on: cam_tool.toggle(false)
 		elif playing and screens.current == "": pause_with("pause")
 		return
+	if screens.current == "hold" and e.is_action_pressed("inventory"): resume(); return
 	if screens.current in ["journal", "map"] and (e.is_action_pressed("journal") or e.is_action_pressed("map")): resume(); return
 	if not playing or screens.current != "": return
 	if e.is_action_pressed("journal"): pause_with("journal")
@@ -105,11 +115,16 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("sonar"): sonar.ping()
 	elif e.is_action_pressed("boost") and not sub.silent: Sfx.play("boost", .5)
 	elif cam_tool.on and e.is_action_pressed("primary"): cam_tool.shoot()
-	elif e.is_action_pressed("interact") and prompt != "": dock()
+	elif e.is_action_pressed("equipment"): salvage.cycle()
+	elif e.is_action_pressed("inventory"): pause_with("hold")
+	elif e.is_action_pressed("primary"): salvage.primary()
+	elif e.is_action_pressed("secondary") and salvage.towing: salvage.drop()
+	elif e.is_action_pressed("interact") and act.is_valid(): act.call()
 
 func _physics_process(dt: float) -> void:
 	if get_tree().paused: return
 	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
+	if playing and not sub.docked: salvage.step(dt); scenery.step(dt)
 	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
 
 func _process(dt: float) -> void:
@@ -124,7 +139,7 @@ func _process(dt: float) -> void:
 		if playing or screens.current == "harbour": mood.hour = fmod(mood.hour + dt / 50.0, 24.0)       # one day = 20 minutes
 		if playing and mood.hour < Game.p.hour - 12: Game.p.days += 1
 		if playing: Game.p.hour = mood.hour
-	_camera(dt, pos, paused); mood.apply(_cam.y); stream.update_view(_cam, view.half())
+	_camera(dt, pos, paused); mood.apply(_cam); scenery.show_near(_cam, view.half()); stream.update_view(_cam, view.half())
 	view.grade(flash, cam_tool.ev if cam_tool.on else 0.0); var deep := clampf(-_cam.y / 130.0, 0, 1)
 	Sfx.scene("sea" if playing else "harbour", deep)
 	if playing: Sfx.bed("motor", (.10 + clampf(sub.throttle.length(), 0, 1) * .32 + (.2 if sub.boosting else 0.0)) * (.35 if sub.silent else 1.0) * (0.0 if sub.battery <= 0 else 1.0), .8 + sub.throttle.length() * .35 + (.35 if sub.boosting else 0.0))
@@ -136,6 +151,9 @@ func _dive(dt: float, pos: Vector2) -> void:
 	elif Input.is_action_just_pressed("zoom_out"): _want_size = minf(_want_size + 2, 32.5)
 	chart.see(pos, 13.0); Game.p.stats.distance += pos.distance_to(_last); _last = pos; Game.p.stats.deepest = maxf(Game.p.stats.deepest, sub.depth())
 	prompt = "%s  Dock at Lantern Harbour" % (Settings.key_name("interact") if not Settings.using_pad else "B") if pos.distance_to(HARBOUR) < 7.5 else ""
+	act = dock if prompt != "" else Callable()
+	if salvage.towing: prompt = salvage.prompt(); act = salvage.bag if salvage.can_bag() else Callable()
+	elif prompt == "" and pos.y > -2.6: prompt = "%s  Signal the tender for a lift home" % (Settings.key_name("interact") if not Settings.using_pad else "B"); act = _tender
 	var here := ""
 	for l in stream.index.landmarks: if pos.distance_to(Vector2(l.x, l.y)) < l.r: here = l.id
 	if here != "" and here != _near:
@@ -145,8 +163,14 @@ func _dive(dt: float, pos: Vector2) -> void:
 	_hyd -= dt
 	if _hyd <= 0:
 		_hyd = 13.0
-		for a in eco.active: if a.id == "sperm_whale" and a.mesh.visible: var d: float = a.plan().distance_to(pos); if d < 170: Sfx.play("whale" if randf() < .6 else "clicks", (1.0 - d / 175.0) * clampf(1.25 - sub.noise, .25, 1) * .9)
+		for a in eco.active: if a.def.kind == "whale" and a.mesh.visible: var d: float = a.plan().distance_to(pos); if d < 170: Sfx.play("whale" if randf() < .6 and a.id == "sperm_whale" else "clicks", (1.0 - d / 175.0) * clampf(1.25 - sub.noise, .25, 1) * .9)
 		if sub.depth() > sub.def.max_depth * .9: Sfx.play("creak", .7)
+
+## From open water at the surface the harbour tender brings boat and cargo home.
+func _tender() -> void: mood.hour = fmod(mood.hour + 1.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("The tender brought you in", "info")
+func depart(id: String) -> void:
+	for l in stream.index.landmarks:
+		if l.id == id: cast_off(); if id != "harbour": _place_sub(Vector2(l.x, l.y)); _cam = Vector2(l.x, l.y); _near = id; hud.announce(l.name)
 
 func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 	var want := pos; var size := _want_size
@@ -157,7 +181,7 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 		var v := sub.velocity(); var peek := (aim - pos).limit_length(14.0) * Vector2(.22, .16)
 		_look = _look.lerp(Vector2(sub.face_dir * 3.6 + v.x * .42, v.y * .5) + peek, clampf(dt * 1.5, 0, 1)); want = pos + _look
 		for a in eco.active:       # pull back for giants
-			if a.id == "sperm_whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
+			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
 	var half := Vector2(_size * view.aspect(), _size) * .5; _cam.y = minf(_cam.y, .7 - half.y)
 	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); _cam.y = maxf(_cam.y, minf(stream.floor_y(_cam.x) + half.y - 5.0, .7 - half.y))

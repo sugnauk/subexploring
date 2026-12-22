@@ -1,6 +1,8 @@
 """Handcrafted geography of the Emerald Reef and the Drop. Metres; y=0 is the surface."""
 import numpy as np
-X0, X1, Y0, Y1 = 0.0, 448.0, -144.0, 8.0
+import zones as Q
+X0, X1, Y0, Y1 = 0.0, 1600.0, -504.0, 8.0
+REEF = (0.0, 448.0, -144.0)     # the first survey block: its noise is baked on its own grid so it never shifts
 OX, OY = 100.0, -11.3       # screen centre of reference 1 in world space ("the Overlook")
 
 
@@ -30,12 +32,75 @@ CUT = lambda d, *c: np.maximum(d, -np.minimum.reduce(c))
 
 
 def floor(x):
-    px = [0, 20, 34, 60, 78, 100, 125, 150, 170, 200, 232, 262, 290, 306, 316, 330, 338, 352, 362, 380, 420, 448]
-    py = [2, -6, -17, -21, -20.0, -19.6, -20.4, -24, -27, -30, -28, -26, -24, -25, -34, -52, -58, -78, -104, -122, -126, -118]
+    px = [0, 20, 34, 60, 78, 100, 125, 150, 170, 200, 232, 262, 290, 306, 316, 330, 338, 352, 362, 380, 420, 448, 458, 470, 482, 498, 576, 590, 608, 640, 996, 1012, 1040, 1080, 1100, 1226, 1244, 1270, 1290, 1420, 1436, 1452, 1470, 1600]
+    py = [2, -6, -17, -21, -20.0, -19.6, -20.4, -24, -27, -30, -28, -26, -24, -25, -34, -52, -58, -78, -104, -122, -126, -118, -124, -144, -168, -174.5, -174.5, -160, -140, -104, -104, -130, -190, -234, -240, -240, -262, -318, -350, -354, -372, -430, -478, -482]
     s = np.interp(x, px, py)
     k = np.hanning(17); k /= k.sum()
     s = np.convolve(np.pad(s, 8, mode="edge"), k, "valid")
     return s + .5 * np.sin(x * .21) + .3 * np.sin(x * .47 + 1)
+
+
+def top(x):
+    """Crest of the Sunward Banks: the shallow plateau beyond the trench."""
+    px = [598, 606, 616, 640, 664, 690, 728, 756, 772, 790, 858, 872, 890, 904, 968, 982, 998, 1006]
+    py = [-46, -30, -19.5, -18, -16.6, -19.2, -20, -23.5, -27.5, -29, -29, -33, -33, -31, -31, -28.5, -33, -60]
+    return np.interp(x, px, py) + .35 * np.sin(x * .37) + .25 * np.sin(x * .83 + 2)
+
+
+def banks(x, y):
+    """Kelp forest, coral-tree garden, clam lagoon and crash site above; the Echo Caverns inside."""
+    d = np.maximum((y - top(x)) * .85, np.maximum(602 - x, x - 1000 + .12 * (y + 60)))
+    # kelp forest boulders and a low arch for the sea lions
+    kelp = U(ell(x, y, 632, -17.5, 7, 3.6), ell(x, y, 668, -16, 9, 4.2), ell(x, y, 706, -18.5, 8, 3.4), CUT(box(x, y, 676, -20, 692, -8.8, 1.6), ell(x, y, 684, -16.4, 4.6, 4.3)))
+    # garden: pale limestone columns carrying terraces
+    gard = U(box(x, y, 764, -31, 770, -18, 1), box(x, y, 760, -20.4, 776, -17.4, .8), box(x, y, 798, -31, 803, -20, 1), box(x, y, 812, -31, 816, -20, 1), box(x, y, 793, -21.4, 820, -18.2, .9),
+             box(x, y, 836, -31, 856, -24.4, 1), box(x, y, 842, -26, 853, -20.6, 1), box(x, y, 785, -31, 792, -26.2, .8))
+    d = U(d, kelp, gard)
+    hall = U(ell(x, y, 715, -61, 36, 15.5), ell(x, y, 800, -67, 32, 12.5), ell(x, y, 772, -87, 13, 6.5), ell(x, y, 660, -78, 14, 7),
+             cap(x, y, [(590, -66), (622, -62), (650, -59), (690, -62)], [5, 4.2, 4.4, 6]), cap(x, y, [(747, -10), (746, -34), (736, -52)], [4.6, 4.2, 7]),
+             cap(x, y, [(740, -64), (775, -66)], [5, 5]), cap(x, y, [(795, -76), (782, -86)], [3.6, 4]), cap(x, y, [(645, -61), (650, -74)], [3.6, 4]),
+             cap(x, y, [(826, -66), (870, -73), (930, -65), (1010, -72)], [5, 4, 5.4, 5]), cap(x, y, [(690, -52), (664, -42), (640, -46), (624, -60)], [4, 3.2, 3.6, 3.6]), cap(x, y, [(930, -64), (936, -46), (934, -24)], [3.8, 3.2, 3.4]))
+    # flowstone left standing in the great halls
+    keep = U(cap(x, y, [(700, -80), (701, -66)], [5, 1.4]), cap(x, y, [(722, -80), (722, -70)], [7, 2.6]), cap(x, y, [(728, -44), (727, -54)], [4, 1.0]), cap(x, y, [(690, -44), (691, -51)], [4, 1]),
+             cap(x, y, [(812, -82), (812, -73)], [6, 1.8]), cap(x, y, [(790, -53), (790, -60)], [4, 1.0]))
+    return U(CUT(d, hall), np.maximum(keep, U(hall, d)))
+
+
+def abyss(x, y):
+    """Drowned Observatory (860 m), Mount Cinder (2,340 m) and the Lumen Garden (11,000 m)."""
+    # the outer face of the banks, falling in giant steps
+    fall = U(box(x, y, 990, -140, 1014, -84, 3), box(x, y, 1000, -200, 1040, -132, 3), box(x, y, 1030, -250, 1066, -188, 3))
+    ruin = U(box(x, y, 1116, -250, 1222, -207, .8), box(x, y, 1092, -250, 1119, -233.6, .5), box(x, y, 1074, -250, 1096, -238, .5), box(x, y, 1128, -209, 1140, -196, .6), box(x, y, 1196, -209, 1206, -200, .6), box(x, y, 1096, -214, 1120, -210.6, .5))
+    ruin = CUT(ruin, box(x, y, 1108, -233.4, 1160, -216, .6), box(x, y, 1158, -233.4, 1172, -224.6, .3), cap(x, y, [(1165, -229), (1165.2, -229)], [5.3, 5.3]), box(x, y, 1170, -233.4, 1212, -215, .6), box(x, y, 1146, -217, 1154, -204, .4), box(x, y, 1184, -246, 1191, -231, .4), box(x, y, 1176, -247, 1214, -240, .6))
+    # the volcano: a cone with a throat, and a lava tube passing under it
+    cone = np.maximum((y - (-298 - np.abs(x - 1336) * .92)) * .73, -356 - y)
+    cone = CUT(cone, cap(x, y, [(1336, -290), (1336, -312)], [8, 5]), cap(x, y, [(1286, -344), (1310, -337), (1340, -339), (1364, -334), (1392, -343)], [5, 4.6, 6, 4.4, 5]), cap(x, y, [(1364, -334), (1372, -324), (1390, -318)], [3.6, 3.4, 4.4]))
+    vents = U(cap(x, y, [(1262, -330), (1263, -300), (1258, -284)], [7, 4, 2.4]), CUT(U(box(x, y, 1396, -358, 1428, -326, 2)), ell(x, y, 1412, -343, 9, 9.5)), box(x, y, 1424, -420, 1440, -348, 3))
+    # the lumen garden: tiers of dark cliffs around a bowl
+    tier = U(box(x, y, 1436, -496, 1462, -420, 3), box(x, y, 1458, -496, 1482, -462, 2), box(x, y, 1500, -474.5, 1520, -470.5, 1.4), box(x, y, 1507, -486, 1513, -472, 1), box(x, y, 1540, -486, 1556, -471, 1.6), box(x, y, 1552, -486, 1572, -462, 2),
+             box(x, y, 1570, -496, 1620, -446, 3), box(x, y, 1584, -470, 1630, 20, 5), box(x, y, 1530, -455, 1550, -451, 1.4), cap(x, y, [(1590, -430), (1562, -432), (1550, -431)], [6, 3, 1.4]))
+    return U(fall, ruin, cone, vents, tier)
+
+
+def bed(x):
+    """The sea bed you see behind the action (the plateau hides the true floor)."""
+    return np.where((x > 603) & (x < 1000), top(x) - .8, floor(x))
+
+
+def sealed(x, y):
+    """Enclosed chambers: caverns, the Observatory's halls, the glass tunnels, the grotto passage."""
+    s = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1)
+    roof = np.interp(x, [600, 740, 1000], [-36, -40, -42])
+    cave = s(604, 612, x) * s(1002, 994, x) * s(0, -5, y - roof) * s(-106, -100, y)
+    hall = s(1112, 1118, x) * s(1224, 1218, x) * s(-206, -211, y) * s(-252, -249, y)
+    tube = s(1284, 1296, x) * s(1396, 1384, x) * s(-316, -322, y) * s(-362, -356, y)
+    pit = s(424, 430, x) * s(470, 462, x) * s(-94, -98, y) * s(-126, -120, y)
+    return np.maximum.reduce([cave, hall, tube, pit])
+
+
+def sandy(x, y):
+    """1 where the plateau is dressed as sand rather than rock."""
+    return ((x > 860) & (x < 975) & (y > -40)) * 1.0
 
 
 def rock(x, y):
@@ -61,14 +126,17 @@ def rock(x, y):
     drop = U(box(x, y, 300, -60, 322, -31, 2), box(x, y, 312, -62, 336, -44, 2), box(x, y, 320, -96, 346, -57, 2), box(x, y, 330, -99, 356, -82, 2), box(x, y, 334, -140, 366, -108, 2))
     drop = CUT(drop, cap(x, y, [(352, -70), (338, -71), (328, -68), (322, -72)], [4, 3.2, 3.6, 4.2]))
     wall = U(cap(x, y, [(452, 10), (446, -30), (450, -70), (438, -100), (442, -150)], [12, 10, 14, 11, 16]), box(x, y, 418, -66, 450, -58, 2), box(x, y, 408, -140, 430, -112, 3))
+    # Marigold Trench: a swim-through leads east out of the basin
+    wall = CUT(U(wall, box(x, y, 424, -230, 452, -118, 4)), cap(x, y, [(404, -104), (430, -105), (448, -110), (476, -122)], [5.5, 4.4, 4.6, 6]), cap(x, y, [(405, -21), (440, -19), (490, -22)], [9, 6.4, 9]))      # and a shallow gate opens to the blue
+    east = U(cap(x, y, [(606, -40), (600, -90), (598, -150)], [5, 8, 7]), cap(x, y, [(470, -60), (452, -64)], [2.6, 6]), banks(x, y), abyss(x, y))
     isle = cap(x, y, [(444, -62), (424, -59), (414, -58)], [6, 3.6, 2])      # a ledge grown out of the outer wall
-    return U(left, right, shore, arch, cave, terr, drop, wall, isle)
+    return U(left, right, shore, arch, cave, terr, drop, wall, isle, east)
 
 
 def back(x, y):
     """How fast rock closes in behind the gameplay plane: open reef stays airy, caves get walls."""
     b = np.full(np.shape(x), .10)
-    for cx, cy, rx, ry in ((213, -20, 36, 16), (334, -76, 30, 34), (OX - 16.5, OY - 7.2, 3.4, 2.4)):
+    for cx, cy, rx, ry in ((213, -20, 36, 16), (334, -76, 30, 34), (OX - 16.5, OY - 7.2, 3.4, 2.4), (715, -62, 50, 20), (800, -72, 44, 24), (640, -62, 46, 24), (910, -68, 100, 14), (1166, -226, 58, 22), (1340, -338, 60, 9)):
         b = np.maximum(b, .42 - .32 * np.clip(ell(x, y, cx, cy, rx, ry) / 5, 0, 1))
     return b
 
@@ -82,11 +150,32 @@ LANDMARKS = [
     dict(id="drop", name="The Drop", x=345, y=-55, r=16),
     dict(id="grotto", name="Moonmilk Grotto", x=330, y=-70, r=9),
     dict(id="basin", name="Whale Basin", x=390, y=-108, r=18),
+    dict(id="gate", name="The Blue Gate", x=440, y=-20, r=14),
+    dict(id="trench", name="Marigold Trench", x=486, y=-128, r=20),
+    dict(id="boiler", name="Wreck of the Marigold, boiler room", x=502, y=-158, r=15),
+    dict(id="hold", name="Wreck of the Marigold, cargo hold", x=548, y=-157, r=17),
+    dict(id="kelp", name="The Kelp Cathedral", x=698, y=-10, r=36),
+    dict(id="garden", name="Garden of Coral Trees", x=806, y=-16, r=30),
+    dict(id="lagoon", name="Clam Lagoon", x=880, y=-26, r=12),
+    dict(id="albatross", name="The Fallen Albatross", x=936, y=-24, r=24),
+    dict(id="caverns", name="Echo Caverns", x=716, y=-61, r=26),
+    dict(id="geode", name="The Geode", x=772, y=-87, r=11),
+    dict(id="ruins", name="The Drowned Observatory", x=1134, y=-226, r=26),
+    dict(id="vault", name="The Tide Vault", x=1192, y=-225, r=15),
+    dict(id="volcano", name="Mount Cinder", x=1336, y=-292, r=26),
+    dict(id="lava_tube", name="The Glass Tunnels", x=1340, y=-338, r=24),
+    dict(id="lumen", name="The Lumen Garden", x=1520, y=-464, r=36),
 ]
 
 FORCE_ZONE = None
 def zone(x, y):
     if FORCE_ZONE: return FORCE_ZONE
+    if 600 < x < 1002:
+        if y < -38: return "cavern"
+        return "kelp" if x < 744 else ("garden" if x < 862 else "crash")
+    if x > 1430 and y < -400: return "lumen"
+    if x > 1236 and y < -262: return "volcano"
+    if x > 1066 and y < -190: return "ruins"
     return "reef" if y > -34 else ("slope" if y > -72 else "twilight")
 
 
@@ -95,6 +184,9 @@ def clear(kind, x, y, z):
     a, b = x - OX, y - OY
     if -19.5 < a < -10 and -9 < b < -5: return True                      # octopus den
     if abs(a) < 21 and b > -9.5 and z > -9 and kind[:4] in ("stag", "fan_", "tabl"): return True
+    if 472 < x < 580 and y < -140: return True                         # under the wreck
+    if kind[:4] in ("kelp", "tree") and z > -1.6: return True         # keep the lane in front of the lens open
+    if 1158 < x < 1172 and -234 < y < -224: return True
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
 
@@ -147,6 +239,9 @@ HERO = [
 ]
 
 
+DRESS.update(Q.DRESS); HERO += Q.PLACE
+
+
 def arch_a(x, y):   # hanging double arch, reference 1 left background (traced from the painting)
     return CUT(U(box(x, y, -11, .6, 10, 3.7, .8), box(x, y, -11, -3.4, 10, 2.5, .8), box(x, y, -8, 3, 3, 4.6, .6), box(x, y, -13, -14, -4.6, 1.4, 1), box(x, y, -10, -20, -5.6, 1, 1), box(x, y, 5, -3.9, 13, -2.2, .6), box(x, y, 1.6, -5.2, 6, -2, .8)),
                ell(x, y, -1.2, -.9, 2.5, 2.7), ell(x, y, 5.3, -.7, 2.2, 2.4), box(x, y, -3.6, -9, 1.3, -1.2, .8))
@@ -175,6 +270,16 @@ for _x in np.arange(40, 446, 11.0):
 for _x in np.arange(-10, 470, 19.0):
     if 88 < _x < 132: continue
     LAYERS.append([str(_r.choice(["arch_a", "arch_b", "cliff", "spire", "shelf"])), float(_x + _r.uniform(-6, 6)), float(_r.uniform(-2, 2)), float(-_r.uniform(34, 66)), float(_r.uniform(1.3, 2.1)), int(_r.integers(2))])
+
+_r = np.random.default_rng(23)
+for _x in np.arange(462, 610, 13.0):
+    LAYERS.append([str(_r.choice(["mound", "shelf", "spire", "cliff"])), float(_x + _r.uniform(-4, 4)), 0.0, float(-_r.uniform(18, 40)), float(_r.uniform(1.0, 1.7)), int(_r.integers(2))])
+
+_r = np.random.default_rng(31)
+for _x in np.arange(616, 1600, 12.0):       # the last flag strips reef growth from pieces standing in the deep
+    _d = _x > 1010; _k = ["mound", "shelf", "spire", "cliff", "arch_b"] if _d else ["arch_a", "arch_b", "mound", "shelf", "mound"]
+    LAYERS.append([str(_r.choice(_k)), float(_x + _r.uniform(-4, 4)), float(_r.uniform(-2, 0)), float(-_r.uniform(17, 27)), float(_r.uniform(.8, 1.3)), int(_r.integers(2)), int(_d)])
+    if _r.random() < .7: LAYERS.append([str(_r.choice(_k)), float(_x + _r.uniform(-6, 6)), float(_r.uniform(-2, 1)), float(-_r.uniform(34, 62)), float(_r.uniform(1.4, 2.3)), int(_r.integers(2)), int(_d)])
 
 for _l in LAYERS:                       # hanging arches ride above the sea floor
     if _l[0] == "arch_a" and _l[1] != 92.8: _l[2] = 11.0 * _l[4]

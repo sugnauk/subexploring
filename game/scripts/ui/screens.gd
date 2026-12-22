@@ -95,14 +95,14 @@ func _journal() -> void:
 	if r.variants.size(): detail.add_child(Style.label("Variants: " + ", ".join(r.variants.map(func(x): return Ecosystem.VARIANT[int(x)])), 22, Style.RARITY.legendary))
 
 func _map() -> void:
-	var v := panel(Vector2(1640, 0)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Chart of the Emerald Reef", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t)
-	top.add_child(Style.label("%d%% surveyed" % main.chart.percent(), 22, Style.DIM)); top.add_child(Style.button("Close", main.resume)); var m := MapView.new(); m.main = main; m.custom_minimum_size = Vector2(1580, 1580.0 * 152 / 448); v.add_child(m)
+	var v := panel(Vector2(1640, 0)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Chart of the Atlas Sea", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t)
+	top.add_child(Style.label("%.1f%% surveyed" % main.chart.percent(), 22, Style.DIM)); top.add_child(Style.button("Close", main.resume)); var m := MapView.new(); m.main = main; m.custom_minimum_size = Vector2(1580, 1580.0 * 512 / 1600); v.add_child(m)
 	v.add_child(Style.label("Left click places a marker, click it again to remove it.", 22, Style.DIM))
 
 func _harbour() -> void:
 	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
 	var tabs := HBoxContainer.new(); v.add_child(tabs)
-	for n in ["Contracts", "Publish", "Workshop", "Shipyard"]:
+	for n in ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorings"]:
 		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3))
 		tabs.add_child(b)
 	var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; tabs.add_child(s); tabs.add_child(Style.button("Cast off", main.cast_off)); var l := scroller(v, Vector2(1120, 690)); call("_h_" + _tab.to_lower(), l)
@@ -131,10 +131,30 @@ func _h_workshop(l: Control) -> void:
 		var d: Dictionary = Data.upgrades[u]; var own: bool = u in Game.p.upgrades; var lock: bool = d.has("needs") and not d.needs in Game.p.upgrades
 		_card(l, d.name, d.desc, "Fitted" if own else ("Needs %s" % Data.upgrades[d.needs].name if lock else ""), "" if own else Style.money(d.price), func(): if Game.buy_upgrade(u): Sfx.play("coin"); main.refit(); Game.save(); open("harbour"), lock or Game.p.money < d.price)
 
-const FOR_SALE := ["minnow", "manta", "nautilus", "ghost"]
+const MOORINGS := ["gate", "kelp", "albatross", "trench", "ruins", "volcano", "lumen"]
+func _h_moorings(l: Control) -> void:
+	l.add_child(Style.label("The tender can lower you at any mooring you have already reached.", 22, Style.DIM, 1000))
+	for q in main.stream.index.landmarks:
+		if not q.id in MOORINGS or not q.id in Game.p.visited: continue
+		var d := int(Data.depth_of(q.y)); var fee := 20 + int(d * .12); var deep: bool = d > Game.sub_def().max_depth
+		_card(l, q.name, "%d m" % d, "Deeper than your hull is rated" if deep else "", "Lower away  %s" % Style.money(fee), func(): Game.p.money -= fee; main.depart(q.id), deep or Game.p.money < fee)
+
+func _h_market(l: Control) -> void:
+	if Game.p.landed.is_empty(): l.add_child(Style.label("The warehouse is empty. Whatever you bring back in the hold, or send up on a lift bag, is sold here.", 22, Style.DIM, 1000)); return
+	l.add_child(Style.button("Sell everything for %s" % Style.money(Game.p.landed.reduce(func(a, h): return a + int(Data.items[h.item].value), 0)), func(): Game.sell(); Sfx.play("coin"); Game.save(); open("harbour"))); var seen := {}
+	for h in Game.p.landed: seen[h.item] = seen.get(h.item, 0) + 1
+	for it in seen: var d: Dictionary = Data.items[it]; _card(l, "%s%s" % [d.name, "  x%d" % seen[it] if seen[it] > 1 else ""], d.desc, "", "Sell  %s" % Style.money(d.value * seen[it]), func(): Game.sell(it); Sfx.play("coin"); Game.save(); open("harbour"))
+
+func _hold() -> void:
+	var v := panel(Vector2(1000, 0)); var s: Salvage = main.salvage; var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Cargo hold", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label("%d of %d spaces" % [s.used(), s.capacity()], 22, Style.DIM)); top.add_child(Style.button("Close", main.resume))
+	v.add_child(Style.label("Cargo is safe once it reaches the harbour. Lift bags aboard: %d" % s.bags, 22, Style.DIM, 940)); var l := scroller(v, Vector2(960, 560))
+	if Game.p.hold.is_empty(): l.add_child(Style.label("Nothing aboard yet.", 22, Style.DIM))
+	for h in Game.p.hold.duplicate(): var d: Dictionary = Data.items[h.item]; _card(l, "%s   %s" % [d.name, Style.money(d.value)], d.desc, "", "Leave behind", func(): Game.p.hold.erase(h); open("hold"))
+
+const FOR_SALE := ["minnow", "manta", "nautilus", "hermit", "orca", "ghost", "leviathan", "charon"]
 func _h_shipyard(l: Control) -> void:
 	for s in Data.subs:
-		var d: Dictionary = Data.subs[s]; var own: bool = s in Game.p.subs; var st := "Rated %d m   thrust %d   battery %d   noise %d%%" % [int(d.max_depth), int(d.thrust), int(d.battery), int(d.noise * 100)]
+		var d: Dictionary = Data.subs[s]; var own: bool = s in Game.p.subs; var st := "Rated %d m   thrust %d   battery %d   noise %d%%   hold %d" % [int(d.max_depth), int(d.thrust), int(d.battery), int(d.noise * 100), int(d.cargo)]
 		if not s in FOR_SALE: _card(l, "%s, %s" % [d.name, d.role.to_lower()], d.blurb, "On the slipway. Launches with its equipment in a later update.", "", Callable(), false, Style.DIM); continue
 		_card(l, "%s, %s" % [d.name, d.role.to_lower()], "%s\n%s" % [d.blurb, st], "", ("In service" if Game.p.sub == s else "Take command") if own else Style.money(d.price), func():
 			if own: Game.p.sub = s

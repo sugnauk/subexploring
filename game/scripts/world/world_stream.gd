@@ -4,7 +4,7 @@ extends Node3D
 
 const MARGIN := 34.0          # metres loaded beyond the view
 const KEEP := 60.0
-const SWAY := {"weed": .55, "grass": .28, "fan_": .22, "moss": .10}
+const SWAY := {"kelp": 1.15, "tree": .35, "orb_": .30, "lume": .4, "weed": .55, "grass": .28, "fan_": .22, "moss": .10}
 const FAR_Z := -150.0
 
 var index: Dictionary
@@ -43,7 +43,7 @@ static func _cut() -> Texture2D:
 static func _mat(shader: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % shader)
 	for k in params: m.set_shader_parameter(k, params[k])
-	if shader in ["terrain", "prop"]: m.set_shader_parameter("cutaway", _cut())
+	if shader in ["terrain", "prop", "kit"]: m.set_shader_parameter("cutaway", _cut())
 	return m
 
 # ---------------------------------------------------------------- queries
@@ -55,6 +55,11 @@ func clearance(p: Vector2) -> float:
 
 func floor_y(x: float) -> float:
 	var f: Array = index.floor; var i := clampf((x - bounds.position.x) / float(index.floor_step), 0, f.size() - 1.01)
+	return lerpf(f[int(i)], f[int(i) + 1], i - int(i))
+
+## Sea bed seen behind the action: on the Banks that is the plateau, not the floor far beneath it.
+func bed_y(x: float) -> float:
+	var f: Array = index.bed; var i := clampf((x - bounds.position.x) / float(index.floor_step), 0, f.size() - 1.01)
 	return lerpf(f[int(i)], f[int(i) + 1], i - int(i))
 
 ## First solid point along a ray in the gameplay plane; returns travelled distance or max_d.
@@ -131,7 +136,11 @@ static func glb_mesh(path: String, node := "") -> Mesh:
 	s.free()
 	return found
 
+const KIT := ["wrec", "loot", "plan", "ruin", "cave", "crys", "lava", "gian"]
 func prop_material(kind: String) -> ShaderMaterial:
+	if kind.left(4) in KIT:
+		if not mats.has("kit"): mats.kit = _mat("kit")
+		return mats.kit
 	var key := kind.left(4)
 	if not mats.has(key):
 		mats[key] = _mat("prop", {"sway": SWAY.get(key, .0), "stone": 1.0 if key == "boul" else 0.0})
@@ -139,7 +148,7 @@ func prop_material(kind: String) -> ShaderMaterial:
 
 func _add_props(groups: Dictionary, parent: Node3D, _xf: Transform3D, cull: float) -> void:
 	for kind in groups:
-		if not prop_meshes.has(kind): prop_meshes[kind] = glb_mesh("res://models/%s.glb" % kind)
+		if not prop_meshes.has(kind): prop_meshes[kind] = glb_mesh("res://models/%s.glb" % kind, "Tree" if kind.begins_with("orb_tree") else "")
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = prop_meshes[kind]
 		var list: Array = groups[kind]; mm.instance_count = list.size()
 		for i in list.size():
@@ -148,6 +157,12 @@ func _add_props(groups: Dictionary, parent: Node3D, _xf: Transform3D, cull: floa
 			mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * float(r[3])), Vector3(r[0], r[1], r[2])))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = prop_material(kind)
 		mi.extra_cull_margin = maxf(12, cull); parent.add_child(mi)
+		if kind.begins_with("orb_tree"):
+			if not mats.has("orb"): mats.orb = _mat("orb"); prop_meshes.orbs = {}
+			if not prop_meshes.orbs.has(kind): prop_meshes.orbs[kind] = glb_mesh("res://models/%s.glb" % kind, "Glass")
+			var g := MultiMesh.new(); g.transform_format = MultiMesh.TRANSFORM_3D; g.mesh = prop_meshes.orbs[kind]; g.instance_count = list.size()
+			for i in list.size(): g.set_instance_transform(i, mm.get_instance_transform(i))
+			var gi := MultiMeshInstance3D.new(); gi.multimesh = g; gi.material_override = mats.orb; gi.extra_cull_margin = 12; gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(gi)
 		if kind.begins_with("moss") or kind.begins_with("grass"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _add_layer(l: Array) -> void:
@@ -156,11 +171,11 @@ func _add_layer(l: Array) -> void:
 		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _mesh_arrays(e)); backdrop_meshes[l[0]] = am
 	var n := Node3D.new(); add_child(n)
 	var s := float(l[4])
-	n.position = Vector3(l[1], floor_y(l[1]) + float(l[2]), l[3])
+	n.position = Vector3(l[1], bed_y(l[1]) + float(l[2]), l[3])
 	n.scale = Vector3(-s if int(l[5]) else s, s, s)
 	var mi := MeshInstance3D.new(); mi.mesh = backdrop_meshes[l[0]]; mi.material_override = mats.terrain
 	mi.extra_cull_margin = 200; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(mi)
-	_add_props(e.props, n, Transform3D.IDENTITY, 200)
+	if l.size() < 7 or int(l[6]) == 0: _add_props(e.props, n, Transform3D.IDENTITY, 200)
 	for c in n.get_children(): c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	layer_nodes.append([n, float(l[1]), 24.0 * s])
 
@@ -175,7 +190,7 @@ func _build_far_floor() -> void:
 			var x := bounds.position.x - 120 + i * 3.0
 			var amp := smoothstep(-12.0, -30.0, zz)
 			st.set_color(Color(1, smoothstep(.15, .4, fn.get_noise_2d(x * 1.4, zz * 1.4 + 90)) * .9 * amp, 0, 1))
-			st.add_vertex(Vector3(x, floor_y(x) + .3 + fn.get_noise_2d(x, zz) * 5.0 * amp, zz))
+			st.add_vertex(Vector3(x, bed_y(x) + .3 + fn.get_noise_2d(x, zz) * 5.0 * amp, zz))
 	for j in zs.size() - 1:
 		for i in nx:
 			var a := j * (nx + 1) + i; var b := a + nx + 1
@@ -210,10 +225,10 @@ func _build_foreground() -> void:
 	var g := {}; var rng := RandomNumberGenerator.new(); rng.seed = 12
 	var add := func(kind: String, x: float, z: float, s: float, dy := 0.0) -> void:
 		if not g.has(kind): g[kind] = []
-		g[kind].append([x, floor_y(x) + dy, z, s, rng.randf_range(-.6, .6), rng.randf_range(-.25, .25), 0.0])
+		g[kind].append([x, bed_y(x) + dy, z, s, rng.randf_range(-.6, .6), rng.randf_range(-.25, .25), 0.0])
 	var clumps := [84.8, 113.6]
 	var x := 48.0
-	while x < 440.0:
+	while x < 1580.0:
 		if x < 76.0 or x > 124.0: clumps.append(x)
 		x += rng.randf_range(24, 40)
 	for c in clumps:

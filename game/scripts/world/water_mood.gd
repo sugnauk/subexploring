@@ -10,6 +10,16 @@ const KEYS := [
 	[-85.0,  "063157", "052447", "052140", "05172e", .22, .04, .42, .066],
 	[-125.0, "041d41", "031530", "031a39", "041025", .07, .0,  .32, .062],
 ]
+# painted places keep their own water: x0, y0, x1, y1, feather, [top, mid, low, shade, sun, caustic, ambient, fog], how far the water colours deepen towards true (linear) value
+const REGIONS := [
+	[612, -34, 744, 8, 16, ["38b070", "0d7a4e", "094e38", "0a3a2c", .92, .75, .50, .066], 0.45],
+	[762, -36, 1000, 8, 16, ["1cbcd2", "1186aa", "1684a6", "20406e", 1.0, 1.1, .64, .060], 0.3],
+	[606, -100, 1000, -44, 8, ["2a9c94", "0c6a6c", "084644", "0a3c42", .10, .0, .56, .050], 0.35],
+	[474, -186, 588, -136, 14, ["0a74c0", "07508e", "052e58", "0c2644", .10, .0, .48, .040], 0.35],
+	[1070, -262, 1236, -186, 18, ["12807c", "08555a", "0c3a40", "10333a", .05, .0, .52, .046], 0.45],
+	[1240, -362, 1436, -270, 18, ["16305c", "0a264a", "2a1a26", "101a36", .03, .0, .50, .044], 0.9],
+	[1436, -504, 1600, -400, 22, ["4b52a4", "1a4c98", "123878", "14245c", .02, .0, .66, .040], 0.4],
+]
 var sun: DirectionalLight3D
 var env: Environment
 var hour := 10.0             # 0..24
@@ -27,7 +37,8 @@ func _ready() -> void:
 	for i in 7: env.set("glow_levels/%d" % (i + 1), [.6, .8, .5, .2, 0, 0, 0][i])
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 
-func apply(y: float, _dt := 0.0) -> void:
+func apply(at: Vector2) -> void:
+	var y := at.y
 	var i := 0
 	while i < KEYS.size() - 2 and y < KEYS[i + 1][0]: i += 1
 	var a: Array = KEYS[i]; var b: Array = KEYS[i + 1]
@@ -42,11 +53,20 @@ func apply(y: float, _dt := 0.0) -> void:
 	var f := func(k: int) -> float: return lerpf(a[k], b[k], t)
 	var day := lerpf(1.0, .10, night)
 	sun.light_color = Color("fff3d6").lerp(Color("ff9d5c"), dusk * .6).lerp(Color("8fb8ff"), night)
+	var env4 := Vector4(f.call(5) * day, f.call(6) * day, f.call(7) * lerpf(1.0, .55, night), f.call(8))
+	for r in REGIONS:
+		var out := Vector2(maxf(maxf(r[0] - at.x, at.x - r[2]), 0), maxf(maxf(r[1] - at.y, at.y - r[3]), 0)).length(); var w := 1.0 - smoothstep(0, r[4], out)
+		if w <= 0: continue
+		var p: Array = r[5]; var dim: float = night * smoothstep(-60, -30, r[3])
+		for k in 4:
+			var q := Color(p[k]); if k < 3: q = q.lerp(q.srgb_to_linear(), r[6])
+			c[k] = c[k].lerp(q.lerp(Color(q.r * .10 + .012, q.g * .20 + .02, q.b * .34 + .06), dim * .88), w)
+		env4 = env4.lerp(Vector4(p[4] * day, p[5] * day, p[6] * lerpf(1.0, .55, dim), p[7]), w)
 	RenderingServer.global_shader_parameter_set("g_water_top", c[0])
 	RenderingServer.global_shader_parameter_set("g_water_mid", c[1])
 	RenderingServer.global_shader_parameter_set("g_water_low", c[2])
 	RenderingServer.global_shader_parameter_set("g_shade", c[3])
-	RenderingServer.global_shader_parameter_set("g_env", Vector4(f.call(5) * day, f.call(6) * day, f.call(7) * lerpf(1.0, .55, night), f.call(8)))
+	RenderingServer.global_shader_parameter_set("g_env", env4)
 	env.background_color = c[1]
 
 ## 0..1 natural light at a depth, as the photo meter sees it.

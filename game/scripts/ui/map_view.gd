@@ -7,7 +7,7 @@ func m2w(p: Vector2) -> Vector2: var b: Rect2 = main.stream.bounds; return Vecto
 func _process(_d: float) -> void: queue_redraw()
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("04101f")); draw_texture_rect(main.chart.texture(), Rect2(Vector2.ZERO, size), false); var f := Style.font()
-	for y in [-25, -50, -75, -100, -125]: var a := w2m(Vector2(main.stream.bounds.position.x, y)); draw_dashed_line(a, Vector2(size.x, a.y), Color(Style.CYAN, .16), 2, 10); draw_string(f, a + Vector2(6, -5), "%d m" % int(Data.depth_of(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Style.DIM, .7))
+	for y in [-50, -100, -200, -300, -400]: var a := w2m(Vector2(main.stream.bounds.position.x, y)); draw_dashed_line(a, Vector2(size.x, a.y), Color(Style.CYAN, .16), 2, 10); draw_string(f, a + Vector2(6, -5), "%d m" % int(Data.depth_of(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Style.DIM, .7))
 	for l in Game.landmarks:
 		if l.id in Game.p.visited or l.id == "harbour": var q := w2m(Vector2(l.x, l.y)); draw_rect(Rect2(q - Vector2(5, 5), Vector2(10, 10)), Style.AMBER); draw_string(f, q + Vector2(12, 7), l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.TEXT)
 	for s in Game.p.photos: draw_circle(w2m(Vector2(s.x, s.y)), 4, Style.RARITY[Data.species[s.species].rarity])

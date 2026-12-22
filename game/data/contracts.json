@@ -98,5 +98,120 @@
   },
   "reward": 2500,
   "needs": "edge"
+ },
+ "banks": {
+  "title": "Past the Blue Gate",
+  "who": "Tomas Reyl, harbour engineer",
+  "text": "There is a gap in the outer wall, about forty metres down, and open blue behind it. On the far side the chart is blank paper. Find me the Kelp Cathedral and the Garden of Coral Trees.",
+  "goal": {
+   "type": "visit",
+   "places": [
+    "kelp",
+    "garden"
+   ]
+  },
+  "reward": 450
+ },
+ "playmates": {
+  "title": "Playmates",
+  "who": "Oda Finch, wildlife photographer",
+  "text": "Sea lions live in the kelp on the Sunward Banks. Everyone has a picture of one swimming away. Get me one playing.",
+  "goal": {
+   "type": "behaviour",
+   "species": "sea_lion",
+   "states": [
+    "playing"
+   ]
+  },
+  "reward": 700,
+  "needs": "banks"
+ },
+ "pearls": {
+  "title": "An Open Clam",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "The giant clams in the lagoon close when anything loud comes near. Two pearls, please, and no broken shells.",
+  "goal": {
+   "type": "salvage",
+   "item": "pearl",
+   "count": 2
+  },
+  "reward": 420,
+  "needs": "banks"
+ },
+ "albatross": {
+  "title": "The Fallen Albatross",
+  "who": "Marguerite Sorrel, postmistress",
+  "text": "My father flew the mail boat. She went down off the Banks thirty-one years ago. Bring me the recorder, and any letters you can carry.",
+  "goal": {
+   "type": "salvage",
+   "item": "black_box",
+   "count": 1
+  },
+  "reward": 1200,
+  "needs": "banks"
+ },
+ "echo": {
+  "title": "Under the Banks",
+  "who": "Tomas Reyl, harbour engineer",
+  "text": "The kelp floor sounds hollow. There is a sinkhole between the forest and the garden. See how far it goes, and look for the Geode.",
+  "goal": {
+   "type": "visit",
+   "places": [
+    "caverns",
+    "geode"
+   ]
+  },
+  "reward": 900,
+  "needs": "banks"
+ },
+ "marigold": {
+  "title": "The Marigold",
+  "who": "Harrow and Daughters, underwriters",
+  "text": "Ninety metres of freighter, lost in 1911 with a safe we insured. Heavy things go up by lift bag: tow it out from under her decks first.",
+  "goal": {
+   "type": "salvage",
+   "item": "safe",
+   "count": 1
+  },
+  "reward": 2800
+ },
+ "observatory": {
+  "title": "Who Built This",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "Someone cut stairs at eight hundred metres. Three stones in there answer to sound, I think. Bring back what they were guarding.",
+  "goal": {
+   "type": "salvage",
+   "item": "idol",
+   "count": 1
+  },
+  "reward": 6000,
+  "needs": "marigold"
+ },
+ "cinder": {
+  "title": "Mount Cinder",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "The seismograph has been shaking since spring. Reach the crater and the glass tunnels beneath it. Mind the heat.",
+  "goal": {
+   "type": "visit",
+   "places": [
+    "volcano",
+    "lava_tube"
+   ]
+  },
+  "reward": 7500,
+  "needs": "marigold"
+ },
+ "lumen": {
+  "title": "The Last Light Down",
+  "who": "Oda Finch, wildlife photographer",
+  "text": "An old pilot told me there is a garden at the bottom, and a ray that carries the stars. I do not expect you to believe it. I expect you to photograph it.",
+  "goal": {
+   "type": "photo",
+   "species": "star_manta",
+   "count": 1,
+   "min_score": 40
+  },
+  "reward": 25000,
+  "needs": "cinder"
  }
 }
