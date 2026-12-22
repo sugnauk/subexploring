@@ -5,6 +5,11 @@ Midnight Canyon with a full giant squid encounter, then a walkable public aquari
 
 Covered: `squid`, `squid_fight`, `squid_dodge` (signs, trust, temper, grips and each way out, strikes can be dodged) and `aquarium` (capture with real input, refusals, docking, funding, stocking, welfare, a day's income, servicing, centrepiece, projection, rescue, walking, desk, door, saving). `logic` and `whale` still pass. Screenshots compared with references 3 and 7.
 
+### City Octopus
+- Four great rooms were dug below the old sea floor (`layout.rooms/tunnels/furnish`), plus the slab the Sleeping City lies on. The bake still asserts every landmark and item can be reached.
+- The octopus is built in `art/blender/octopus.py`. Its lids carry their own travel in UV.y (shader rig 10), so the eye opens as skin, not as a ball in a socket.
+- Tests `giant_octopus` and `giant_octopus_fight`: each attack lands 4 of 4 on a boat that sits still and 0 of 4 on one that makes the right move.
+
 ### Not verified
 Hall frame rate on real graphics hardware (it draws the room and one tank each frame), and whether prices and income feel right over a real playthrough.
 

@@ -59,7 +59,7 @@ func _listen() -> void:
 	var s: Submarine = main.sub; var hush := clampf(1.2 - s.noise * 2.4, 0, 1)
 	for q in main.eco.active:
 		var c := Ecosystem._pos(q); var d := c.distance_to(s.planar()); var kind := ""; var rng := 0.0
-		if q.id == "sperm_whale" or q is Emperor and (q.state != "lair" or "tag" in Game.p.emperor.aims): kind = "song"; rng = 170
+		if q.id == "sperm_whale" or q is Giant and q.heard() or q is Emperor and (q.state != "lair" or "tag" in Game.p.emperor.aims): kind = "song"; rng = 170
 		elif q.id == "parrotfish" and q.state == "feed": kind = "crunch"; rng = 24
 		elif q.id == "reef_shark" and q.state == "hunt": kind = "thrash"; rng = 40
 		elif q is School and q.state == "scattering": kind = "rush"; rng = 32

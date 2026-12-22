@@ -237,5 +237,53 @@
   },
   "reward": 16000,
   "needs": "emperor_signs"
+ },
+ "hill": {
+  "title": "The Hill That Breathes",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "A survey team anchored on a ruined terrace outside the Banks. The terrace moved, and it was not the first ship to try. Find out what they were standing on, and what it would take to put it right.",
+  "goal": {
+   "type": "research",
+   "of": "ruin_octopus",
+   "count": 3
+  },
+  "reward": 7000,
+  "needs": "banks"
+ },
+ "grandmother": {
+  "title": "Grandmother",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "The tender crews all know a whale that visits the lost ships, 1,280 metres down. Wait for her with the motors quiet. I would like to know if she looks back.",
+  "goal": {
+   "type": "research",
+   "of": "old_whale",
+   "count": 2
+  },
+  "reward": 9000,
+  "needs": "marigold"
+ },
+ "anvil": {
+  "title": "Something Is Hammering",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "The seismographs have one source under the Banks that keeps working hours. Go and see. Do not stand in front of it.",
+  "goal": {
+   "type": "research",
+   "of": "anvil_crab",
+   "count": 3
+  },
+  "reward": 14000,
+  "needs": "cinder"
+ },
+ "cathedral": {
+  "title": "The Second Sun",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "Every deep probe we lose goes quiet in the same place, and the last frame is always gold. Two findings, and come home.",
+  "goal": {
+   "type": "research",
+   "of": "lantern_jelly",
+   "count": 2
+  },
+  "reward": 24000,
+  "needs": "lumen"
  }
 }

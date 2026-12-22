@@ -87,9 +87,33 @@ def abyss(x, y):
     return U(fall, ruin, cone, vents, tier, west, east)
 
 
+# --- the four great rooms under the floor of the world, each at the depth its painting gives
+FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
+def rooms(x, y):
+    """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
+    return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), np.maximum(ell(x, y, 1338, -452, 90, 44), -459 - y))
+def tunnels(x, y):
+    return U(cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
+             cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
+             cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]))
+def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
+def furnish(x, y):
+    """Ledges, cones and boulders standing inside the great rooms, and the slab the Sleeping City lies on."""
+    b = lambda *q: box(x, y, *q)
+    fleet = U(b(792, -300, 826, -250, 2), b(820, -300, 842, -266, 2), b(838, -300, 856, -277, 1.5), b(790, -254, 834, -249, 1.5), b(866, -300, 883, -281.4, 1.2), b(893, -300, 930, -280.2, 1.4), b(950, -300, 966, -274, 1.6), b(964, -300, 1010, -262, 2), b(958, -270, 976, -266, 1.2))
+    cone = lambda c, t, k=1.05: np.maximum(np.maximum((y - (t - np.maximum(np.abs(x - c) - 3.4, 0) * k)) * .72, -392 - y), -(np.hypot((x - c) / 2.0, (y - t) / 1.2) - 1) * 1.2)
+    anvil = U(cone(1118, -374.6), cone(1171, -375.4, .95), b(1040, -392, 1076, -366, 2), b(1072, -392, 1090, -376, 1.6), b(1200, -392, 1240, -364, 2), b(1188, -392, 1206, -377, 1.6), b(1141, -390, 1148, -380.4, .8))
+    nave = U(b(1240, -470, 1286, -436, 2), b(1280, -470, 1303, -450, 2), b(1300, -470, 1311, -455.6, 1.4), b(1250, -432, 1290, -427, 1.6), b(1378, -470, 1392, -454.6, 1.4), b(1388, -470, 1408, -450, 1.8), b(1402, -470, 1414, -452.5, 2), b(1392, -436, 1430, -430, 1.6),
+             cap(x, y, [(1294, -452), (1295, -441)], [2.4, .8]), cap(x, y, [(1368, -462), (1368.6, -454)], [2, .6]))
+    city = U(CUT(b(1000, -148, 1100, -133.6, 1.4), ell(x, y, 1074, -149, 17, 9)), b(1000, -136, 1019, -127, 1.2), b(1008, -128, 1022, -117.5, .8), b(1024, -135, 1030, -131.4, .6), b(1084, -136, 1100, -130.6, .8))
+    city = CUT(city, ell(x, y, 1014.6, -124.5, 3.4, 4.4))
+    return U(np.maximum(fleet, -300 - y), anvil, nave), city
+
+
 def bed(x):
     """The sea bed you see behind the action (the plateau hides the true floor)."""
-    return np.where((x > 603) & (x < 1000), top(x) - .8, floor(x))
+    return np.where((x > 603) & (x < 1000), top(x) - .8, np.where((x >= 1000) & (x < 1100), -134.0, floor(x)))
+DEEPS = [[776, 1016, -287.5], [1036, 1240, -382], [1240, 1436, -459.5]]       # further beds, one under each great room
 
 
 def sealed(x, y):
@@ -103,7 +127,8 @@ def sealed(x, y):
     moon = s(309, 313, x) * s(346, 338, x) * s(-60, -63, y) * s(-82, -79, y)
     court = s(1504, 1510, x) * s(1590, 1580, x) * s(-333, -337, y) * s(-372, -367, y)
     narrows = s(1424, 1430, x) * s(1480, 1474, x) * s(-328, -331, y) * s(-354, -351, y)
-    return np.maximum.reduce([cave, hall, tube, pit, moon, court, narrows])
+    bore = np.clip((3 - tunnels(x, y)) / 4, 0, 1) * np.clip(rooms(x, y) / 9, 0, 1) * s(600, 612, x)
+    return np.maximum.reduce([cave, hall, tube, pit, moon, court, narrows, bore])
 
 
 def sandy(x, y):
@@ -111,6 +136,7 @@ def sandy(x, y):
     return ((x > 860) & (x < 975) & (y > -40)) * 1.0
 
 
+_GX = np.arange(X0, X1 + 1, 1.0); _FL = floor(_GX)
 def rock(x, y):
     o = lambda a, b, c, d, r=.6: box(x, y, OX + a, OY + b, OX + c, OY + d, r)
     # --- the Overlook, left column (reference 1): two ledges, pillar, octopus den
@@ -139,7 +165,10 @@ def rock(x, y):
     east = U(cap(x, y, [(606, -40), (600, -90), (598, -150)], [5, 8, 7]), cap(x, y, [(470, -60), (452, -64)], [2.6, 6]), banks(x, y), abyss(x, y))
     isle = cap(x, y, [(444, -62), (424, -59), (414, -58)], [6, 3.6, 2])      # a ledge grown out of the outer wall
     # cut last, so no neighbouring rock can fill these back in: Moonmilk Grotto, and the ways through the Old Arch
-    return CUT(U(left, right, shore, arch, cave, terr, drop, wall, isle, east), cap(x, y, [(356, -70), (339, -71), (327, -69), (317, -73.5)], [4.4, 3.5, 6.2, 4.8]),
+    big, gone = rooms(x, y), hollow(x, y); inside, city = furnish(x, y)
+    deep = U(np.maximum(np.maximum(gone - 15, -gone), y - np.interp(x, _GX, _FL) - 1), np.maximum(inside, big - 6))                # rock around the great rooms, and what stands in them
+    base = U(CUT(U(left, right, shore, arch, cave, terr, drop, wall, isle, east), gone), city, deep); base = CUT(base, tunnels(x, y))
+    return CUT(base, cap(x, y, [(356, -70), (339, -71), (327, -69), (317, -73.5)], [4.4, 3.5, 6.2, 4.8]),
                cap(x, y, [(132, -20.5), (152, -18)], [3.4, 3]), cap(x, y, [(164, -18), (186, -20.5)], [3, 3.4]))
 
 
@@ -177,11 +206,19 @@ LANDMARKS = [
     dict(id="canyon", name="Midnight Canyon", x=1512, y=-296, r=40),
     dict(id="court", name="The Emperor's Court", x=1552, y=-350, r=19),
     dict(id="lumen", name="The Lumen Garden", x=1520, y=-464, r=36),
+    dict(id="city", name="The Sleeping City", x=1046, y=-122, r=26),
+    dict(id="fleet", name="The Silent Fleet", x=890, y=-268, r=44),
+    dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
+    dict(id="nave", name="Cathedral Deep", x=1338, y=-446, r=46),
 ]
 
 FORCE_ZONE = None
 def zone(x, y):
     if FORCE_ZONE: return FORCE_ZONE
+    if 1000 < x < 1104 and -152 < y < -110: return "city"
+    if 590 < x < 1100 and y < -164 and not (x > 1062 and y > -232): return "fleet" if y > -306 else "anvil"
+    if 1030 < x < 1236 and y < -330: return "anvil" if y > -388 else "nave"
+    if 1230 <= x < 1434 and y < -390: return "nave"
     if 600 < x < 1002:
         if y < -38: return "cavern"
         return "kelp" if x < 744 else ("garden" if x < 862 else "crash")
@@ -271,7 +308,11 @@ def cliff(x, y):
     return U(box(x, y, -16, -4, 16, 14, 2), box(x, y, -10, 10, 8, 20, 2), box(x, y, 8, 4, 22, 9, 1.5))
 def mesa(x, y):     # a stepped cliff that runs down out of sight
     return U(box(x, y, -8, -40, 7, 2, 1), box(x, y, -11, -40, 3, -4, 1), box(x, y, 2, -40, 12, -7, 1), box(x, y, -14, -40, -4, -13, 1.2), box(x, y, -5, -4, 1, 5, .8), box(x, y, 8, -40, 16, -17, 1))
-BACKDROPS = [("mesa", 34, 7, mesa, 83, -40), ("arch_a", 32, 6, arch_a, 21, -20), ("arch_b", 28, 10, arch_b, 33, -3), ("mound", 26, 6, mound, 45, -3), ("shelf", 24, 12, shelf, 57, -3), ("spire", 20, 20, spire, 69, -3), ("cliff", 46, 22, cliff, 71, -3)]
+def arcade(x, y):   # two storeys of a drowned aqueduct
+    a = U(box(x, y, -14, -30, 14, 6.5, .5), box(x, y, -15, 5.4, 15, 7.2, .3), box(x, y, -14.6, -3.2, 14.6, -2, .3), box(x, y, 6, 6, 13, 10, .4))
+    holes = [U(box(x, y, c - 2.7, -30, c + 2.7, 1.2 - 5.6, .2), ell(x, y, c, -5.6, 2.7, 2.6)) for c in (-9.2, -.0, 9.2)] + [U(box(x, y, c - 1.7, -1.6, c + 1.7, 2.6, .2), ell(x, y, c, 2.6, 1.7, 1.8)) for c in (-10.5, -5.2, 0, 5.2, 10.5)]
+    return CUT(a, *holes, ell(x, y, -15, 9, 5, 4.5))
+BACKDROPS = [("arcade", 32, 12, arcade, 95, -24), ("mesa", 34, 7, mesa, 83, -40), ("arch_a", 32, 6, arch_a, 21, -20), ("arch_b", 28, 10, arch_b, 33, -3), ("mound", 26, 6, mound, 45, -3), ("shelf", 24, 12, shelf, 57, -3), ("spire", 20, 20, spire, 69, -3), ("cliff", 46, 22, cliff, 71, -3)]
 
 # parallax compositions: (piece, x, y offset from sea floor, z, scale, flip)
 LAYERS = [
@@ -300,5 +341,12 @@ for _x in np.arange(616, 1600, 12.0):       # the last flag strips reef growth f
 # canyon walls far behind the Emperor: tall pieces whose feet are lost in the dark
 for _x, _t, _z, _s, _f in [(1450, -292, -22, 1.5, 0), (1486, -324, -20, 1.2, 1), (1492, -330, -46, 2.2, 0), (1530, -330, -24, 1.4, 0), (1550, -318, -40, 2.0, 1), (1574, -300, -26, 1.5, 1), (1462, -286, -58, 2.6, 0), (1566, -290, -62, 2.6, 1)]:
     LAYERS.append(["mesa", float(_x), float(_t - 3 * _s - float(np.interp(_x, [1420, 1436, 1452, 1470, 1600], [-354, -372, -430, -478, -482]))), float(_z), float(_s), int(_f), 1])
+_at = lambda k, x, t, z, s, f=0: LAYERS.append([k, float(x), float(t - (3 * s if k == "mesa" else 0) - float(bed(np.arange(X0, X1 + 1, 1.0))[int(x)])), float(z), float(s), int(f), 1])
+for _x, _t, _z, _s, _f in [(808, -262, -20, 1.5, 0), (838, -272, -30, 1.5, 1), (862, -279, -22, .9, 0), (884, -281, -38, 1.5, 0), (908, -279, -26, 1.1, 1), (934, -276, -34, 1.6, 0), (960, -268, -22, 1.4, 1), (985, -258, -40, 2.2, 0), (850, -258, -58, 2.4, 1), (916, -262, -62, 2.4, 0), (790, -250, -46, 2.2, 1),
+                           (1062, -362, -24, 1.6, 0), (1086, -372, -34, 1.5, 1), (1142, -377, -30, 1.2, 0), (1186, -370, -24, 1.3, 1), (1214, -358, -34, 2.0, 0), (1110, -358, -60, 2.4, 0), (1168, -352, -62, 2.6, 1), (1050, -350, -52, 2.2, 1),
+                           (1268, -444, -20, 1.6, 0), (1296, -452, -34, 1.7, 1), (1322, -456, -26, 1.1, 0), (1350, -456, -40, 1.5, 1), (1378, -452, -24, 1.4, 0), (1406, -440, -36, 2.0, 1), (1290, -434, -58, 2.6, 1), (1386, -430, -62, 2.8, 0), (1336, -444, -64, 2.0, 0)]: _at("mesa", _x, _t, _z, _s, _f)
+for _x, _t, _z, _s in [(1290, -444, -15, 1.0), (1311, -450, -20, .9), (1358, -451, -18, .8), (1388, -442, -22, 1.2), (1274, -436, -30, 1.4)]: _at("spire", _x, _t - 15 * _s, _z, _s)
+LAYERS[:] = [l for l in LAYERS if not (1000 < l[1] < 1104 and l[2] > -8 and l[0] in ("mound", "shelf", "spire", "cliff", "arch_b"))]
+for _x, _t, _z, _s, _f in [(1011, -119, -16, .85, 0), (1037, -121, -30, 1.1, 1), (1062, -112, -24, 1.0, 0), (1090, -112, -34, 1.3, 1), (1022, -108, -52, 1.7, 0), (1070, -100, -58, 1.9, 1), (1108, -118, -20, 1.1, 0)]: _at("arcade", _x, _t - 7 * _s, _z, _s, _f)
 for _l in LAYERS:                       # hanging arches ride above the sea floor
     if _l[0] == "arch_a" and _l[1] != 92.8: _l[2] = 11.0 * _l[4]

@@ -139,7 +139,7 @@ static func glb_mesh(path: String, node := "") -> Mesh:
 	s.free()
 	return found
 
-const KIT := ["wrec", "loot", "plan", "ruin", "cave", "crys", "lava", "gian"]
+const KIT := ["wrec", "grav", "loot", "plan", "ruin", "cave", "crys", "lava", "gian"]
 func prop_material(kind: String) -> ShaderMaterial:
 	if kind.left(4) in KIT:
 		if not mats.has("kit"): mats.kit = _mat("kit")
@@ -183,17 +183,20 @@ func _add_layer(l: Array) -> void:
 	layer_nodes.append([n, float(l[1]), 24.0 * s])
 
 func _build_far_floor() -> void:
+	_far_floor(bounds.position.x - 120, bounds.end.x + 120, INF)
+	for d in index.get("deeps", []): _far_floor(d[0], d[1], d[2])
+func _far_floor(x0: float, x1: float, level: float) -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(0)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = .035
 	var zs: Array[float] = []; var z := -12.0
 	while z > FAR_Z: zs.append(z); z -= 2.0 + (-z - 12.0) * .05
-	var nx := int((bounds.size.x + 240) / 3.0)
+	var nx := int((x1 - x0) / 3.0)
 	for zz in zs:
 		for i in nx + 1:
-			var x := bounds.position.x - 120 + i * 3.0
+			var x := x0 + i * 3.0
 			var amp := smoothstep(-12.0, -30.0, zz)
 			st.set_color(Color(1, smoothstep(.15, .4, fn.get_noise_2d(x * 1.4, zz * 1.4 + 90)) * .9 * amp, 0, 1))
-			st.add_vertex(Vector3(x, bed_y(x) + .3 + fn.get_noise_2d(x, zz) * 5.0 * amp, zz))
+			st.add_vertex(Vector3(x, (bed_y(x) if level == INF else level) + .3 + fn.get_noise_2d(x, zz) * 5.0 * amp, zz))
 	for j in zs.size() - 1:
 		for i in nx:
 			var a := j * (nx + 1) + i; var b := a + nx + 1
@@ -234,6 +237,10 @@ func _build_foreground() -> void:
 	while x < 1580.0:
 		if x < 76.0 or x > 124.0: clumps.append(x)
 		x += rng.randf_range(24, 40)
+	for q in [[1046.0, 0.0], [1098.0, 0.0], [868.0, -287.0], [911.0, -287.0], [838.0, -287.0], [944.0, -287.0], [1116.0, -382.0], [1164.0, -382.0], [1088.0, -382.0], [1312.0, -459.0], [1364.0, -459.0], [1288.0, -459.0]]:
+		if q[1] == 0.0: clumps.append(q[0]); continue
+		for i in 6: add.call("boulder_b", q[0] + rng.randf_range(-5, 5), 9.0, rng.randf_range(.6, 1.1), q[1] - bed_y(q[0]) + rng.randf_range(-.6, .5))
+		for i in 2: add.call("tube_violet", q[0] + rng.randf_range(-4, 4), 7.2, rng.randf_range(.9, 1.4), q[1] - bed_y(q[0]) + .8)
 	for c in clumps:
 		for i in 5: add.call("boulder_b", c + rng.randf_range(-3.6, 3.6), 9.0, rng.randf_range(.5, .95), -.5)
 		for i in 3: add.call(["stag_orange_a", "stag_purple_a", "stag_magenta_a"][i], c + rng.randf_range(-3.2, 3.2), 9.4, rng.randf_range(1.0, 1.5), .3)

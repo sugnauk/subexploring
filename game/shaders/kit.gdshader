@@ -4,6 +4,7 @@ render_mode skip_vertex_transform, cull_disabled, specular_disabled, ambient_lig
 #include "common.gdshaderinc"
 #include "lighting.gdshaderinc"
 uniform float glow = 1.0;
+uniform float key = 0.0;         // hero light for set pieces
 uniform float pick = 0.0;        // 1 while a tool can take it
 uniform sampler2D cutaway : filter_linear, repeat_disable;
 varying vec3 wp; varying vec3 wn; varying vec2 sp; varying vec3 lp; varying vec3 ln; varying flat float mid;
@@ -29,6 +30,7 @@ void fragment() {
 	v_sun = sun_at(wp.y) * (1.0 + net * .9) * depth_sun(wp.z);
 	float fg = fog_amount(wp.z), dk = front_dark(wp.z); vec3 fogc = mix(g_shade.rgb * .62, water_at(sp), smoothstep(.45, 1.0, fg)); float keep = (1.0 - fg) * (1.0 - dk);
 	ALBEDO = alb * keep; EMISSION = alb * (ambient_light(n) + em * 3.2 * glow) * keep + fogc * fg * (1.0 - dk);
+	if (key > .0) { float k = clamp(dot(n, normalize(vec3(-.45, .72, .52))), 0.0, 1.0); EMISSION += alb * key * (vec3(1.15, 1.02, .76) * k * k * 2.2 + vec3(.06, .14, .18)) * keep; }
 	EMISSION += vec3(1., .82, .4) * pick * (.10 + .10 * sin(g_time * 5.0)) * step(.6, fract((wp.x + wp.y) * 1.2 - g_time * .8));
 	NORMAL = safe_n(mat3(VIEW_MATRIX) * n); EMISSION += sonar_echo(wp, n) * (1.0 - dk); ROUGHNESS = 1.0;
 }

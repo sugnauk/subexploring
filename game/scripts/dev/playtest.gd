@@ -139,7 +139,7 @@ func salvage_logic() -> void:
 	main.salvage.towing = null; await put(main.HARBOUR); main.dock()
 
 ## zones=a,b takes a picture at each named viewpoint
-const VIEWS := {"boiler": [497, -157.3, 1], "hold": [537, -156.4, 1], "wreck": [526, -146, 1], "kelp": [668, -9, 1], "kelp2": [712, -11, -1], "garden": [790, -18, 1], "garden2": [826, -21, 1], "clams": [872, -26.5, 1], "plane": [912, -23, 1], "plane2": [938, -24, -1], "cave": [712, -62, 1], "cave2": [800, -66, 1], "shaft": [745, -44, -1], "geode": [770, -83, 1], "ruins": [1112, -224, 1], "vault": [1158, -226, 1], "vault2": [1192, -224, 1], "volcano": [1322, -297, 1], "volcano2": [1290, -330, 1], "tube": [1332, -334, 1], "lumen": [1492, -466, 1], "lumen2": [1530, -462, 1], "gate": [436, -20, 1], "grotto": [330, -70, -1], "arch": [152, -18, 1]}
+const VIEWS := {"city": [1041, -122.2, 1], "fleet": [878.6, -268.4, 1], "anvil": [1126.4, -371, 1], "nave": [1326, -453.6, 1], "tun1": [700, -214, 1], "tun2": [1050, -245, 1], "tun3": [1020, -324, 1], "tun4": [1236, -398, 1], "boiler": [497, -157.3, 1], "hold": [537, -156.4, 1], "wreck": [526, -146, 1], "kelp": [668, -9, 1], "kelp2": [712, -11, -1], "garden": [790, -18, 1], "garden2": [826, -21, 1], "clams": [872, -26.5, 1], "plane": [912, -23, 1], "plane2": [938, -24, -1], "cave": [712, -62, 1], "cave2": [800, -66, 1], "shaft": [745, -44, -1], "geode": [770, -83, 1], "ruins": [1112, -224, 1], "vault": [1158, -226, 1], "vault2": [1192, -224, 1], "volcano": [1322, -297, 1], "volcano2": [1290, -330, 1], "tube": [1332, -334, 1], "lumen": [1492, -466, 1], "lumen2": [1530, -462, 1], "gate": [436, -20, 1], "grotto": [330, -70, -1], "arch": [152, -18, 1]}
 func zones() -> void:
 	main.begin(); main.cast_off(); var pick: String = "boiler,hold"
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): pick = x.substr(3)
@@ -240,6 +240,79 @@ func squid_view() -> void:
 	if st == "ink": render(true); await run(.9)
 	for i in 60: main._camera(.1, sub.planar(), false)
 	await shot("sq_" + st)
+
+func _meet(id: String, at: Vector2) -> Giant:
+	main.begin(); main.cast_off(); strong(); main.sub.def.max_depth = 12000.0; main.sub.lights = false; await put(at); await run(.5); var g: Giant = null
+	for a in main.eco.active: if a is Giant and a.id == id: g = a
+	ok(g != null, "%s exists" % id); return g
+func _hold(g: Giant, at: Vector2, sec: float, till: Callable, noise := -1.0) -> bool:
+	for i in int(sec * 60):
+		if till.call(): return true
+		main.sub.position = Vector3(at.x, at.y, 0); main.sub.linear_velocity = Vector3.ZERO; main.sub.battery = maxf(main.sub.battery, 50); main.sub.oxygen = 100; main.sub.hull = maxf(main.sub.hull, 40)
+		if noise >= 0: main.sub.noise = noise
+		await get_tree().physics_frame
+	return till.call()
+func _has(id: String, k: String) -> bool: return k in Game.findings(id)
+
+func _wake_octopus(at: Vector2) -> RuinOctopus:
+	var g: RuinOctopus = await _meet("ruin_octopus", at); ok(g.state == "asleep" and g.label() == "resting", "it sleeps"); ok(await _hold(g, at, 25, func(): return g.state == "awake", 0), "lingering wakes it"); ok(_has(g.id, "wake"), "waking recorded"); return g
+func _draw_anchor(g: RuinOctopus) -> bool:
+	var n := g.drawn; press("interact")
+	for i in 300: main.sub.position = Vector3(g.barb_at().x - 1.0, g.barb_at().y + 1.2, 0) if g.drawn == n else main.sub.position; main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame; if g.drawn > n: break
+	press("interact", false); return g.drawn == n + 1
+func giant_octopus() -> void:
+	var at := Vector2(1039, -120); var g := await _wake_octopus(at); ok(await _hold(g, at, 20, func(): return g.state == "showing", 0), "calm: it shows an anchor"); ok(main.sub.hull > 99, "for nothing")
+	for k in 3:
+		await run(3.0); ok(main.stream.clearance(g.barb_at()) > 1.0, "anchor %d is in open water" % (k + 1)); ok(await _draw_anchor(g), "anchor %d drawn" % (k + 1))
+		if k == 2: break
+		ok(g.state == "raging" and g.bout.size() == k + 2, "bout of %d" % (k + 2)); ok(await _hold(g, Vector2(1020, -104), 40, func(): return g.state == "spent"), "and then it is spent (%d)" % (k + 1))
+	ok(_has(g.id, "anchors"), "recorded"); ok(await _hold(g, at, 10, func(): return _has(g.id, "gift"), 0), "it gives something back"); ok(main.salvage.live.keys().any(func(k): return k.begins_with("ruin_octopus")), "a tablet is handed over")
+	Game.accept("hill"); ok(Game.is_ready("hill"), "contract closes on findings"); var a: Array = Game.findings(g.id).duplicate(); Game.save(); Game.reset(); Game.load_save(); ok(Game.findings("ruin_octopus") == a and int(Game.p.flags.anchors) == 3, "progress survives a save")
+## Each attack: sitting still is punished, the right move is safe, and leaving is allowed.
+func giant_octopus_fight() -> void:
+	var at := Vector2(1036, -121); var g := await _wake_octopus(at); ok(await _hold(g, at, 20, func(): return g.state == "raging", 1.3), "noise angers it")
+	for q in [["lash", Vector2(0, 6)], ["slam", Vector2(-11, 0)], ["stones", Vector2(0, 0)]]:
+		for move in [false, true]:
+			var hits := 0
+			for k in 4:
+				g.state = "raging"; g.bout = [q[0]]; g.act = ""; g.act_t = 1.0; main.sub.hull = 100; main.sub.position = Vector3(at.x, at.y, 0); main.sub.linear_velocity = Vector3.ZERO
+				for i in int((RuinOctopus.SPAN[q[0]] + .3) * 60):
+					var u := smoothstep(0, 1, (i / 60.0 - (RuinOctopus.TELL[q[0]] - .35)) / .8); var p: Vector2 = at + ((q[1] as Vector2) * u if q[0] != "stones" else Vector2(-9.0, 5.0) * (i / 60.0 - 1.0) * float(i > 60) * .5)
+					main.sub.position = Vector3(p.x, p.y, 0) if move else Vector3(at.x, at.y, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+				hits += 1 if main.sub.hull < 100 else 0
+			ok(hits >= 3 if not move else hits <= 1, "%s, %s: hit %d of 4" % [q[0], "moving" if move else "still", hits])
+	g._rage(); await put(Vector2(990, -108)); ok(await _hold(g, Vector2(990, -108), 15, func(): return g.state == "settling"), "it lets you leave"); ok(await _hold(g, Vector2(990, -108), 15, func(): return g.state == "asleep"), "and sleeps again")
+func giant_crab() -> void:
+	var at := Vector2(1112, -372); var g := await _meet("anvil_crab", at); ok(await _hold(g, at, 40, func(): return _has(g.id, "quarry"), 0), "it quarries"); ok(main.salvage.live.keys().any(func(k): return k.begins_with("anvil_crab")), "and breaks out something worth having"); ok(g.feet.all(func(f): return f.at.y < AnvilCrab.GROUND + 2.5), "feet on the ground")
+	var near := func() -> Vector2: return g.plan() + Vector2(-14, 1)
+	ok(await _hold(g, near.call(), 30, func(): return g.state == "warning", 1.3), "it warns first"); ok(await _hold(g, near.call(), 8, func(): return g.state == "striking", 1.3), "then strikes")
+	var h0: float = main.sub.hull; await _hold(g, near.call(), 3.2, func(): return false); ok(main.sub.hull < h0, "sitting still hurts (%d)" % int(h0 - main.sub.hull)); ok(await _hold(g, near.call(), 20, func(): return _has(g.id, "bout")), "and it yields after four"); ok(main.sub.hull > 0, "never lethal by itself")
+	g._enter("digging"); g.temper = 0; ok(await _hold(g, g.plan() + Vector2(0, -7), 12, func(): return _has(g.id, "belly"), .1), "safe beneath it"); var x0: float = g.pos.x; g.goal_x = x0 + 9; g._enter("walking"); await run(9); ok(absf(g.pos.x - x0) > 6, "it walks"); ok(g.feet.all(func(f): return absf(f.at.x - g.pos.x) < 18), "its feet keep up")
+func giant_whale() -> void:
+	var at := Vector2(877, -268); var g := await _meet("old_whale", at); ok(await _hold(g, at, 20, func(): return g.state == "coming", 0), "stillness calls her"); ok(await _hold(g, at, 15, func(): return g.state == "watching", 0), "she arrives"); ok(await _hold(g, at, 40, func(): return _has(g.id, "gaze"), 0), "eye to window (%.0f m)" % at.distance_to((g as OldWhale).eye_at()))
+	var c0: float = main.chart.percent(); await tap("sonar"); await run(.3); ok(_has(g.id, "song"), "she answers sonar"); ok(main.chart.percent() > c0 + .2, "and charts the graveyard"); ok(main.sub.hull > 99, "gentle"); ok(await _hold(g, at, 40, func(): return g.state == "leaving", 1.4), "noise sends her away")
+func giant_jelly() -> void:
+	var g: LanternJelly = await _meet("lantern_jelly", Vector2(1322, -455)); var lo := Vector2(1345, -453.2); ok(await _hold(g, Vector2(1322, -455), 14, func(): return g.phase() < .2, 0), "threads cycle"); main.sub.battery = 20; for i in 240: main.sub.position = Vector3(g.pos.x + 1.5, -453.2, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+	ok(main.sub.battery > 40, "the lantern charges the boat (%d)" % int(main.sub.battery)); ok(_has(g.id, "lantern"), "recorded"); await put(Vector2(g.pos.x + 15, -453)); await run(.2); g.trust = 0
+	ok(await _hold(g, Vector2(g.pos.x + 15, -453), 14, func(): return g.phase() < .1), "wait for the wave"); for i in 330: main.sub.position = Vector3(g.pos.x + 15 - i * .091, -453, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+	ok(_has(g.id, "curtain"), "slipped through unstung"); var h: float = main.sub.hull; ok(await _hold(g, Vector2(g.pos.x + 4, -455), 14, func(): return main.sub.hull < h), "but live threads sting")
+## Stages for the eye. at=octopus|octopus_sleep|octopus_hit|crab|crab_hit|whale|jelly|jelly_live
+func giant_view() -> void:
+	var st := "octopus"
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): st = x.substr(3)
+	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1126.4, -371, 1140, -371], "whale": ["old_whale", 878.4, -268.6, 890, -268], "jelly": ["lantern_jelly", 1326, -453.6, 1338, -449]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
+	var skip := func(sec: float) -> void: for i in int(sec * 60): sub.position = Vector3(at.x, at.y, 0); sub.linear_velocity = Vector3.ZERO; sub.noise = .1; main.eco.time += 1.0 / 60; g.step(1.0 / 60)
+	match st:
+		"octopus": g._enter("stirring"); skip.call(4.3)
+		"octopus_awake": g._enter("stirring"); skip.call(6.4); g._enter("awake"); g.open = .58; skip.call(3.0)
+		"octopus_show": g._enter("stirring"); skip.call(6.4); g._enter("showing"); skip.call(4.0)
+		"octopus_lash", "octopus_slam", "octopus_stones": g._enter("stirring"); skip.call(6.4); g._enter("raging"); g.bout = [st.get_slice("_", 1)]; g.act_t = 1.0; skip.call({"lash": 1.95, "slam": 1.7, "stones": 2.3}[st.get_slice("_", 1)])
+		"crab": skip.call(1.9)
+		"crab_hit": g._enter("striking"); g.act_t = 0; g.struck = true; skip.call(1.75)
+		"whale": g._enter("coming"); skip.call(9.0); skip.call(9.0)
+		"jelly": skip.call(4.0)
+		"jelly_live": skip.call(8.2)
+	print("    state ", g.state, " pos ", g.pos); main.sub.reset_physics_interpolation(); await run(.1); render(true); await run(.3); main._cam = Vector2(q[3], q[4]); main._size = 22.5; main.set_process(false); main.view.place(main._cam, 22.5); main.mood.apply(main._cam); main.scenery.show_near(main._cam, main.view.half()); main.stream.update_view(main._cam, main.view.half()); await shot("g_" + st)
 
 func _stock(full := true) -> void:
 	Game.p.money = 200000; for t in ["reef", "midnight"] + (["kelp", "lumen"] if full else []): Aquarium.build(t)

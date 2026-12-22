@@ -18,7 +18,7 @@ func _ready() -> void: reset()
 
 func reset() -> void:
 	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
-		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
 
 func has_save() -> bool: return FileAccess.file_exists(save_path)
 
@@ -69,7 +69,7 @@ func species_known() -> int: return p.species.values().filter(func(r): return r.
 
 func behaviours_for(id: String) -> Array:
 	return {"school": ["schooling", "scattering"], "loner": ["roaming", "resting", "fleeing"], "turtle": ["roaming", "feeding", "breathing"], "octopus": ["roaming", "camouflaged", "feeding", "fleeing"], "sealion": ["roaming", "playing", "breathing"], "crab": ["roaming", "feeding", "defending territory"],
-		"ray": ["roaming", "feeding", "buried"] if id == "eagle_ray" else ["roaming", "following"], "jelly": ["drifting"], "shark": ["roaming", "investigating", "hunting"], "whale": ["migrating"], "emperor": ["stalking", "investigating", "displaying", "defending territory", "fleeing", "resting"]}[Data.species[id].kind]
+		"ray": ["roaming", "feeding", "buried"] if id == "eagle_ray" else ["roaming", "following"], "jelly": ["drifting"], "shark": ["roaming", "investigating", "hunting"], "whale": ["migrating"], "giant": TALES.get(id, {}).get("_acts", []), "emperor": ["stalking", "investigating", "displaying", "defending territory", "fleeing", "resting"]}[Data.species[id].kind]
 
 ## Applies a scored photograph (see PhotoCamera.assess). Returns what was new about it.
 func add_photo(shot: Dictionary, img: Image) -> Dictionary:
@@ -90,6 +90,7 @@ func add_photo(shot: Dictionary, img: Image) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(photo_dir)); img.save_png(photo_dir + shot.file)
 	if shot.score > r.best: r.best = shot.score; r.best_photo = shot.file
 	p.photos.append(shot); shot.news = news
+	if TALES.has(shot.species) and shot.score >= 50: tale(shot.species, "portrait")
 	if shot.species == "giant_squid":
 		if shot.score >= 50: aim("portrait")
 		if shot.state == "defending territory": aim("defence")
@@ -109,16 +110,32 @@ func available() -> Array:
 func accept(c: String) -> void:
 	p.active.append(c); var g: Dictionary = Data.contracts[c].goal
 	if g.type == "salvage": var n: int = p.landed.filter(func(h): return h.item == g.item).size(); _mark(c, {"n": n}, n >= g.count)      # already in the warehouse counts
-	elif g.type == "research": _mark(c, {}, p.emperor.aims.size() >= g.count)
+	elif g.type == "research": _mark(c, {}, findings(g.of).size() >= g.count)
 	elif g.type == "visit": for x in g.places: if x in p.visited: visit(x)
 	changed.emit()
+
+const TALES := {
+	"ruin_octopus": {"_acts": ["resting", "stirring", "investigating", "offering", "defending territory"], "wake": ["The hill opens its eye", 2200], "gift": ["What it hands to a patient visitor", 3000], "anchors": ["Three anchors, drawn", 4500], "portrait": ["A clear portrait, quality 50+", 2000]},
+	"anvil_crab": {"_acts": ["feeding", "roaming", "displaying", "defending territory", "resting"], "quarry": ["How it quarries basalt", 3600], "belly": ["The safe place beneath it", 3200], "bout": ["Four blows, and it yields", 4200], "portrait": ["A clear portrait, quality 50+", 3600]},
+	"old_whale": {"_acts": ["migrating", "investigating"], "gaze": ["Eye to window", 3200], "song": ["She answers sonar with her own", 2800], "portrait": ["A clear portrait, quality 50+", 2600]},
+	"lantern_jelly": {"_acts": ["drifting", "defending territory"], "lantern": ["The light under the bell gives charge", 5200], "curtain": ["A way through the threads, unstung", 6000], "portrait": ["A clear portrait, quality 50+", 5000]}}
+func findings(of: String) -> Array: return p.emperor.aims if of == "emperor" else p.tales.get(of, [])
+func finding_table(of: String) -> Dictionary: var d: Dictionary = (AIMS if of == "emperor" else TALES[of]).duplicate(); d.erase("_acts"); return d
+func _research(c: String) -> void:
+	var g: Dictionary = Data.contracts[c].goal; if g.type == "research" and not is_ready(c): _mark(c, {}, findings(g.of).size() >= g.count)
+## A finding about one of the great animals. Paid once.
+func tale(of: String, k: String) -> bool:
+	if not p.tales.has(of): p.tales[of] = []
+	if k in p.tales[of]: return false
+	p.tales[of].append(k); var q: Array = TALES[of][k]; p.money += int(q[1]); Sfx.play("discover", .8); toast.emit("Finding: %s. Grant %s" % [q[0], Style.money(q[1])], "good"); for c in p.active: _research(c)
+	changed.emit(); return true
 
 const AIMS := {"signs": ["Evidence of its strength", 1200], "portrait": ["A clear portrait, quality 50+", 2500], "defence": ["Its defences, recorded or survived", 2000], "tag": ["A tracking tag attached", 2500], "sample": ["A tissue sample brought home", 1800], "court": ["Where it sleeps", 3000]}
 ## A finding about the Emperor. Each is paid once, whatever else happens on the dive.
 func aim(id: String, _survived := false) -> bool:
 	if id in p.emperor.aims: return false
 	p.emperor.aims.append(id); p.money += int(AIMS[id][1]); Sfx.play("discover", .8); toast.emit("Finding: %s. Grant %s" % [AIMS[id][0], Style.money(AIMS[id][1])], "good")
-	for c in p.active: if Data.contracts[c].goal.type == "research" and not is_ready(c): _mark(c, {}, p.emperor.aims.size() >= Data.contracts[c].goal.count)
+	for c in p.active: _research(c)
 	changed.emit(); return true
 
 # ------------------------------------------------------------ salvage
@@ -150,7 +167,7 @@ func progress_text(c: String) -> String:
 		"species": return "%d of %d species photographed" % [q.get("list", []).size(), g.count]
 		"visit": return ", ".join(g.places.map(func(x): return ("%s done" if x in q.get("list", []) else "%s") % place_name(x)))
 		"salvage": return "%s landed: %d of %d" % [Data.items[g.item].name, int(q.get("n", 0)), g.count]
-		"research": return "%d of %d findings: %s" % [p.emperor.aims.size(), g.count, ", ".join(AIMS.keys().map(func(k): return AIMS[k][0].to_lower() + (" done" if k in p.emperor.aims else "")))]
+		"research": return "%d of %d findings: %s" % [findings(g.of).size(), g.count, ", ".join(finding_table(g.of).keys().map(func(k): return finding_table(g.of)[k][0].to_lower() + (" done" if k in findings(g.of) else "")))]
 		"behaviour": return "Photograph it " + " or ".join(g.states)
 	return "Photograph needed" + ("" if g.get("count", 1) < 2 else ", %d in frame" % g.count) + ("" if not g.has("min_score") else ", quality %d+" % g.min_score)
 

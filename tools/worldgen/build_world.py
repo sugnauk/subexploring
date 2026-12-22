@@ -61,7 +61,7 @@ def blocks(X, Y, Z, size, seed):
     return hash3(i, j, k, seed + 2) - .5
 
 
-def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None, world=False, seal=None):
+def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None, world=False, seal=None, hollow=None):
     """d2: rock sdf in plane (neg inside); floor: height per column. -> solid field (neg inside), rock mask"""
     shp = (len(xs), len(ys), len(zs))
     vnoise = (lambda sh, c, sd: anoise((xs[0], ys[0], zs[0]), sh, c, sd)) if world else globals()["vnoise"]
@@ -85,6 +85,7 @@ def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None, world=False, se
     r[:, :, -1] = np.maximum(r[:, :, -1], .5)
     if floor is None: return r, r < 9
     f = Y - floor[:, None, None] + np.where(zs > 0, zs * .16, zs * .02)[None, None, :] + vnoise(shp, (9, 9, 5), seed + 6) * .35
+    if hollow is not None: f = np.maximum(f, (3 - hollow)[:, :, None])           # great rooms open below the general floor
     k = 1.1  # smooth union so rock sinks into sand
     h = np.clip(.5 + .5 * (r - f) / k, 0, 1)
     return r * (1 - h) + f * h - k * h * (1 - h) * .5, r < f
@@ -223,8 +224,8 @@ def carve_tile(job):
     i, j = job; a, b = np.s_[i:min(i + TILE, nx)], np.s_[j:min(j + TILE, ny)]
     d, f = D2[a, b], FL[a]; near = np.abs(d).min() < 13 or np.abs(YS[b][None] - f[:, None]).min() < 5
     if not near:
-        FIELD[a, b] = np.minimum(d, YS[b][None] - f[:, None])[:, :, None].clip(-6, 6); ROCK[a, b] = 1; return
-    F, R = carve(d, f, XS[a], YS[b], zs, slope=SL[a, b], world=True, seal=L.sealed(*np.meshgrid(XS[a], YS[b], indexing="ij")).astype(np.float32))
+        FIELD[a, b] = np.minimum(d, np.maximum(YS[b][None] - f[:, None], 3 - VD[a, b]))[:, :, None].clip(-6, 6); ROCK[a, b] = 1; return
+    F, R = carve(d, f, XS[a], YS[b], zs, slope=SL[a, b], world=True, seal=L.sealed(*np.meshgrid(XS[a], YS[b], indexing="ij")).astype(np.float32), hollow=VD[a, b])
     FIELD[a, b] = F; ROCK[a, b] = R * (1 - L.sandy(*np.meshgrid(XS[a], YS[b], indexing="ij")))[:, :, None]
 
 
@@ -254,11 +255,11 @@ def region_chunk(args):
 
 
 def main():
-    global FARR, FIELD, ROCK, D2, FL, SL, XS, YS
+    global FARR, FIELD, ROCK, D2, FL, SL, XS, YS, VD
     os.makedirs(OUT, exist_ok=True)
     xs, ys = np.linspace(L.X0, L.X1, nx, dtype=np.float32), np.linspace(L.Y0, L.Y1, ny, dtype=np.float32)
     X, Y = np.meshgrid(xs, ys, indexing="ij"); XS, YS = xs, ys
-    D2 = L.rock(X, Y).astype(np.float32); FL = fl = L.floor(xs).astype(np.float32); SL = L.back(X, Y).astype(np.float32)
+    D2 = L.rock(X, Y).astype(np.float32); FL = fl = L.floor(xs).astype(np.float32); SL = L.back(X, Y).astype(np.float32); VD = L.hollow(X, Y).astype(np.float32)
     FIELD, ROCK = shared("field", np.float32), shared("rock", np.float32)
     with ProcessPoolExecutor(4) as ex:
         reef = ex.submit(carve_reef, 0); list(ex.map(carve_tile, [(i, j) for i in range(0, nx, TILE) for j in range(0, ny, TILE)])); F2, R2, w = reef.result()
@@ -284,6 +285,7 @@ def main():
     from scipy.ndimage import gaussian_filter, distance_transform_edt
     wet = slab[1:-1, 1:-1] > 0
     sky = np.logical_and.accumulate(wet[:, ::-1], axis=1)[:, ::-1]          # water with a clear column to the surface
+    sky |= L.rooms(X, Y) < 1.5                                              # rooms this size read as open water
     blur = lambda a: gaussian_filter(a.astype(np.float32), 4.5 / H, mode="nearest")
     wide = (blur(sky) + .02) / (blur(wet) + .02)
     FARR = distance_transform_edt(~wet); deep = np.clip(FARR * H * 50, 0, 255).astype(np.uint8)
@@ -303,7 +305,7 @@ def main():
     hero = []
     for kind, x, y, z, s, yaw, tilt in L.HERO: hero.append((kind, x, snap(x, y, z), z, s, yaw, tilt, .5))
     idx["hero"] = group(hero)
-    idx["layers"] = L.LAYERS
+    idx["layers"] = L.LAYERS; idx["deeps"] = L.DEEPS
     Q = L.Q; drop = lambda x, y, z=0: round(float(snap(x, y, z)), 2)
     idx["clams"] = [[x, drop(x, y, z), z, s, p, i] for i, (x, y, z, s, p) in enumerate(Q.CLAMS)]
     idx["vault"], idx["lava"], idx["heat"], idx["lamps"], idx["shafts"] = Q.VAULT, Q.LAVA, Q.HEAT, Q.LAMPS, Q.SHAFTS

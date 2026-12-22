@@ -72,7 +72,7 @@ func _dress() -> void:
 		while stream.clearance(p) > .2 and p.y > at.y - half().y + 1.0: p.y -= .2
 		piece.position = Vector3(p.x, p.y - box.position.y * k - .1, 1.2); piece.rotation = Vector3(0, -.4, .06)
 	if show != "":
-		ghost = MeshInstance3D.new(); ghost.mesh = eco.mesh_of(show if show != "giant_squid" else "giant_squid"); var d: Dictionary = Data.species[show]; var ln: float = ghost.mesh.get_aabb().size.x
+		ghost = MeshInstance3D.new(); ghost.mesh = eco.mesh_of(show if show != "ruin_octopus" else "titan_head"); var d: Dictionary = Data.species[show]; var ln: float = ghost.mesh.get_aabb().size.x
 		ghost.scale = Vector3.ONE * (half().x * .85 / maxf(ln, .1)); _ghost_mat = Submarine.rig_mat({"rig": {"whale": 4, "emperor": 3}.get(d.kind, int(d.rig)), "body": ln, "beat": minf(float(d.get("beat", 2.0)), 3.0), "amp": .08, "ghost": 1.0}); ghost.material_override = _ghost_mat
 		ghost.extra_cull_margin = 40; ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; world.add_child(ghost)
 

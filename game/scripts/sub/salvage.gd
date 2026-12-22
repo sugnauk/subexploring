@@ -162,7 +162,7 @@ func _under(p: Vector2) -> Dictionary:
 	for a in main.eco.active:
 		if a is School:
 			for i in a.n: var d := Vector2(a.P[i].x, a.P[i].y).distance_to(p); if d < bd and absf(a.P[i].z) < 5.0: bd = d; best = {"a": a, "i": i}
-		elif a.mesh.visible and not a.def.kind in ["whale", "emperor"]: var d: float = a.plan().distance_to(p) - a.radius() * .5; if d < bd and absf(a.pos.z) < 6.0: bd = d; best = {"a": a, "i": -1}
+		elif a.mesh.visible and not a.def.kind in ["whale", "emperor", "giant"]: var d: float = a.plan().distance_to(p) - a.radius() * .5; if d < bd and absf(a.pos.z) < 6.0: bd = d; best = {"a": a, "i": -1}
 	return best
 
 func _refuse(q: Dictionary) -> String:

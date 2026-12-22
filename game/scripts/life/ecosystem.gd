@@ -15,10 +15,14 @@ var night := 0.0
 var sites: Array = []          # {id, at, seed, node}
 var active: Array = []
 signal shed(item: String, uid: String, at: Vector2)
+signal charted(at: Vector2, r: float)
 var pen := Rect2()            # set in an aquarium: nobody leaves
 func within(p: Vector2, m: float) -> Vector2: return Vector2(clampf(p.x, pen.position.x + m, pen.end.x - m), clampf(p.y, pen.position.y + m * .6, pen.end.y - m * .8))
 var pinged := false            # active sonar this tick
 var torch := false
+func giant_near(p: Vector2, r := 60.0) -> Giant:
+	for a in active: if a is Giant and (a.stage as Rect2).grow(10).has_point(p) and a.plan().distance_to(p) < r: return a
+	return null
 func emperor() -> Emperor:
 	for a in active: if a is Emperor: return a
 	return null
@@ -88,19 +92,29 @@ func nearest_school(p: Vector2, r: float) -> School:
 
 func update_sites(at: Vector2) -> void:
 	for s in sites:
-		var whale: bool = Data.species[s.id].kind in ["whale", "emperor"]; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
+		var whale: bool = Data.species[s.id].kind in ["whale", "emperor", "giant"]; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
 		if int(s.get("gone", 0)) > Game.p.days: continue
 		if near and s.node == null:
-			var nd: Node3D = School.new() if Data.species[s.id].kind == "school" else (Emperor.new() if s.id == "giant_squid" else Creature.new())
+			var nd: Node3D = School.new() if Data.species[s.id].kind == "school" else _new_animal(s.id)
 			add_child(nd); nd.setup(self, s.id, s.at, s.seed); s.node = nd; active.append(nd)
 		elif s.node and s.at.distance_to(at) > (170.0 if whale else SIM_RANGE + 14) and _pos(s.node).distance_to(at) > SIM_RANGE:
 			active.erase(s.node); s.node.queue_free(); s.node = null
+
+func _new_animal(id: String) -> Creature:
+	match id:
+		"giant_squid": return Emperor.new()
+		"ruin_octopus": return RuinOctopus.new()
+		"anvil_crab": return AnvilCrab.new()
+		"old_whale": return OldWhale.new()
+		"lantern_jelly": return LanternJelly.new()
+	return Creature.new()
 
 static func _pos(n: Node3D) -> Vector2: return n.center if n is School else n.plan()
 
 func step(dt: float) -> void:
 	time += dt
 	for a in active: a.step(dt)
+	pinged = false
 
 ## Everything photographable or audible right now.
 func subjects() -> Array:

@@ -15,4 +15,13 @@
 
 Also built, beyond the original phases: Kelp Cathedral, Garden of Coral Trees, Clam Lagoon, the Fallen Albatross (flying boat), Echo Caverns, the Lumen Garden.
 
+Bosses, one at a time (shared base `life/giant.gd`):
+
+| Boss | Place | State |
+|---|---|---|
+| City Octopus | The Sleeping City, 280 m | Built: own model file, hide shader, three-anchor encounter (lash, slam, thrown stones), calm route, findings, contract |
+| Anvil Crab | Anvil Flats, 3,800 m | Draft: model, walking, warning, one attack. Needs its own full pass |
+| The Old Whale | The Silent Fleet, 1,300 m | Draft: visits, answers sonar. Needs detail and scenery |
+| Cathedral Jelly | Cathedral Deep, 9,600 m | Draft: thread waves, charging light. Core still too bright |
+
 Next candidates: the hydrothermal vents painting with mining equipment, the wreck exterior painting, the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.

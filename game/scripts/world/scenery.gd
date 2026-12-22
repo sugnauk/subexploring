@@ -77,7 +77,7 @@ func _lamp(x: float, y: float, z: float, c: String, e: float, r: float) -> OmniL
 	_place(o, Vector2(x, y), r); return o
 func _wall(at: Vector2, half: Vector2) -> StaticBody3D:
 	var b := StaticBody3D.new(); b.collision_layer = 1; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(half.x * 2, half.y * 2, 6); c.shape = s; b.position = Vector3(at.x, at.y, 0); b.add_child(c); add_child(b); return b
-func _plume(s: float, n: int) -> GPUParticles3D:
+static func _plume(s: float, n: int) -> GPUParticles3D:
 	var p := GPUParticles3D.new(); p.amount = n; p.lifetime = 7.0; p.preprocess = 7.0; p.randomness = .3; var m := ParticleProcessMaterial.new(); m.direction = Vector3(.12, 1, 0); m.spread = 9; m.initial_velocity_min = 1.5 * s ** .6; m.initial_velocity_max = 2.6 * s ** .6; m.gravity = Vector3(.12, .1, 0); m.scale_min = 1.4 * s; m.scale_max = 2.6 * s
 	var c := CurveTexture.new(); var cv := Curve.new(); cv.max_value = 2.0; cv.add_point(Vector2(0, .35)); cv.add_point(Vector2(1, 1.8)); c.curve = cv; m.scale_curve = c; m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; m.emission_sphere_radius = .3 * s; p.process_material = m
 	var q := QuadMesh.new(); q.size = Vector2.ONE; p.draw_pass_1 = q; p.material_override = WorldStream._mat("smoke"); p.visibility_aabb = AABB(Vector3(-20, -5, -5), Vector3(40, 50, 10)); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return p

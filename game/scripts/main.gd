@@ -45,7 +45,7 @@ func _apply_settings() -> void:
 func _load_world() -> void:
 	for a in eco.active: a.queue_free()
 	eco.active.clear(); eco.sites.clear(); eco.populate(int(Game.p.seed)); chart.mask = PackedByteArray(); chart.setup(stream); salvage.populate(); scenery.reset()
-	if not eco.shed.is_connected(salvage.spawn): eco.shed.connect(salvage.spawn)
+	if not eco.shed.is_connected(salvage.spawn): eco.shed.connect(salvage.spawn); eco.charted.connect(func(at, r): for i in 40: chart.see(at + Vector2.from_angle(i * 2.4) * r * sqrt(i / 40.0), 16.0))
 
 func _place_sub(at: Vector2) -> void:
 	if sub: sub.queue_free()
@@ -172,7 +172,10 @@ func _dive(dt: float, pos: Vector2) -> void:
 	act = dock if prompt != "" else Callable()
 	if salvage.towing: prompt = salvage.prompt(); act = salvage.bag if salvage.can_bag() else Callable()
 	elif prompt == "" and pos.y > -2.6: prompt = "%s  Signal the tender for a lift home" % (Settings.key_name("interact") if not Settings.using_pad else "B"); act = _tender
-	_emperor(pos)
+	_emperor(pos); var big := eco.giant_near(pos); if big and big.can_tug(pos):
+		prompt = "Hold %s  %s" % [Settings.key_name("interact") if not Settings.using_pad else "B", big.tug_text()]; act = Callable()
+		if Input.is_action_pressed("interact"): big.tug(dt)
+	elif big and big.hint != "" and prompt == "": prompt = big.hint
 	var here := ""
 	for l in stream.index.landmarks: if pos.distance_to(Vector2(l.x, l.y)) < l.r: here = l.id
 	if here != "" and here != _near:
@@ -182,7 +185,9 @@ func _dive(dt: float, pos: Vector2) -> void:
 	_hyd -= dt
 	if _hyd <= 0:
 		_hyd = 13.0
-		for a in eco.active: if a.def.kind in ["whale", "emperor"] and a.mesh.visible: var d: float = a.plan().distance_to(pos); if d < 170: Sfx.play("whale" if randf() < .6 and a.id == "sperm_whale" else ("clicks" if a.id == "sperm_whale" else "squid"), (1.0 - d / 175.0) * clampf(1.25 - sub.noise, .25, 1) * .9)
+		for a in eco.active:
+			if a.def.kind == "giant" and not a.heard(): continue
+			if a.def.kind in ["whale", "emperor", "giant"] and a.mesh.visible: var d: float = a.plan().distance_to(pos); if d < 170: Sfx.play("whale" if randf() < .6 and a.id in ["sperm_whale", "old_whale"] else ("clicks" if a.id in ["sperm_whale", "old_whale"] else {"anvil_crab": "creak", "lantern_jelly": "whale"}.get(a.id, "squid")), (1.0 - d / 175.0) * clampf(1.25 - sub.noise, .25, 1) * .9)
 		if sub.depth() > sub.def.max_depth * .9: Sfx.play("creak", .7)
 
 ## From open water at the surface the harbour tender brings boat and cargo home.
@@ -213,6 +218,8 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 		var e := eco.emperor()
 		if e and e.veil < .97 and e.state != "flee" and pos.distance_to(e.plan()) < 62.0:
 			var low: bool = e.state == "lair"; size = maxf(size, 24.0 if low else 33.5); var h := size * view.aspect() * .5; want = pos + Vector2(clampf((e.pos.x - pos.x) * .54, -h + 9.0, h - 9.0), clampf((e.pos.y - pos.y) * .3, -6, 6)) + _look * .3
+		var gi := eco.giant_near(pos)
+		if gi and gi.veil < .9: size = maxf(size, gi.view_size); var h := size * view.aspect() * .5; var o := Vector2(gi.pos.x, gi.pos.y) + gi.frame - pos; want = pos + Vector2(clampf(o.x * .62, -h + 9.0, h - 9.0), clampf(o.y * .62, -size * .5 + 6.0, size * .5 - 6.0)) + _look * .25
 		for a in eco.active:       # pull back for giants
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
