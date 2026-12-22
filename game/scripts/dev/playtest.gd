@@ -671,3 +671,11 @@ func ui() -> void:
 	for i in 80: main.cam_tool.center = main.view.warp(t.pos) + Vector2(1, -.6); main._cam = main.cam_tool.center; await get_tree().physics_frame
 	main.cam_tool.focus = 1; main.cam_tool.ev = main.cam_tool.ideal_ev(t.plan()); await shot("08_camera"); render(true); await RenderingServer.frame_post_draw; main.cam_tool.target = main.cam_tool._pick(); main.cam_tool.shoot(); await run(.8); await shot("09_photo_card"); await tap("camera"); press("secondary", false); await run(4); main.pause_with("journal"); await shot("10_journal"); main.resume(); main.pause_with("map"); await shot("11_map")
 
+
+## Every boat in the same water, for comparison with the painted line-ups. at=<id>,<id>
+func fleet_view() -> void:
+	main.begin(); main.cast_off(); var pick := "minnow,manta,nautilus,hermit,orca,ghost,leviathan,charon"
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): pick = x.substr(3)
+	for k in pick.split(","):
+		if not k in Game.p.owned_subs if Game.p.has("owned_subs") else false: Game.p.owned_subs.append(k)
+		Game.p.sub = k; main.refit(); main.sub.docked = false; strong(); main.sub.face_dir = 1; main.sub.facing = 1; await put(Vector2(98, -9.5)); main.hud.toasts.clear(); await run(1.5); main.sub.position = Vector3(98, -9.5, 0); main._cam = Vector2(100, -9.5); await shot("fl_" + k)

@@ -34,26 +34,20 @@ var cool := 0.0
 var _way := 0
 var _beat := 0.0
 var _was_lit := true
-var _eyes: Array = []
 var _fill: OmniLight3D
 var _drop := 0
 
 func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
 	eco = e; id = sid; def = Data.species[sid]; home = at; rng.seed = sd; size_k = 1.0; variant = 0
 	pos = Vector3(LAIR.x, LAIR.y, -5.5); state = "lair"; cool = 0.0
-	var s: Node3D = (load("res://models/emperor.glb") as PackedScene).instantiate(); var got := {}
-	for c in s.find_children("*", "MeshInstance3D", true, false): got[String(c.name)] = c.mesh
-	s.free()
-	mat = Submarine.rig_mat({"rig": 8, "body": 26.0, "grain": .34}); mesh = _part(got.Body, mat, self)
-	for z in [1.0, -1.0]:
-		var ball := Node3D.new(); ball.position = Vector3(.05, .18, 1.52 * z); ball.rotation.y = 0.0 if z > 0 else PI; add_child(ball)
-		_part(got.Eye, Submarine.rig_mat({"glow": .8}), ball); var pu := _part(got.Pupil, Submarine.rig_mat({"glow": .9}), ball); _eyes.append(pu)
+	skin = JSON.parse_string(FileAccess.get_file_as_string("res://art/squid/squid.json"))
+	mat = _paint("body"); mesh = _part(_sheet("body", 0.0), mat, self); mat.set_shader_parameter("rig", 3); mat.set_shader_parameter("mpp", 1.0 / PPM / BULK)
+	var pm := _paint("pupil"); pupil = _part(_sheet("pupil", 0.0), pm, self)
 	_fill = OmniLight3D.new(); _fill.light_color = Color("ffc4b0"); _fill.omni_range = 30; _fill.light_energy = 0.0; _fill.omni_attenuation = .8; add_child(_fill); _fill.position = Vector3(3, 6, 12)
-	var am := WorldStream.glb_mesh("res://models/emperor_arm.glb"); var tm := WorldStream.glb_mesh("res://models/emperor_tentacle.glb")
 	# base = angle round the crown; fan = heading in the picture plane; z = the depth it settles at
-	for q in [[1.45, .74, 1.0, -7.0], [.75, .46, -1.0, -3.0], [.15, .22, 1.0, -.6], [-.55, -.18, -1.0, .2], [-1.2, -.52, 1.0, -1.6], [-1.75, -.80, -1.0, -6.0], [2.4, .40, -1.0, -11.0], [-2.5, -.36, 1.0, -10.0], [.5, .06, 1.0, -2.0], [-.9, -.30, -1.0, -3.4]]:
-		var tent := arms.size() > 7; var m := Submarine.rig_mat({"rig": 9, "body": 34.0 if tent else 24.0, "grain": .30, "flip": 1.0})
-		var mi := _part(tm if tent else am, m, self); mi.top_level = true; mi.global_transform = Transform3D.IDENTITY
+	for q in [[1.45, .50, 1.0, -7.0], [.75, .32, -1.0, -3.0], [.15, .16, 1.0, -.6], [-.55, -.13, -1.0, .2], [-1.2, -.36, 1.0, -1.6], [-1.75, -.54, -1.0, -6.0], [2.4, .28, -1.0, -11.0], [-2.5, -.25, 1.0, -10.0], [.5, .06, 1.0, -2.0], [-.9, -.30, -1.0, -3.4]]:
+		var tent := arms.size() > 7; var k: String = "arm_" + BRUSH[arms.size()]; var m := _paint(k); m.set_shader_parameter("rig", 9)
+		var mi := _part(_ribbon(k, FLIP[arms.size()]), m, self); mi.top_level = true; mi.global_transform = Transform3D.IDENTITY
 		var P := PackedVector3Array(); P.resize(N); P.fill(pos)
 		arms.append({"P": P, "L": 30.0 if tent else rng.randf_range(21.0, 25.0), "len": 1.0, "base": q[0], "fan": q[1], "curl": q[2], "ph": rng.randf() * 6.28, "z": q[3], "mat": m, "mesh": mi, "tent": tent})
 	_pose_all(1.0, true); _show()
@@ -61,6 +55,32 @@ func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
 func _part(m: Mesh, mt: ShaderMaterial, to: Node3D) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mt; i.custom_aabb = AABB(Vector3(-4000, -4000, -200), Vector3(8000, 8000, 400)); to.add_child(i); return i
 
+## The animal is its painting (art/paint/squid.py): a body, a pupil that follows you, and arms swept along the simulated curves.
+const PPM := 28.0
+const PAINTED_AT := PI + .28          # where the painted arms point
+const BRUSH := ["b", "a", "c", "d", "d", "b", "a", "b", "t", "t"]
+const FLIP := [1.0, 1.0, 1.0, 1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0]
+var skin: Dictionary
+var pupil: MeshInstance3D
+func _paint(k: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/painted.gdshader"); m.set_shader_parameter("art", load("res://art/squid/%s.png" % k)); m.set_shader_parameter("day", 0.0); m.set_shader_parameter("hide_tint", .5); m.set_shader_parameter("wake", 1.0); m.set_shader_parameter("crisp", .2)
+	if skin[k].has("size"): m.set_shader_parameter("page", Vector2(skin[k].size[0], skin[k].size[1]))
+	return m
+## A cut-out turned so that its arms point along +X and its back is down, as the body frame has it when it faces left.
+func _sheet(k: String, z: float) -> Mesh:
+	var q: Dictionary = skin[k]; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var nx := 28 if k == "body" else 1; var ny := 12 if k == "body" else 1
+	for i in nx: for j in ny:
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var uv := Vector2((i + c.x) / nx, (j + c.y) / ny); var w := Vector2(uv.x * q.size[0] - q.pivot[0], q.pivot[1] - uv.y * q.size[1]) / PPM / BULK; var l := w.rotated(-PAINTED_AT) if k == "body" else w.rotated(-PAINTED_AT)
+			st.set_uv(uv); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(l.x, -l.y, z))
+	return st.commit()
+func _ribbon(k: String, turned: float) -> Mesh:
+	var q: Dictionary = skin[k]; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var wide: Array = q.wide; var n := 110; var rows := 6
+	for i in n: for j in rows:
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var u := (i + c.x) / n; var v := (j + c.y) / rows; var f := u * (wide.size() - 1); var g := mini(int(f), wide.size() - 2); var w: float = lerpf(wide[g], wide[g + 1], f - g) / PPM; var y := 1.0 - v * 2.0
+			st.set_uv(Vector2(u, v)); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(u, y * w * turned, .5 * w * sqrt(maxf(1.0 - y * y, 0.0))))
+	return st.commit()
 func radius() -> float: return 3.4
 func label() -> String: return LABEL[state]
 func near() -> bool: return veil < .75
@@ -271,19 +291,23 @@ func _pose(a: Dictionary, i: int, root: Vector3, sp: Vector2) -> PackedVector3Ar
 			out[j] = out[j].lerp(q, warm)
 	return out
 
-func _basis() -> Basis: return Basis(Vector3.BACK, ang) * Basis(Vector3.RIGHT, roll + .22 * signf(cos(roll) + .001))
+## A sheet is never shown edge on: it turns over quickly past the thin part.
+func _basis() -> Basis: var c := cos(roll); return Basis(Vector3.BACK, ang) * Basis(Vector3.RIGHT, acos(clampf(signf(c + .0001) * maxf(absf(c), .30), -1, 1)))
 
+## Painting pixels from the eye -> the body sheet's own frame, in pixels, as the shader bends it (y down).
+func _local(p: Vector2) -> Vector2: var l := Vector2(p.x, -p.y).rotated(-PAINTED_AT); return l
 func _show() -> void:
 	transform = Transform3D(_basis().scaled(Vector3.ONE * BULK), pos); var vis := veil < .985; mesh.visible = vis; effort = .5 + vel.length() * .1
 	_fill.light_energy = (1.0 - veil) * (3.4 + flush * 1.2 + shine * 1.0); var c4 := Vector4(0, effort, .5, 0)
-	var look := (eco.sub.planar() - plan()).normalized() if eco.sub else Vector2.LEFT; var lk := (_basis().inverse() * Vector3(look.x, look.y, 0))
-	for i in 2:
-		var pu: MeshInstance3D = _eyes[i]; var sx := 1.0 if i == 0 else -1.0; pu.position = pu.position.lerp(Vector3(lk.x * sx * .24, lk.y * .22, 0), .06)
-		var bright := eco.sub != null and eco.sub.lights; pu.scale = pu.scale.lerp(Vector3(.85, .85, 1.0) if bright else Vector3(1.45, 1.45, 1.02), .03); (pu.get_parent() as Node3D).visible = vis
-		for k in pu.get_parent().get_children(): k.material_override.set_shader_parameter("hide", veil * .9 if veil > .02 else 0.0)
-	var h := veil * .92 if veil > .02 else 0.0
-	mat.set_shader_parameter("custom", c4); mat.set_shader_parameter("hide", h); mat.set_shader_parameter("flush", flush); mat.set_shader_parameter("key", .42 * (1.0 - veil)); mat.set_shader_parameter("shine", shine)
+	var look := (eco.sub.planar() - plan()).normalized() if eco.sub else Vector2.LEFT; var lk := (_basis().inverse() * Vector3(look.x, look.y, 0)); pupil.visible = vis
+	pupil.position = pupil.position.lerp(Vector3(lk.x * .13, lk.y * .11, .06 * signf(cos(roll))), .06); pupil.scale = pupil.scale.lerp(Vector3.ONE * (.82 if eco.sub != null and eco.sub.lights else 1.12), .03)
+	mat.set_shader_parameter("custom", c4); mat.set_shader_parameter("flush", flush)
+	for m in [mat, pupil.material_override]: m.set_shader_parameter("lost", veil * .94 if veil > .02 else 0.0); m.set_shader_parameter("glow", .10 + shine * .35)
+	var A := PackedVector4Array(); var B := PackedVector4Array(); A.resize(8); B.resize(8);
+	for i in 3:          # the mantle ripples from the collar to the tip of the fins
+		var at := Vector2(170 + i * 280, -50 - i * 80); var l := _local(at); var d := (_local(at + Vector2(100, -29)) - l).normalized(); A[i] = Vector4(l.x, l.y, d.x, d.y); B[i] = Vector4(260.0, sin(t * (1.5 + effort) - i * 1.1) * (.035 + .02 * i) * (1.0 + minf(vel.length() * .12, 1.0)), 1e5, 0)
+	mat.set_shader_parameter("bend_a", A); mat.set_shader_parameter("bend_b", B); mat.set_shader_parameter("bend_n", 3)
 	for a in arms:
 		var sp4 := PackedVector4Array(); sp4.resize(N)
 		for j in N: sp4[j] = Vector4(a.P[j].x, a.P[j].y, a.P[j].z, 0)
-		a.mat.set_shader_parameter("spine", sp4); a.mat.set_shader_parameter("hide", h * .9); a.mat.set_shader_parameter("flush", flush); a.mat.set_shader_parameter("key", (.42 if a.z > -5.0 else .12) * (1.0 - veil)); a.mat.set_shader_parameter("shine", shine); a.mat.set_shader_parameter("flip", 1.0 if a.curl > 0 else -1.0); a.mesh.visible = vis
+		a.mat.set_shader_parameter("spine", sp4); a.mat.set_shader_parameter("lost", clampf(veil * .94 + clampf((-a.z - 5.0) * .07, 0, .5), 0, 1)); a.mat.set_shader_parameter("flush", flush); a.mat.set_shader_parameter("glow", shine * .35); a.mesh.visible = vis

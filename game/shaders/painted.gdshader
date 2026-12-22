@@ -28,6 +28,7 @@ uniform float crisp = 0.0;        // for a piece laid over its own paint: no vei
 uniform vec4 custom = vec4(0.0);  // w: how far it has taken the rock's colour
 uniform float variant = 0.0;      // 1 albino 2 golden 3 melanistic
 uniform float school = 0.0;       // one of many: a MultiMesh of painted fish
+uniform float near = 0.0;         // 1: right in front of you, so the water does not veil it
 uniform float lost = 0.0;         // 1: only water left
 uniform float gone = 0.0;         // eaten away from its faintest paint
 uniform float mpp = .033;         // rig 3: metres per painting pixel, and the handles it bends about
@@ -97,7 +98,7 @@ void fragment() {
 	pulse += beat.x + beat.y * sin(g_time * beat.z + wp.x * .5) + run.z * exp(-(UV.x * page.x - run.x) * (UV.x * page.x - run.x) / max(run.y * run.y, 1.0));
 	pulse += glow + charge * .6 * (.2 + .8 * step(.55, noise2(wp.xy * 1.3 + g_time * 9.0)) * smoothstep(.12, .5, c.b)); c = mix(c, vec3(.62, .92, 1.0) * (.35 + dot(c, vec3(.4))), clamp(charge * .35, 0.0, .6));
 	float hour = day > 0.0 ? mix(.55, 1.0, clamp(g_env.x / max(day, .001), 0.0, 1.0)) : 1.0; vec3 lin = to_lin(c);
-	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - (day > .5 ? .075 : .03)) * 3.0, 0.0, .5));
+	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - (day > .5 ? .075 : .03)) * 3.0, 0.0, .5) * (1.0 - near));
 	veil *= 1.0 - lost;
 	ALBEDO = lin * .35 * veil; EMISSION = mix(water_at(sp), lin * (hour + pulse * 1.6), veil) + sonar_echo(wp, wn) * .6;
 	NORMAL = safe_n(mat3(VIEW_MATRIX) * wn); ROUGHNESS = 1.0;

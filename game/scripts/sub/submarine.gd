@@ -78,24 +78,40 @@ func _build_model() -> void:
 	var hullm := rig_mat({"grain": .10}); hull_mat = hullm
 	for c in model.find_children("*", "MeshInstance3D", true, false):
 		parts[String(c.name)] = c; c.material_override = hullm
-	_head_y = parts.Head.position.y
+	_head_y = parts.Head.position.y; _build_skin()
 	_lens_mat = rig_mat(); parts.Lens.material_override = _lens_mat
 	_beacon_mat = rig_mat(); parts.Beacon.material_override = _beacon_mat
 	var g := ShaderMaterial.new(); g.shader = load("res://shaders/glass.gdshader"); g.set_shader_parameter("dome", Vector4(rig.sill[0], rig.sill[1], rig.bow - .65, rig.radius)); g.set_shader_parameter("smoked", 1.0 if id == "ghost" else 0.0); parts.Glass.material_override = g
 	parts.Glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam_mat = ShaderMaterial.new(); _beam_mat.shader = load("res://shaders/beam.gdshader")
-	for y in rig.lamps:
+	for y in painted.lamps:
 		var b := MeshInstance3D.new(); var im := QuadMesh.new(); im.size = Vector2(17, 9.6); im.center_offset = Vector3(8.5, 0, 0); b.mesh = im
 		b.position = Vector3(rig.bow, y, .4); b.material_override = _beam_mat; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		model.add_child(b); beams.append(b)
-	for y in rig.lamps:
+	for y in painted.lamps:
 		var h := halo(Color(1, .78, .42), 1.9); h.position = Vector3(rig.bow + .05, y, .75); model.add_child(h); _halos.append(h)
-	_beacon_halo = halo(Color(1, .08, .1), 1.7); _beacon_halo.position = Vector3(0, .84, .2); parts.Beacon.add_child(_beacon_halo)
+	_beacon_halo = halo(Color(1, .08, .1), 1.7); _beacon_halo.position = Vector3(painted.beacon[0], painted.beacon[1], .6); skin.add_child(_beacon_halo)
 	spot = SpotLight3D.new(); spot.position = Vector3(rig.bow - .2, -.2, 1.0); spot.rotation_degrees = Vector3(0, -90 + 4, 0); spot.spot_range = 17; spot.spot_angle = 21
 	spot.spot_attenuation = .7; spot.spot_angle_attenuation = .6; spot.light_color = Color("ffdf9c"); spot.light_energy = 9.0; spot.shadow_enabled = true; spot.shadow_bias = .15
 	model.add_child(spot)
 	var glow := OmniLight3D.new(); glow.position = Vector3(rig.sill[0] + .8, .5, 1.6); glow.omni_range = 2.4; glow.light_color = Color("8ff0ff"); glow.light_energy = .8; model.add_child(glow)
 	bubbles = make_bubbles(46, 2.6); bubbles.position = Vector3(rig.stern, 0, .2); model.add_child(bubbles)
+
+## The boat as painted (art/paint/fleet.py). The modelled one stays as the frame that lamps, claw and cargo hang from.
+static var _fleet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fleet/fleet.json"))
+var skin: Node3D
+var blades: MeshInstance3D
+var blades_b: MeshInstance3D
+func _blade(k: float) -> float: return k if absf(k) > .1 else .1
+var painted: Dictionary
+func _build_skin() -> void:
+	painted = _fleet[id]; for k in parts: parts[k].visible = false
+	skin = Node3D.new(); add_child(skin); _sheet(id, painted.hull, .15)
+	if painted.has("prop"): blades = _sheet(id + "_prop", painted.prop, .10); blades_b = _sheet(id + "_prop", painted.prop, .05)
+func _sheet(file: String, q: Dictionary, z: float) -> MeshInstance3D:
+	var u: float = painted.mpp; var m := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(q.size[0], q.size[1]) * u; qm.center_offset = Vector3((q.size[0] * .5 - q.pivot[0]) * u, (q.pivot[1] - q.size[1] * .5) * u, 0); m.mesh = qm; m.position = Vector3(0, q.y, z)
+	var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/painted.gdshader"); mt.set_shader_parameter("art", load("res://art/fleet/%s.png" % file)); mt.set_shader_parameter("day", 0.0); mt.set_shader_parameter("hide_tint", 0.0); mt.set_shader_parameter("page", Vector2(q.size[0], q.size[1])); mt.set_shader_parameter("wake", 1.0); mt.set_shader_parameter("near", 1.0)
+	m.material_override = mt; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skin.add_child(m); return m
 
 static func halo(c: Color, sz: float) -> MeshInstance3D:
 	var h := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(sz, sz); h.mesh = q
@@ -190,13 +206,12 @@ func _process(dt: float) -> void:
 	var yaw := (1.0 - facing) * PI * .5
 	model.rotation.y = yaw
 	model.rotation.x = sin(yaw) * .12
+	var c := cos(yaw); skin.scale.x = signf(c + .001) * maxf(absf(c), .30)          # a sheet turns over without showing its edge
 	_spin += dt * (4.0 + (absf(throttle.x) * 22.0 + (26.0 if boosting else 0.0)) * (.4 if silent else 1.0)) * (1.0 if throttle.x * face_dir >= 0 else -1.0) * (0.0 if battery <= 0 else 1.0)
-	parts.Propeller.rotation.x = _spin
-	parts.Fins.rotation.z = lerpf(parts.Fins.rotation.z, throttle.y * .6, dt * 6)
+	if blades: blades.scale.y = _blade(cos(_spin)); blades_b.scale.y = _blade(sin(_spin))
 	# springy antenna reacts to acceleration
 	var acc := (velocity() - _vel_prev).x * face_dir + throttle.x * face_dir * .5
 	_antv += (-_ant * 120.0 - _antv * 7.0 + acc * -22.0) * dt; _ant += _antv * dt
-	parts.Antenna.rotation.z = _ant * .5; parts.Beacon.rotation.z = _ant * .5
 	var bl := .55 + .9 * pow(maxf(0, sin(_t * 2.6)), 6)
 	_beacon_mat.set_shader_parameter("glow", bl + .3); _beacon_halo.material_override.set_shader_parameter("power", bl)
 	# pilot: head tracks the aim point, arms steer, body bobs
