@@ -1,0 +1,142 @@
+class_name Screens
+extends Control
+## Modal screens: title, pause, options, journal, chart, harbour. Built from data, rebuilt on change.
+
+var main: Node
+var current := ""
+var root: Control
+var _tab := "Contracts"
+var _sel := ""
+var _capture := ""
+var _from := ""
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); theme = Style.theme(); mouse_filter = MOUSE_FILTER_IGNORE; process_mode = PROCESS_MODE_ALWAYS; texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+func open(n: String) -> void:
+	close(); current = n; root = Control.new(); root.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(root)
+	if n != "title" and n != "harbour": var dim := ColorRect.new(); dim.color = Color(.0, .04, .09, .62); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); root.add_child(dim)
+	call("_" + n)
+	var b := root.find_children("*", "Button", true, false)
+	for x in b: if not x.disabled: x.grab_focus.call_deferred(); break
+	root.modulate.a = 0; create_tween().tween_property(root, "modulate:a", 1.0, .14)
+
+func close() -> void:
+	if root: root.queue_free(); root = null
+	current = ""
+
+func panel(sz: Vector2, pos_k := Vector2(.5, .5)) -> VBoxContainer:
+	var p := PanelContainer.new(); p.custom_minimum_size = sz; p.anchor_left = pos_k.x; p.anchor_right = pos_k.x; p.anchor_top = pos_k.y; p.anchor_bottom = pos_k.y
+	p.grow_horizontal = GROW_DIRECTION_BOTH; p.grow_vertical = GROW_DIRECTION_BOTH; root.add_child(p)
+	var v := VBoxContainer.new(); p.add_child(v); return v
+
+func scroller(parent: Control, sz: Vector2) -> VBoxContainer:
+	var s := ScrollContainer.new(); s.custom_minimum_size = sz; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; parent.add_child(s)
+	var v := VBoxContainer.new(); v.size_flags_horizontal = SIZE_EXPAND_FILL; s.add_child(v); return v
+
+func _title() -> void:
+	var v := VBoxContainer.new(); v.position = Vector2(120, 250); v.custom_minimum_size.x = 420; root.add_child(v)
+	var t := Style.label("ABYSSAL\nATLAS", 121, Style.TEXT); t.add_theme_constant_override("line_spacing", -26); t.add_theme_color_override("font_shadow_color", Color(0, .08, .18, .85)); t.add_theme_constant_override("shadow_offset_x", 8); t.add_theme_constant_override("shadow_offset_y", 8); v.add_child(t)
+	var gap := Control.new(); gap.custom_minimum_size.y = 24; v.add_child(gap)
+	if Game.has_save(): v.add_child(Style.button("Continue", func(): if Game.load_save(): main.begin()))
+	v.add_child(Style.button("New expedition company", func(): if Game.has_save(): open("confirm") else: Game.reset(); main.begin()))
+	v.add_child(Style.button("Options", func(): _from = "title"; open("options"))); v.add_child(Style.button("Quit", func(): get_tree().quit()))
+
+func _confirm() -> void:
+	var v := panel(Vector2(760, 0)); v.add_child(Style.label("Start over?", 33)); v.add_child(Style.label("Your current company, journal and money will be replaced the next time the game saves.", 22, Style.DIM, 700))
+	var h := HBoxContainer.new(); v.add_child(h); h.add_child(Style.button("Keep my company", func(): open("title"))); h.add_child(Style.button("Start over", func(): Game.reset(); main.begin()))
+
+func _pause() -> void:
+	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
+	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
+	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow costs 10% of your credits.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
+
+func _options() -> void:
+	var v := panel(Vector2(1120, 0)); v.add_child(Style.label("Options", 33)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 40); v.add_child(h)
+	var l := VBoxContainer.new(); l.custom_minimum_size.x = 460; h.add_child(l)
+	for o in [["master", "Volume"], ["music", "Music"], ["sfx", "Effects"], ["shake", "Camera shake"]]:
+		l.add_child(Style.label(o[1], 22, Style.DIM)); var s := HSlider.new(); s.max_value = 1; s.step = .05; s.value = Settings.v[o[0]]; s.custom_minimum_size.y = 24; s.value_changed.connect(func(x): Settings.set_opt(o[0], x)); l.add_child(s)
+	var res := {360: "Pixel detail: authentic (360)", 540: "Pixel detail: fine (540)", 720: "Pixel detail: ultra (720)"}
+	l.add_child(Style.button(res[int(Settings.v.res)], func(): var k := res.keys(); Settings.set_opt("res", k[(k.find(int(Settings.v.res)) + 1) % 3]); open("options")))
+	for o in [["fullscreen", "Fullscreen"], ["shadows", "Sun shadows"], ["vsync", "VSync"]]: l.add_child(Style.button("%s: %s" % [o[1], "on" if Settings.v[o[0]] else "off"], func(): Settings.set_opt(o[0], not Settings.v[o[0]]); open("options")))
+	var r := VBoxContainer.new(); h.add_child(r); r.add_child(Style.label("Controls (select, then press a key)", 22, Style.DIM)); var g := scroller(r, Vector2(560, 540))
+	for a in Settings.ACTIONS:
+		var row := HBoxContainer.new(); g.add_child(row); var n := Style.label(Settings.ACTIONS[a][0]); n.size_flags_horizontal = SIZE_EXPAND_FILL; row.add_child(n)
+		var b := Style.button("press..." if _capture == a else Settings.key_name(a), func(): _capture = a; open("options")); b.custom_minimum_size.x = 170; row.add_child(b)
+	v.add_child(Style.button("Back", func(): _capture = ""; open(_from)))
+
+func _input(e: InputEvent) -> void:
+	if _capture == "" or not e.is_pressed() or not (e is InputEventKey or e is InputEventMouseButton): return
+	get_viewport().set_input_as_handled(); var a := _capture; _capture = ""
+	if not (e is InputEventKey and e.physical_keycode == KEY_ESCAPE and a != "pause"): Settings.rebind(a, e)
+	open("options")
+
+func _journal() -> void:
+	var v := panel(Vector2(1640, 900)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Research journal", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t)
+	top.add_child(Style.label("%d of %d species documented" % [Game.species_known(), Data.species.size()], 22, Style.DIM)); top.add_child(Style.button("Close", main.resume))
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 32); v.add_child(h); var l := scroller(h, Vector2(560, 760)); var detail := VBoxContainer.new(); detail.custom_minimum_size.x = 960; h.add_child(detail)
+	if _sel == "" or not Game.known(_sel): for id in Data.species: if Game.known(id): _sel = id; break
+	for id in Data.species:
+		var d: Dictionary = Data.species[id]; var k := Game.known(id)
+		var b := Style.button(d.name if k else "Undocumented", func(): _sel = id; open("journal"), not k); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; l.add_child(b)
+		if k: b.add_theme_color_override("font_color", Style.RARITY[d.rarity])
+		if not k: b.text = "Undocumented   %d-%d m" % [int(Data.depth_of(d.y[1])), int(Data.depth_of(d.y[0]))]
+	if not Game.known(_sel): detail.add_child(Style.label("Photograph an animal to open its page.\n\nPress %s to raise the camera." % Settings.key_name("camera"), 22, Style.DIM, 800)); return
+	var d: Dictionary = Data.species[_sel]; var r: Dictionary = Game.p.species[_sel]
+	detail.add_child(Style.label(d.name, 44)); detail.add_child(Style.label("%s   %s" % [d.sci, d.family], 22, Style.DIM))
+	var m := HBoxContainer.new(); m.add_theme_constant_override("separation", 28); detail.add_child(m); var tx := Style.photo(r.best_photo)
+	if tx: var tr := TextureRect.new(); tr.texture = tx; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.custom_minimum_size = Vector2(540, 360); m.add_child(tr)
+	var f := VBoxContainer.new(); m.add_child(f)
+	for q in [["Rarity", d.rarity.capitalize()], ["Best photograph", "%d / 100" % r.best], ["Times photographed", str(int(r.seen))], ["First documented", r.first], ["Largest", "%s cm" % r.max_cm], ["Smallest", "%s cm" % r.min_cm], ["Deepest sighting", "%d m" % r.deepest], ["Diet", d.diet]]:
+		f.add_child(Style.label(q[0], 11, Style.DIM)); f.add_child(Style.label(q[1], 22)); f.get_child(-2).add_theme_constant_override("line_spacing", 0)
+	f.add_theme_constant_override("separation", 3); detail.add_child(Style.label(d.desc, 22, Style.TEXT, 940))
+	if d.tips != "": detail.add_child(Style.label("Field note: " + d.tips, 22, Style.AMBER, 940))
+	var bs := Game.behaviours_for(_sel).map(func(b): return b if b in r.behaviours else "?"); detail.add_child(Style.label("Behaviours: " + ", ".join(bs), 22, Style.DIM, 940))
+	if r.variants.size(): detail.add_child(Style.label("Variants: " + ", ".join(r.variants.map(func(x): return Ecosystem.VARIANT[int(x)])), 22, Style.RARITY.legendary))
+
+func _map() -> void:
+	var v := panel(Vector2(1640, 0)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Chart of the Emerald Reef", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t)
+	top.add_child(Style.label("%d%% surveyed" % main.chart.percent(), 22, Style.DIM)); top.add_child(Style.button("Close", main.resume)); var m := MapView.new(); m.main = main; m.custom_minimum_size = Vector2(1580, 1580.0 * 152 / 448); v.add_child(m)
+	v.add_child(Style.label("Left click places a marker, click it again to remove it.", 22, Style.DIM))
+
+func _harbour() -> void:
+	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
+	var tabs := HBoxContainer.new(); v.add_child(tabs)
+	for n in ["Contracts", "Publish", "Workshop", "Shipyard"]:
+		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3))
+		tabs.add_child(b)
+	var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; tabs.add_child(s); tabs.add_child(Style.button("Cast off", main.cast_off)); var l := scroller(v, Vector2(1120, 690)); call("_h_" + _tab.to_lower(), l)
+
+func _card(l: Control, title: String, body: String, note: String, btn: String, cb: Callable, dis := false, col := Style.TEXT) -> void:
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(.04, .15, .26, .9), Color("174a66"), 3, 20)); l.add_child(p); var h := HBoxContainer.new(); p.add_child(h); var v := VBoxContainer.new(); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 6); h.add_child(v)
+	v.add_child(Style.label(title, 22, col)); v.add_child(Style.label(body, 22, Style.DIM, 760)); if note != "": v.add_child(Style.label(note, 22, Style.AMBER, 760))
+	if btn != "": var b := Style.button(btn, cb, dis); b.size_flags_vertical = SIZE_SHRINK_CENTER; b.custom_minimum_size.x = 210; h.add_child(b)
+
+func _h_contracts(l: Control) -> void:
+	if Game.p.active.any(func(c): return Game.is_ready(c)): l.add_child(Style.button("Report finished contracts", func(): var g := Game.turn_in(); Sfx.play("coin"); Game.toast.emit("Paid %s" % Style.money(g), "good"); Game.save(); open("harbour")))
+	for c in Game.p.active: var d: Dictionary = Data.contracts[c]; _card(l, "%s   %s" % [d.title, Style.money(d.reward)], "%s\n%s" % [d.who, d.text], Game.progress_text(c), "", Callable())
+	for c in Game.available(): var d: Dictionary = Data.contracts[c]; _card(l, "%s   %s" % [d.title, Style.money(d.reward)], "%s\n%s" % [d.who, d.text], "", "Accept", func(): Game.accept(c); Game.save(); open("harbour"))
+
+func _h_publish(l: Control) -> void:
+	var u := Game.unpublished()
+	if u.is_empty(): l.add_child(Style.label("Nothing new to publish. Photographs you bring back appear here for sale to journals and collectors.", 22, Style.DIM, 1000))
+	else: l.add_child(Style.button("Publish %d photograph%s for %s" % [u.size(), "" if u.size() == 1 else "s", Style.money(u.reduce(func(a, s): return a + int(s.value), 0))], func(): Game.publish_all(); Sfx.play("coin"); Game.save(); open("harbour")))
+	var g := GridContainer.new(); g.columns = 4; l.add_child(g); var all: Array = Game.p.photos.duplicate(); all.reverse()
+	for s in all.slice(0, 40):
+		var v := VBoxContainer.new(); g.add_child(v); var tr := TextureRect.new(); tr.texture = Style.photo(s.file); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.custom_minimum_size = Vector2(258, 172); v.add_child(tr)
+		v.add_child(Style.label("%s  %d\n%s" % [Data.species[s.species].name, s.score, "published" if s.published else Style.money(s.value)], 11, Style.DIM if s.published else Style.TEXT))
+
+func _h_workshop(l: Control) -> void:
+	for u in Data.upgrades:
+		var d: Dictionary = Data.upgrades[u]; var own: bool = u in Game.p.upgrades; var lock: bool = d.has("needs") and not d.needs in Game.p.upgrades
+		_card(l, d.name, d.desc, "Fitted" if own else ("Needs %s" % Data.upgrades[d.needs].name if lock else ""), "" if own else Style.money(d.price), func(): if Game.buy_upgrade(u): Sfx.play("coin"); main.refit(); Game.save(); open("harbour"), lock or Game.p.money < d.price)
+
+const FOR_SALE := ["minnow", "manta", "nautilus", "ghost"]
+func _h_shipyard(l: Control) -> void:
+	for s in Data.subs:
+		var d: Dictionary = Data.subs[s]; var own: bool = s in Game.p.subs; var st := "Rated %d m   thrust %d   battery %d   noise %d%%" % [int(d.max_depth), int(d.thrust), int(d.battery), int(d.noise * 100)]
+		if not s in FOR_SALE: _card(l, "%s, %s" % [d.name, d.role.to_lower()], d.blurb, "On the slipway. Launches with its equipment in a later update.", "", Callable(), false, Style.DIM); continue
+		_card(l, "%s, %s" % [d.name, d.role.to_lower()], "%s\n%s" % [d.blurb, st], "", ("In service" if Game.p.sub == s else "Take command") if own else Style.money(d.price), func():
+			if own: Game.p.sub = s
+			elif not Game.buy_sub(s): return
+			Sfx.play("coin"); main.refit(); Game.save(); open("harbour"), (own and Game.p.sub == s) or (not own and Game.p.money < d.price))

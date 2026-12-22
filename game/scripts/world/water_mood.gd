@@ -6,7 +6,7 @@ extends Node3D
 const KEYS := [
 	[0.0,    "12a6b0", "067a9e", "0aa2c4", "0a4c7c", 1.0, 1.0, .62, .078],
 	[-26.0,  "0c94ac", "056c98", "088cb2", "0a4678", .95, 1.0, .60, .078],
-	[-52.0,  "1c86c4", "0a5fa4", "0b5a9c", "0c3c70", .55, .30, .52, .070],
+	[-52.0,  "1672ae", "084f8c", "094a86", "0b3464", .45, .25, .50, .070],
 	[-85.0,  "0c5596", "0a3f7c", "0a3a70", "0a2850", .22, .04, .42, .066],
 	[-125.0, "07306a", "06224e", "062a5c", "071b3c", .07, .0,  .32, .062],
 ]
@@ -48,3 +48,9 @@ func apply(y: float, _dt := 0.0) -> void:
 	RenderingServer.global_shader_parameter_set("g_shade", c[3])
 	RenderingServer.global_shader_parameter_set("g_env", Vector4(f.call(5) * day, f.call(6) * day, f.call(7) * lerpf(1.0, .55, night), f.call(8)))
 	env.background_color = c[1]
+
+## 0..1 natural light at a depth, as the photo meter sees it.
+func brightness(y: float) -> float:
+	var i := 0
+	while i < KEYS.size() - 2 and y < KEYS[i + 1][0]: i += 1
+	return lerpf(KEYS[i][5], KEYS[i + 1][5], clampf(inverse_lerp(KEYS[i][0], KEYS[i + 1][0], y), 0, 1)) * lerpf(1.0, .12, night)

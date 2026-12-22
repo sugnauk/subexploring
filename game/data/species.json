@@ -1,1 +1,780 @@
-{}
+{
+ "angelfish": {
+  "name": "Banded Angelfish",
+  "sci": "Pygoplites vexilla",
+  "family": "Pomacanthidae",
+  "desc": "Loose parties of six or seven work the same coral heads each day in the same order.",
+  "y": [
+   -28,
+   -5
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 1.05,
+  "sites": 9,
+  "group": [
+   5,
+   8
+  ],
+  "speed": 1.7,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 26,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Sponges, tunicates",
+  "tips": "Rarely strays from table coral."
+ },
+ "anthias": {
+  "name": "Ember Anthias",
+  "sci": "Pseudanthias pyralis",
+  "family": "Serranidae",
+  "desc": "Every one hatches female; the brightest in the shoal later turns male.",
+  "y": [
+   -30,
+   -3
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 0.72,
+  "sites": 12,
+  "group": [
+   10,
+   18
+  ],
+  "speed": 1.9,
+  "radius": 9,
+  "skit": 0.7,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 11,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Plankton",
+  "tips": "Hides in coral when a hunter passes."
+ },
+ "blue_tang": {
+  "name": "Regal Blue Tang",
+  "sci": "Paracanthurus hepatus",
+  "family": "Acanthuridae",
+  "desc": "Wedges itself into branching coral and locks its tail spine when threatened.",
+  "y": [
+   -30,
+   -6
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 0.95,
+  "sites": 7,
+  "group": [
+   4,
+   7
+  ],
+  "speed": 2.2,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 25,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Algae",
+  "tips": ""
+ },
+ "yellow_tang": {
+  "name": "Lemon Tang",
+  "sci": "Zebrasoma flavescens",
+  "family": "Acanthuridae",
+  "desc": "Fades to a dull grey at night and lights up again within minutes of dawn.",
+  "y": [
+   -26,
+   -4
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 0.95,
+  "sites": 7,
+  "group": [
+   4,
+   9
+  ],
+  "speed": 2.0,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 20,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Algae",
+  "tips": ""
+ },
+ "parrotfish": {
+  "name": "Bicolour Parrotfish",
+  "sci": "Cetoscarus gemma",
+  "family": "Scaridae",
+  "desc": "Bites coral, passes sand. A large adult lays down hundreds of kilos of beach a year.",
+  "y": [
+   -30,
+   -8
+  ],
+  "rarity": "common",
+  "kind": "loner",
+  "scale": 1.55,
+  "sites": 6,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.6,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 62,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Coral algae",
+  "tips": "Listen for crunching.",
+  "graze": 1
+ },
+ "butterflyfish": {
+  "name": "Lantern Butterflyfish",
+  "sci": "Chaetodon lucerna",
+  "family": "Chaetodontidae",
+  "desc": "Pairs for life. If one is lost the other rises above the reef to look for it.",
+  "y": [
+   -32,
+   -6
+  ],
+  "rarity": "uncommon",
+  "kind": "school",
+  "scale": 0.95,
+  "sites": 6,
+  "group": [
+   2,
+   2
+  ],
+  "speed": 1.5,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 17,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Coral polyps",
+  "tips": ""
+ },
+ "lionfish": {
+  "name": "Red Lionfish",
+  "sci": "Pterois volitans",
+  "family": "Scorpaenidae",
+  "desc": "Herds small fish into corners with spread fins, then strikes faster than a blink.",
+  "y": [
+   -60,
+   -10
+  ],
+  "rarity": "uncommon",
+  "kind": "loner",
+  "scale": 1.3,
+  "sites": 5,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 0.7,
+  "radius": 9,
+  "skit": 0.08,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "night",
+  "size_cm": 35,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Small fish",
+  "tips": "Most active after dusk.",
+  "hunts": 1
+ },
+ "grouper": {
+  "name": "Marbled Grouper",
+  "sci": "Epinephelus lithos",
+  "family": "Serranidae",
+  "desc": "Holds the same cave for decades. This one remembers your hull.",
+  "y": [
+   -75,
+   -14
+  ],
+  "rarity": "uncommon",
+  "kind": "loner",
+  "scale": 2.6,
+  "sites": 5,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.4,
+  "radius": 9,
+  "skit": 0.2,
+  "curious": 0.6,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 140,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Fish, octopus",
+  "tips": "Look in cave mouths.",
+  "cave": 1
+ },
+ "sardine": {
+  "name": "Silver Sardine",
+  "sci": "Sardina argentea",
+  "family": "Clupeidae",
+  "desc": "The shoal turns as one animal; predators cannot pick a single target from the flash.",
+  "y": [
+   -60,
+   -4
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 0.62,
+  "sites": 8,
+  "group": [
+   26,
+   44
+  ],
+  "speed": 3.0,
+  "radius": 20,
+  "skit": 0.9,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 15,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -7,
+   1
+  ],
+  "diet": "Plankton",
+  "tips": ""
+ },
+ "fusilier": {
+  "name": "Yellowback Fusilier",
+  "sci": "Caesio xanthonota",
+  "family": "Caesionidae",
+  "desc": "Pours over reef edges in the current like loose change.",
+  "y": [
+   -55,
+   -6
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 0.8,
+  "sites": 7,
+  "group": [
+   12,
+   22
+  ],
+  "speed": 2.8,
+  "radius": 18,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 24,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -9,
+   0
+  ],
+  "diet": "Plankton",
+  "tips": ""
+ },
+ "triggerfish": {
+  "name": "Clown Triggerfish",
+  "sci": "Balistoides conspicillum",
+  "family": "Balistidae",
+  "desc": "Guards a cone of water above its nest and will charge anything that enters, submarines included.",
+  "y": [
+   -50,
+   -10
+  ],
+  "rarity": "rare",
+  "kind": "loner",
+  "scale": 1.35,
+  "sites": 3,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.8,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.9,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 45,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Urchins, crabs",
+  "tips": "Stay out of the cone above its nest."
+ },
+ "barracuda": {
+  "name": "Great Barracuda",
+  "sci": "Sphyraena barracuda",
+  "family": "Sphyraenidae",
+  "desc": "Hangs motionless in open water, drawn to anything that glints.",
+  "y": [
+   -60,
+   -4
+  ],
+  "rarity": "uncommon",
+  "kind": "loner",
+  "scale": 2.6,
+  "sites": 4,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 2.2,
+  "radius": 9,
+  "skit": 0.15,
+  "curious": 0.5,
+  "light": 0.5,
+  "active": "day",
+  "size_cm": 130,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Fish",
+  "tips": "Headlights attract it.",
+  "hunts": 1
+ },
+ "lanternfish": {
+  "name": "Lanternfish",
+  "sci": "Myctophum lumen",
+  "family": "Myctophidae",
+  "desc": "Climbs hundreds of metres every night to feed, the largest migration on Earth.",
+  "y": [
+   -125,
+   -60
+  ],
+  "rarity": "common",
+  "kind": "school",
+  "scale": 0.62,
+  "sites": 8,
+  "group": [
+   14,
+   26
+  ],
+  "speed": 1.6,
+  "radius": 14,
+  "skit": 0.6,
+  "curious": 0.0,
+  "light": -0.8,
+  "active": "day",
+  "size_cm": 9,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Zooplankton",
+  "tips": "Shallower at night. Switch your lamps off."
+ },
+ "hatchetfish": {
+  "name": "Silver Hatchetfish",
+  "sci": "Argyropelecus sternum",
+  "family": "Sternoptychidae",
+  "desc": "Lights its own belly to erase its shadow from anything looking up.",
+  "y": [
+   -125,
+   -80
+  ],
+  "rarity": "uncommon",
+  "kind": "school",
+  "scale": 0.7,
+  "sites": 6,
+  "group": [
+   5,
+   10
+  ],
+  "speed": 1.0,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": -0.6,
+  "active": "day",
+  "size_cm": 8,
+  "rig": 1,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Copepods",
+  "tips": ""
+ },
+ "turtle": {
+  "name": "Green Sea Turtle",
+  "sci": "Chelonia mydas",
+  "family": "Cheloniidae",
+  "desc": "Surfaces to breathe, sleeps under ledges, and navigates by the Earth's magnetic field.",
+  "y": [
+   -28,
+   -3
+  ],
+  "rarity": "uncommon",
+  "kind": "turtle",
+  "scale": 1.55,
+  "sites": 4,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.5,
+  "radius": 26,
+  "skit": 0.12,
+  "curious": 0.15,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 110,
+  "rig": 2,
+  "body": 2.6,
+  "z": [
+   -2,
+   1.6
+  ],
+  "diet": "Seagrass, algae",
+  "tips": "Wait near the surface; it must breathe.",
+  "beat": 2.0
+ },
+ "octopus": {
+  "name": "Reef Octopus",
+  "sci": "Octopus cyanea",
+  "family": "Octopodidae",
+  "desc": "Three hearts, nine brains, and a preference for not being seen at all.",
+  "y": [
+   -34,
+   -10
+  ],
+  "rarity": "rare",
+  "kind": "octopus",
+  "scale": 1.15,
+  "sites": 4,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 4.5,
+  "radius": 9,
+  "skit": 0.6,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 95,
+  "rig": 7,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Crabs",
+  "tips": "Stop your engines. It relaxes when the water is quiet.",
+  "beat": 1.0
+ },
+ "crab": {
+  "name": "Painted Reef Crab",
+  "sci": "Carpilius ignis",
+  "family": "Carpiliidae",
+  "desc": "Scuttles between feeding scraps, raising its claws at anything with a shadow.",
+  "y": [
+   -60,
+   -14
+  ],
+  "rarity": "common",
+  "kind": "crab",
+  "scale": 0.85,
+  "sites": 12,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 0.9,
+  "radius": 9,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 18,
+  "rig": 6,
+  "body": 1.0,
+  "z": [
+   -1.2,
+   1.2
+  ],
+  "diet": "Detritus, molluscs",
+  "tips": "",
+  "beat": 9.0
+ },
+ "eagle_ray": {
+  "name": "Spotted Eagle Ray",
+  "sci": "Aetobatus narinari",
+  "family": "Myliobatidae",
+  "desc": "Rests beneath a skin of sand with only its eyes showing.",
+  "y": [
+   -60,
+   -14
+  ],
+  "rarity": "rare",
+  "kind": "ray",
+  "scale": 1.75,
+  "sites": 3,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 2.8,
+  "radius": 26,
+  "skit": 0.5,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 210,
+  "rig": 5,
+  "body": 1.0,
+  "z": [
+   -4,
+   1.5
+  ],
+  "diet": "Clams, crabs",
+  "tips": "Look for a lozenge shape in the sand.",
+  "beat": 2.4,
+  "amp": 0.2
+ },
+ "manta_ray": {
+  "name": "Reef Manta",
+  "sci": "Mobula alfredi",
+  "family": "Mobulidae",
+  "desc": "Belly markings are as individual as fingerprints.",
+  "y": [
+   -50,
+   -5
+  ],
+  "rarity": "epic",
+  "kind": "ray",
+  "scale": 3.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 2.4,
+  "radius": 45,
+  "skit": 0.05,
+  "curious": 0.5,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 380,
+  "rig": 5,
+  "body": 1.0,
+  "z": [
+   -9,
+   -1
+  ],
+  "diet": "Plankton",
+  "tips": "Enjoys the bubbles from a slow submarine.",
+  "beat": 1.5,
+  "amp": 0.24
+ },
+ "moon_jelly": {
+  "name": "Moon Jelly",
+  "sci": "Aurelia aurita",
+  "family": "Ulmaridae",
+  "desc": "Drifts wherever the current goes, ninety-five per cent of the way to being water.",
+  "y": [
+   -60,
+   -4
+  ],
+  "rarity": "common",
+  "kind": "jelly",
+  "scale": 1.0,
+  "sites": 10,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 0.35,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 30,
+  "rig": 3,
+  "body": 1.0,
+  "z": [
+   -8,
+   2
+  ],
+  "diet": "Plankton",
+  "tips": "",
+  "beat": 2.2
+ },
+ "crown_jelly": {
+  "name": "Violet Crown Jelly",
+  "sci": "Atolla regina",
+  "family": "Atollidae",
+  "desc": "When attacked it spins a wheel of light to summon something bigger than its attacker.",
+  "y": [
+   -125,
+   -62
+  ],
+  "rarity": "rare",
+  "kind": "jelly",
+  "scale": 1.35,
+  "sites": 7,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 0.3,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 60,
+  "rig": 3,
+  "body": 1.0,
+  "z": [
+   -8,
+   2
+  ],
+  "diet": "Plankton",
+  "tips": "Glows brighter in the dark.",
+  "beat": 1.7
+ },
+ "reef_shark": {
+  "name": "Blacktip Reef Shark",
+  "sci": "Carcharhinus melanopterus",
+  "family": "Carcharhinidae",
+  "desc": "Feels the electric field of a heartbeat, and the thrash of a careless propeller.",
+  "y": [
+   -65,
+   -8
+  ],
+  "rarity": "rare",
+  "kind": "shark",
+  "scale": 1.75,
+  "sites": 3,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 3.0,
+  "radius": 40,
+  "skit": 0,
+  "curious": 0.8,
+  "light": 0.0,
+  "active": "day",
+  "size_cm": 170,
+  "rig": 1,
+  "body": 2.0,
+  "z": [
+   -3,
+   1
+  ],
+  "diet": "Fish",
+  "tips": "Boosting calls it in. Silent running lets you follow it.",
+  "beat": 3.6,
+  "amp": 0.12,
+  "hunts": 1
+ },
+ "sperm_whale": {
+  "name": "Sperm Whale",
+  "sci": "Physeter macrocephalus",
+  "family": "Physeteridae",
+  "desc": "Largest brain on the planet. Dives a kilometre on one breath to hunt squid in the dark.",
+  "y": [
+   -105,
+   -50
+  ],
+  "rarity": "legendary",
+  "kind": "whale",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 2.6,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 1600,
+  "rig": 4,
+  "body": 13.4,
+  "z": [
+   -60,
+   -9
+  ],
+  "diet": "Giant squid",
+  "tips": "Heard long before it is seen. Listen from the Drop.",
+  "beat": 0.9,
+  "amp": 0.1,
+  "voice": "song"
+ }
+}

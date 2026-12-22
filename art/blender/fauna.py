@@ -74,7 +74,7 @@ FISH = {
     "angelfish": lambda: fish(DEEP, DEEP, lambda t, v: H("15181f") if .10 < t < .17 or .30 < t < .43 or .62 < t < .74 else mix(H("f7f4e6"), H("ffe23c"), max(smooth(.62, .95, t), smooth(.10, .0, t))), width=.22, dorsal=(.25, .92, .20), anal=(.45, .92, .18), fin=H("f8dc3a"), tail="flat", tail_h=.34, tail_l=.2, tailc=H("fff3b0")),
     "anthias": lambda: fish(OVAL, OVAL, shade(H("e8481c"), H("ff7a2a"), H("ffb45a"), lambda t, v, c: H("ffd9a8") if .46 < t < .51 else c), width=.34, tail="lunate", tail_h=.44, dorsal=(.2, .85, .11), fin=H("ff9440")),
     "blue_tang": lambda: fish(sc(DEEP, .85), sc(DEEP, .85), lambda t, v: H("101a4a") if (.25 < t < .85 and .28 < v + .35 * math.sin(t * 7) < .85) else H("1f62e8"), width=.24, dorsal=(.18, .92, .10), anal=(.4, .92, .09), fin=H("1840b0"), tailc=H("ffd21e"), tail="flat", tail_h=.36),
-    "yellow_tang": lambda: fish(DEEP, DEEP, shade(H("ffdc28"), H("ffe838"), H("fff07a")), width=.20, dorsal=(.16, .94, .19), anal=(.38, .94, .17), tail="flat", tail_h=.32, tail_l=.2),
+    "yellow_tang": lambda: fish(DEEP, DEEP, shade(H("d99a12"), H("f2c81e"), H("f7dc50")), width=.20, dorsal=(.16, .94, .19), anal=(.38, .94, .17), tail="flat", tail_h=.32, tail_l=.2),
     "parrotfish": lambda: fish(sc(OVAL, 1.12), sc(OVAL, 1.12), lambda t, v: H("ff6fa0") if t < .09 or abs(v) < .10 and t > .2 else mix(H("18b8a0"), H("3a78e0"), smooth(.3, .9, t)) * (1 if int(t * 22 + v * 3) % 2 else .86), width=.40, tail="lunate", tail_h=.40, dorsal=(.2, .92, .09), anal=(.55, .9, .07), fin=H("ff8ab0")),
     "butterflyfish": lambda: fish([(0, .008), (.07, .02), (.14, .10), (.3, .27), (.5, .31), (.75, .2), (.92, .08), (1, .05)], [(0, .008), (.07, .02), (.14, .09), (.3, .24), (.5, .28), (.75, .19), (.92, .08), (1, .05)], lambda t, v: H("15181f") if .12 < t < .18 or (math.hypot(t - .74, (v - .45) * .3) < .07) else mix(H("fdf6dc"), H("ffb81e"), smooth(.45, .8, t) if int(t * 30 + v * 6) % 3 else .9), width=.2, dorsal=(.22, .95, .13), anal=(.42, .95, .12), fin=H("ffb81e"), tail="flat", tail_h=.24, tail_l=.16),
     "lionfish": lambda: fish(OVAL, OVAL, lambda t, v: H("f4e2d0") if int(t * 17) % 2 else H("a8301e"), width=.42, dorsal=(.12, .75, .34), anal=(.55, .88, .16), spikes=1, fin=H("c8503a"), pect=.42, tail="round", tail_h=.26, tail_l=.2),
@@ -93,7 +93,7 @@ def lights(m, pts, r, c):
 
 
 def turtle():
-    m = Mesh(); G, GD, GL, CR = H("5f8f3a"), H("33591f"), H("93b84e"), H("ded9ae")
+    m = Mesh(); G, GD, GL, CR = H("4f7f3c"), H("234a2a"), H("7da04a"), H("d6cfa0")
     # carapace: radial grid painted with scutes (Voronoi of hand-placed centres)
     C = [(.62, 0), (.30, 0), (-.04, 0), (-.38, 0), (-.68, 0)] + [(x, z) for x, zz in ((.46, .40), (.12, .48), (-.24, .46), (-.56, .34)) for z in (zz, -zz)] + [(x, z) for x, zz in ((.80, .22), (.66, .50), (.36, .72), (.0, .80), (-.34, .74), (-.66, .54), (-.88, .22)) for z in (zz, -zz)]
     C = np.array(C)
@@ -120,14 +120,14 @@ def turtle():
                 w = wd * (math.sin(math.pi * min(1, .28 + .72 * t)) ** .7 * .95 + .06)
                 th = .05 * (1 - t * .8)
                 rows.append([[c[0] + w * .5, c[1], s * c[2]], [c[0], c[1] + th, s * c[2]], [c[0] - w * .28, c[1] + th * .8, s * c[2]], [c[0] - w * .6, c[1] - .02, s * c[2]], [c[0] - w * .2, c[1] - th, s * c[2]]])
-            m.grid(rows, lambda i, j, p: CR if j in (0, 3) else spots(p * 1.25), lambda i, j: (ch, i / (n - 1)), close_v=True)
+            m.grid(rows, lambda i, j, p: CR if j in (0, 3) else spots(np.array(p) * 1.25), lambda i, j: (ch, i / (n - 1)), close_v=True)
     flip(1, [.60, -.06, .55], [.18, -.62, 1.45], .46, .22); flip(3, [-.72, -.05, .42], [-1.12, -.22, .85], .34, .10)
     m.tube([[-.92, -.02, 0], [-1.12, -.06, 0]], [.08, .02], CR, 6)
     return {"Body": m.bake_ao(.4, .35)}
 
 
 def octopus():
-    m = Mesh(); B, D, L = H("b0523a"), H("6e2a24"), H("e08a62"); rng = np.random.default_rng(5)
+    m = Mesh(); B, D, L = H("94402e"), H("56201f"), H("c26a48"); rng = np.random.default_rng(5)
     warts = lambda p: mix(D, mix(B, L, smooth(.2, .9, .5 + .5 * math.sin(p[0] * 21 + 2 * math.sin(p[1] * 17)) * math.sin(p[1] * 23 + p[2] * 14))), smooth(-.3, .3, p[1] + .2) * .8 + .2)
     # bulbous mantle leaning back, head bridge
     m.ellipsoid([-.42, .58, 0], [.60, .46, .44], lambda p: warts(p), 18, 26); m.ellipsoid([-.02, .32, 0], [.38, .30, .32], lambda p: warts(p), 12, 18)
@@ -249,7 +249,7 @@ def sperm_whale():
 JOBS = {k: (lambda f=f: {"Body": f()}) for k, f in FISH.items()}
 JOBS["lanternfish"] = lambda: {"Body": lights(FISH["lanternfish"](), [(.36 - i * .09, -.10 + .01 * i, .05) for i in range(7)], .017, "7fe8ff")}
 JOBS["hatchetfish"] = lambda: {"Body": lights(FISH["hatchetfish"](), [(.30 - i * .055, -.27 + .02 * abs(i - 3), .025) for i in range(7)], .016, "9ff0ff")}
-JOBS.update(turtle=turtle, octopus=octopus, crab=crab, eagle_ray=lambda: ray("2c4664", "e4f0f4"), manta_ray=lambda: ray("1f2836", "e8eef2", 1.3, True), moon_jelly=lambda: jelly("bfe6f0", "f2fbff", "f7b8dc", "dff4fa"), crown_jelly=lambda: jelly("7a4cf0", "c79bff", "f0b8ff", "9a6cff", 5, emit=.55), reef_shark=shark, sperm_whale=sperm_whale)
+JOBS.update(turtle=turtle, octopus=octopus, crab=crab, eagle_ray=lambda: ray("2c4664", "e4f0f4"), manta_ray=lambda: ray("1f2836", "e8eef2", 1.3, True), moon_jelly=lambda: jelly("8cc8dc", "cdeef8", "f7b8dc", "cfeaf4"), crown_jelly=lambda: jelly("7a4cf0", "c79bff", "f0b8ff", "9a6cff", 5, emit=.28), reef_shark=shark, sperm_whale=sperm_whale)
 if __name__ == "__main__":
     for k in (sys.argv[1:] or JOBS):
         export(k, JOBS[k]())

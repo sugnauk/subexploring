@@ -15,6 +15,13 @@ void vertex() {
 	wp = VERTEX; wn = NORMAL;
 	if (!IN_SHADOW_PASS) { vec3 q = world_warp(VERTEX); sp = q.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(q, 1.0); }
 }
+uniform sampler2D cutaway : filter_linear, repeat_disable;
+uniform vec4 world_rect = vec4(0.0, -144.0, 448.0, 152.0);
+// Rock between the camera and an enclosed passage falls into shade, so the way through stays readable
+float cut_shade(vec3 w) {
+	vec2 q = textureLod(cutaway, vec2((w.x - world_rect.x) / world_rect.z, 1.0 - (w.y - world_rect.y) / world_rect.w), 0.0).rg;
+	return 1.0 - .78 * smoothstep(.1, 1.3, q.r * 5.1) * smoothstep(.80, .42, q.g) * smoothstep(.6, 2.2, w.z);
+}
 void fragment() {
 	vec3 n = normalize(FRONT_FACING ? wn : -wn);
 	vec3 p = (floor(wp * 14.0) + .5) / 14.0;
@@ -31,10 +38,11 @@ void fragment() {
 	v_sun = sun_at(wp.y) * (1.02 + net * .9) * depth_sun(wp.z);
 	float fg = fog_amount(wp.z), dk = front_dark(wp.z);
 	vec3 fogc = mix(g_shade.rgb * .62, water_at(sp), smoothstep(.45, 1.0, fg));
-	float keep = (1.0 - fg) * (1.0 - dk);
+	float keep = (1.0 - fg) * (1.0 - dk) * cut_shade(wp);
 	float em = 1.0 - COLOR.a;
 	ALBEDO = alb * keep;
 	EMISSION = alb * (ambient_light(n) + em * 3.0) * keep + fogc * fg * (1.0 - dk) + g_shade.rgb * .04 * dk;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
 }

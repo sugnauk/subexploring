@@ -1,24 +1,165 @@
 extends Node
-var view: PixelView; var stream: WorldStream; var mood: WaterMood; var sub: Submarine
-var cam := Vector2.ZERO
-func _ready():
-	for a in ["move_left","move_right","move_up","move_down","rotate_left","rotate_right","boost","brake"]:
-		InputMap.add_action(a)
+## Expedition controller: owns the world, camera direction, input routing and game flow.
+
+const HARBOUR := Vector2(30, -6)
+var view: PixelView; var stream: WorldStream; var mood: WaterMood; var eco: Ecosystem; var chart: Chart
+var sub: Submarine; var cam_tool: PhotoCamera; var sonar: Sonar; var hud: Hud; var screens: Screens
+var playing := false          # a dive is in progress (world simulates)
+var prompt := ""
+var flash := 0.0
+var unpub := 0
+var aim := Vector2.ZERO
+var _cam := Vector2(100, -11.3)
+var _size := 22.5
+var _want_size := 22.5
+var _look := Vector2.ZERO
+var _kick := 0.0
+var _t := 0.0
+var _near := ""
+var _last := Vector2.ZERO
+var _hyd := 0.0
+var _title_t := 0.0
+var world_root: Node3D
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
 	view = PixelView.new(); add_child(view)
-	stream = WorldStream.new(); view.vp.add_child(stream)
-	mood = WaterMood.new(); view.vp.add_child(mood)
-	sub = Submarine.new(); sub.setup(Data.subs.minnow); sub.position = Vector3(92.6,-11.0,0); view.vp.add_child(sub)
-	var a := OS.get_cmdline_user_args(); var p := Vector2(100,-11.3); var s := 22.5; var o := "o.png"
-	for x in a:
-		if x.begins_with("pos="): var q = x.substr(4).split(","); p = Vector2(float(q[0]), float(q[1])); s = float(q[2]) if q.size()>2 else s
-		if x.begins_with("sub="): var q = x.substr(4).split(","); sub.position = Vector3(float(q[0]), float(q[1]),0)
-		if x.begins_with("out="): o = x.substr(4)
-		if x.begins_with("h="): view.set_internal_height(int(x.substr(2)))
-		if x.begins_with("hour="): mood.hour = float(x.substr(5))
-	view.place(p, s); mood.apply(p.y); stream.update_view(p, view.half(), true)
-	print('ready ', Time.get_ticks_msec())
-	for i in 7:
-		Game.time += .1; RenderingServer.global_shader_parameter_set("g_time", Game.time)
-		await RenderingServer.frame_post_draw
-		print(i,' ',Time.get_ticks_msec(),' d',RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-	get_viewport().get_texture().get_image().save_png(o); get_tree().quit()
+	world_root = Node3D.new(); world_root.process_mode = PROCESS_MODE_PAUSABLE; view.vp.add_child(world_root)
+	stream = WorldStream.new(); world_root.add_child(stream); mood = WaterMood.new(); world_root.add_child(mood)
+	eco = Ecosystem.new(); eco.stream = stream; world_root.add_child(eco); Fx.new().attach(world_root)
+	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
+	Game.landmarks = stream.index.landmarks; _build_harbour()
+	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
+	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
+	_load_world(); _place_sub(Vector2(92.6, -11.0)); to_title()
+
+func _apply_settings() -> void:
+	if view.internal_h != int(Settings.v.res): view.set_internal_height(int(Settings.v.res))
+	mood.sun.shadow_enabled = Settings.v.shadows
+
+func _load_world() -> void:
+	for a in eco.active: a.queue_free()
+	eco.active.clear(); eco.sites.clear(); eco.populate(int(Game.p.seed)); chart.mask = PackedByteArray(); chart.setup(stream)
+
+func _place_sub(at: Vector2) -> void:
+	if sub: sub.queue_free()
+	sub = Submarine.new(); sub.setup(Game.p.sub, Game.sub_def()); sub.battery = sub.def.battery; sub.position = Vector3(at.x, at.y, 0); world_root.add_child(sub); eco.sub = sub; _last = at
+	sub.bumped.connect(func(a): _kick = maxf(_kick, .25 + a * .03); Sfx.play("thud", clampf(.35 + a * .05, 0, 1)); if a > 0: hud.hit())
+	sub.died.connect(_on_death)
+
+func refit() -> void:
+	var at := sub.planar(); _place_sub(at); sub.docked = true
+
+func _build_harbour() -> void:
+	var s: Node3D = (load("res://models/harbour.glb") as PackedScene).instantiate(); s.position = Vector3(HARBOUR.x, HARBOUR.y, 0); world_root.add_child(s)
+	for c in s.find_children("*", "MeshInstance3D", true, false): c.material_override = Submarine.rig_mat({"grain": .25}); c.extra_cull_margin = 10
+	for q in [[-6.0, 2.0], [0.0, 2.9], [6.0, 2.0], [9.4, 3.0]]:
+		var h := Submarine.halo(Color(1, .74, .36), 3.4); h.position = Vector3(q[0], q[1] + .1, -1.6); s.add_child(h)
+		var o := OmniLight3D.new(); o.position = Vector3(q[0], q[1], .5); o.omni_range = 7; o.light_color = Color("ffc978"); o.light_energy = 1.6; s.add_child(o)
+
+# ------------------------------------------------------------ flow
+func to_title() -> void: playing = false; get_tree().paused = false; sub.control = false; screens.open("title"); _title_t = 0
+
+func begin() -> void: _load_world(); mood.hour = Game.p.hour; dock(true)
+
+func dock(first := false) -> void:
+	if first: _place_sub(HARBOUR)
+	playing = false; cam_tool.on = false; sub.docked = true; sub.control = false; sub.silent = false; sub.hull = 100.0
+	chart.pack(); Game.p.hour = mood.hour; Game.save(); screens.open("harbour"); Sfx.play("creak", .4)
+
+func cast_off() -> void:
+	screens.close(); sub.docked = false; sub.control = true; playing = true; Game.p.stats.expeditions += 1; hud.announce("Emerald Reef"); _near = "harbour"; unpub = Game.unpublished().size()
+	if Game.p.stats.expeditions == 1:
+		Game.toast.emit("%s%s%s%s to steer, %s to boost" % [Settings.key_name("move_up"), Settings.key_name("move_left"), Settings.key_name("move_down"), Settings.key_name("move_right"), Settings.key_name("boost")], "info"); Game.toast.emit("%s raises the camera, %s sends a sonar pulse" % [Settings.key_name("camera"), Settings.key_name("sonar")], "info")
+
+func pause_with(n: String) -> void: get_tree().paused = true; screens.open(n)
+func resume() -> void: get_tree().paused = false; screens.close()
+func quit_to_title() -> void: get_tree().paused = false; chart.pack(); Game.p.hour = mood.hour; Game.save(); _place_sub(Vector2(92.6, -11.0)); to_title()
+func tow_home() -> void: get_tree().paused = false; screens.close(); _recover("Towed home", .10)
+func _on_death(cause: String) -> void:
+	_recover.call_deferred({"pressure": "Pressure hull lost. The rescue float brought you up", "oxygen": "Air exhausted. The rescue float brought you up"}.get(cause, "Hull breached. The rescue float brought you up"), .20)
+
+## Failure costs money, never knowledge: photographs and the journal always survive.
+func _recover(msg: String, k: float) -> void:
+	var fee := int(Game.p.money * k); Game.p.money -= fee; mood.hour = fmod(mood.hour + 3.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("%s. Recovery fee %s" % [msg, Style.money(fee)], "warn")
+
+func _on_photo(shot: Dictionary, img: Image, news: Dictionary) -> void:
+	hud.show_shot(shot, img); unpub += 1
+	if shot.variant > 0 and news.variant or news.first and Data.species[shot.species].rarity in ["epic", "legendary"]: Sfx.play("rare", .9)
+	elif news.first: Sfx.play("discover", .8)
+
+# ------------------------------------------------------------ frame
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("pause"):
+		if screens.current in ["pause", "journal", "map"]: resume()
+		elif playing and cam_tool.on: cam_tool.toggle(false)
+		elif playing and screens.current == "": pause_with("pause")
+		return
+	if screens.current in ["journal", "map"] and (e.is_action_pressed("journal") or e.is_action_pressed("map")): resume(); return
+	if not playing or screens.current != "": return
+	if e.is_action_pressed("journal"): pause_with("journal")
+	elif e.is_action_pressed("map"): pause_with("map")
+	elif e.is_action_pressed("camera"): cam_tool.toggle(not cam_tool.on)
+	elif e.is_action_pressed("lights"): sub.lights = not sub.lights; Sfx.play("ui", .5, .8)
+	elif e.is_action_pressed("silent"): sub.silent = not sub.silent; Sfx.play("ui", .5, .6)
+	elif e.is_action_pressed("sonar"): sonar.ping()
+	elif e.is_action_pressed("boost") and not sub.silent: Sfx.play("boost", .5)
+	elif cam_tool.on and e.is_action_pressed("primary"): cam_tool.shoot()
+	elif e.is_action_pressed("interact") and prompt != "": dock()
+
+func _physics_process(dt: float) -> void:
+	if get_tree().paused: return
+	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
+	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
+
+func _process(dt: float) -> void:
+	dt = minf(dt, .1); var paused := get_tree().paused
+	if not paused: _t += dt; RenderingServer.global_shader_parameter_set("g_time", _t)
+	flash = move_toward(flash, 0, dt * 3.5); var pos := Submarine.to2(sub.get_global_transform_interpolated().origin) if sub.is_inside_tree() else sub.planar()
+	if not paused:
+		if Settings.using_pad and Input.get_connected_joypads().size(): var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), -Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); aim = pos + (j * 12.0 if j.length() > .2 else Vector2(sub.face_dir * 8.0, 0))
+		else: aim = view.screen_to_world(get_viewport().get_mouse_position())
+		sub.aim = aim if playing else pos + Vector2(sub.face_dir * 8, 1)
+		if playing: _dive(dt, pos)
+		if playing or screens.current == "harbour": mood.hour = fmod(mood.hour + dt / 50.0, 24.0)       # one day = 20 minutes
+		if playing and mood.hour < Game.p.hour - 12: Game.p.days += 1
+		if playing: Game.p.hour = mood.hour
+	_camera(dt, pos, paused); mood.apply(_cam.y); stream.update_view(_cam, view.half())
+	view.grade(flash, cam_tool.ev if cam_tool.on else 0.0); var deep := clampf(-_cam.y / 130.0, 0, 1)
+	Sfx.scene("sea" if playing else "harbour", deep)
+	if playing: Sfx.bed("motor", (.10 + clampf(sub.throttle.length(), 0, 1) * .32 + (.2 if sub.boosting else 0.0)) * (.35 if sub.silent else 1.0) * (0.0 if sub.battery <= 0 else 1.0), .8 + sub.throttle.length() * .35 + (.35 if sub.boosting else 0.0))
+
+func _dive(dt: float, pos: Vector2) -> void:
+	sonar.step(dt)
+	if cam_tool.on: cam_tool.step(dt, aim)
+	elif Input.is_action_just_pressed("zoom_in"): _want_size = maxf(_want_size - 2, 16.5)
+	elif Input.is_action_just_pressed("zoom_out"): _want_size = minf(_want_size + 2, 32.5)
+	chart.see(pos, 13.0); Game.p.stats.distance += pos.distance_to(_last); _last = pos; Game.p.stats.deepest = maxf(Game.p.stats.deepest, sub.depth())
+	prompt = "%s  Dock at Lantern Harbour" % (Settings.key_name("interact") if not Settings.using_pad else "B") if pos.distance_to(HARBOUR) < 7.5 else ""
+	var here := ""
+	for l in stream.index.landmarks: if pos.distance_to(Vector2(l.x, l.y)) < l.r: here = l.id
+	if here != "" and here != _near:
+		if not here in Game.p.visited and here != "harbour": Sfx.play("discover", .5)
+		hud.announce(Game.place_name(here)); Game.visit(here)
+	if here != "": _near = here
+	_hyd -= dt
+	if _hyd <= 0:
+		_hyd = 13.0
+		for a in eco.active: if a.id == "sperm_whale" and a.mesh.visible: var d: float = a.plan().distance_to(pos); if d < 170: Sfx.play("whale" if randf() < .6 else "clicks", (1.0 - d / 175.0) * clampf(1.25 - sub.noise, .25, 1) * .9)
+		if sub.depth() > sub.def.max_depth * .9: Sfx.play("creak", .7)
+
+func _camera(dt: float, pos: Vector2, paused: bool) -> void:
+	var want := pos; var size := _want_size
+	if screens.current == "title" or not playing and not sub.docked: _title_t += dt; want = Vector2(100 + sin(_title_t * .10) * 1.6, -11.3 + sin(_title_t * .13) * .25); size = 22.5
+	elif sub.docked: want = pos + Vector2(6.2, .6); size = 21.0
+	elif cam_tool.on: want = cam_tool.center; size = cam_tool.size
+	else:
+		var v := sub.velocity(); var peek := (aim - pos).limit_length(14.0) * Vector2(.22, .16)
+		_look = _look.lerp(Vector2(sub.face_dir * 3.6 + v.x * .42, v.y * .5) + peek, clampf(dt * 1.5, 0, 1)); want = pos + _look
+		for a in eco.active:       # pull back for giants
+			if a.id == "sperm_whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (a.pos.y - pos.y) * .2
+	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
+	var half := Vector2(_size * view.aspect(), _size) * .5; _cam.y = minf(_cam.y, .7 - half.y)
+	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); _cam.y = maxf(_cam.y, minf(stream.floor_y(_cam.x) + half.y - 5.0, .7 - half.y))
+	_kick = move_toward(_kick, 0, dt * 1.6); var sh: float = _kick * float(Settings.v.shake) * .5
+	view.place(_cam + Vector2(sin(_t * 71.0), cos(_t * 57.0)) * sh, _size)

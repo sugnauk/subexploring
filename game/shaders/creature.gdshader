@@ -13,6 +13,7 @@ uniform float grain = 0.0;
 uniform vec4 camo : source_color = vec4(.5, .5, .48, 1.);
 uniform float hide = 0.0;        // background giants fade into silhouette
 uniform float glow = 1.0;
+uniform float variant = 0.0;     // 1 albino 2 golden 3 melanistic; schools encode it as INSTANCE_CUSTOM.z = 1 + variant
 varying vec3 wp; varying vec3 wn; varying vec2 sp; varying vec3 lp; varying vec4 cu;
 vec3 rotx(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
 void vertex() {
@@ -52,12 +53,16 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(FRONT_FACING ? wn : -wn);
 	vec3 c = COLOR.rgb;
-	c *= 1.0 + (cu.z - .5) * .16;
+	float vr = max(variant, cu.z >= 1.5 ? floor(cu.z + .01) - 1.0 : 0.0), lum = dot(c, vec3(.3, .55, .15));
+	c *= 1.0 + (fract(cu.z) - .5) * .16;
+	if (vr > 2.5) c = mix(c, vec3(.07, .08, .11), .82);
+	else if (vr > 1.5) c = mix(vec3(.75, .42, .06), vec3(1., .86, .32), lum * 1.3);
+	else if (vr > .5) c = mix(vec3(.62, .56, .60), vec3(.93, .88, .84), lum * 1.1);
 	c *= 1.0 + grain * (noise3(floor(lp * 16.0) / 16.0 * 3.4) - .5);
 	c = mix(c, camo.rgb * (.55 + .8 * noise3(floor(lp * 12.0) / 12.0 * 4.0)), cu.w);
-	vec3 alb = to_lin(c); float em = 1.0 - COLOR.a;
+	vec3 alb = to_lin(c) * .82; float em = 1.0 - COLOR.a;
 	float net = smoothstep(.2, .9, n.y) * g_env.y; if (net > .01) net *= caustic(wp);
-	v_sun = sun_at(wp.y) * (1.1 + net * .7) * depth_sun(wp.z);
+	v_sun = sun_at(wp.y) * (1.0 + net * .7) * depth_sun(wp.z);
 	float fg = max(fog_amount(wp.z), hide), dk = front_dark(wp.z);
 	vec3 water = water_at(sp);
 	vec3 fogc = mix(g_shade.rgb * .62, water, smoothstep(.45, 1.0, fg));
@@ -66,5 +71,6 @@ void fragment() {
 	ALBEDO = alb * keep;
 	EMISSION = alb * (ambient_light(n) * 1.15 + em * 3.2 * glow) * keep + fogc * fg;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
+	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
 }

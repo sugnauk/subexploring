@@ -8,6 +8,7 @@ global uniform vec4 g_water_mid : source_color;
 global uniform vec4 g_water_low : source_color;
 global uniform vec4 g_shade : source_color;
 global uniform vec4 g_env;
+global uniform vec4 g_sonar; // xy origin, z radius, w strength
 global uniform vec4 g_sub; // xy position, z speed: vegetation bends away
 
 const float PLAY_HALF = 2.5; // |z| below this is truly orthographic
@@ -78,3 +79,11 @@ vec3 ambient_light(vec3 n) {
 }
 // sunlight dies away behind the gameplay plane so mid layers read as blue silhouettes
 float depth_sun(float z) { return mix(1.0, .42, smoothstep(-4.0, -13.0, z)); }
+// Rock and life answer the sonar wavefront with a teal contour that lingers briefly behind it
+vec3 sonar_echo(vec3 w, vec3 n) {
+	if (g_sonar.w < .01) return vec3(0.0);
+	float d = g_sonar.z - length(w.xy - g_sonar.xy);
+	float band = smoothstep(.0, .6, d) * smoothstep(9.0, 0.0, d);
+	float line = .25 + .75 * step(.5, fract((w.x + w.y) * .5 + w.z * .25)) * smoothstep(9.0, 1.0, d);
+	return vec3(.05, .95, .78) * band * line * g_sonar.w * (.25 + .75 * smoothstep(-12.0, 0.0, w.z));
+}

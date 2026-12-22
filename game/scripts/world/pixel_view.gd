@@ -73,5 +73,21 @@ func warp_scale(z: float) -> float:
 	var d := signf(z) * maxf(absf(z) - 2.5, 0.0)
 	return 45.0 / (45.0 - d)
 
-func grab() -> Image:
-	return vp.get_texture().get_image()
+## Crop of the rendered world under a gameplay-plane rectangle, developed at the given exposure.
+func grab_rect(r: Rect2, ev := 0.0) -> Image:
+	if DisplayServer.get_name() == "headless": return Image.create(90, 60, false, Image.FORMAT_RGB8)    # logic tests have no framebuffer
+	var img := vp.get_texture().get_image(); img.convert(Image.FORMAT_RGB8)
+	var k := internal_h / size; var c := Vector2(img.get_size()) * .5
+	var p := Vector2i(c + Vector2(r.position.x - pos.x, -(r.end.y - pos.y)) * k); var q := Rect2i(p, Vector2i(r.size * k)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if q.size.x < 8 or q.size.y < 8: return img
+	img = img.get_region(q); if absf(ev) > .05: _expose(img, exp2_(ev))
+	return img
+
+static func exp2_(x: float) -> float: return pow(2.0, x)
+static func _expose(img: Image, k: float) -> void:
+	var d := img.get_data()
+	for i in d.size(): d[i] = mini(int(d[i] * k), 255)
+	img.set_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
+
+func grade(flash: float, ev: float) -> void:
+	_mat.set_shader_parameter("flash", flash); _mat.set_shader_parameter("exposure", ev)

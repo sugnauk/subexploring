@@ -78,3 +78,7 @@ g_sub={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+g_sonar={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

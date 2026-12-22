@@ -35,9 +35,15 @@ func _ready() -> void:
 	_add_props(index.hero, self, Transform3D.IDENTITY, 0.0)
 	_build_foreground()
 
+static var _cut_tex: Texture2D
+static func _cut() -> Texture2D:
+	if _cut_tex == null: var i := Image.new(); i.load_png_from_buffer(FileAccess.get_file_as_bytes("res://world/cutaway.png")); _cut_tex = ImageTexture.create_from_image(i)
+	return _cut_tex
+
 static func _mat(shader: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % shader)
 	for k in params: m.set_shader_parameter(k, params[k])
+	if shader in ["terrain", "prop"]: m.set_shader_parameter("cutaway", _cut())
 	return m
 
 # ---------------------------------------------------------------- queries
@@ -70,7 +76,7 @@ func update_view(center: Vector2, half: Vector2, blocking := false) -> void:
 			if chunks.has(k) or _pending.has(k): continue
 			var e = index.chunks.get("%d,%d" % [cx, cy])
 			if e == null: chunks[k] = null; continue
-			_pending[k] = {"task": WorkerThreadPool.add_task(_decode.bind(k, e)), "data": null}
+			var job := {"data": null}; job.task = WorkerThreadPool.add_task(_decode.bind(job, e)); _pending[k] = job
 	for k in _pending.keys():
 		var t: Dictionary = _pending[k]
 		if blocking or WorkerThreadPool.is_task_completed(t.task):
@@ -97,13 +103,14 @@ func _mesh_arrays(e: Dictionary) -> Array:
 	a[Mesh.ARRAY_INDEX] = _blob(e.i).to_int32_array()
 	return a
 
-func _decode(k: Vector2i, e: Dictionary) -> void:
+## Runs on a worker: touches only its own job, never the shared tables.
+func _decode(job: Dictionary, e: Dictionary) -> void:
 	var seg := _blob(e.seg).to_float32_array() if int(e.seg[2]) > 0 else PackedFloat32Array()
 	var faces := PackedVector3Array()
 	for i in range(0, seg.size(), 4):
 		var a := Vector3(seg[i], seg[i + 1], -3); var b := Vector3(seg[i + 2], seg[i + 3], -3); var z := Vector3(0, 0, 6)
 		faces.append_array([a, b, b + z, a, b + z, a + z])
-	_pending[k]["data"] = {"mesh": _mesh_arrays(e), "faces": faces, "props": e.props}
+	job.data = {"mesh": _mesh_arrays(e), "faces": faces, "props": e.props}
 
 func _finish(k: Vector2i, d) -> void:
 	var n := Node3D.new(); add_child(n); chunks[k] = n
@@ -181,11 +188,11 @@ func _build_far_floor() -> void:
 func _build_apron() -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := int(bounds.size.x / 2.0)
-	for zz in [5.0, 8.0, 14.0]:
+	for zz in [5.0, 8.0, 14.0, 14.2]:      # the last row is a skirt that hides the underside
 		for i in n + 1:
 			var x := bounds.position.x + i * 2.0
-			st.set_color(Color(1, 0, 0, 1)); st.add_vertex(Vector3(x, floor_y(x) - zz * .16 - (0.0 if zz > 5.0 else .25), zz))
-	for j in 2:
+			st.set_color(Color(1, 0, 0, 1)); st.add_vertex(Vector3(x, floor_y(x) - zz * .16 - (0.0 if zz > 5.0 else .25) - (45.0 if zz > 14.1 else 0.0), zz))
+	for j in 3:
 		for i in n:
 			var a := j * (n + 1) + i; var b := a + n + 1
 			for q in [a, a + 1, b, a + 1, b + 1, b]: st.add_index(q)

@@ -1,1 +1,102 @@
-{}
+{
+ "first_light": {
+  "title": "First Light",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "Welcome to Lantern Harbour. Humour me: bring back clear photographs of three different species. Any three. I want to see how you look at things.",
+  "goal": {
+   "type": "species",
+   "count": 3
+  },
+  "reward": 300
+ },
+ "banded": {
+  "title": "Seven on Patrol",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "Banded angelfish travel in small parties. Get at least three in one frame, will you?",
+  "goal": {
+   "type": "photo",
+   "species": "angelfish",
+   "count": 3
+  },
+  "reward": 260
+ },
+ "arch": {
+  "title": "Through the Old Arch",
+  "who": "Tomas Reyl, harbour engineer",
+  "text": "My charts of the reef are forty years old. Pass through the Old Arch and the Honeycomb Caves so I can redraw them.",
+  "goal": {
+   "type": "visit",
+   "places": [
+    "old_arch",
+    "honeycomb"
+   ]
+  },
+  "reward": 350
+ },
+ "nine_brains": {
+  "title": "Nine Brains",
+  "who": "Oda Finch, wildlife photographer",
+  "text": "There is an octopus denning under the ledge at the Overlook. I have eleven photographs of the rock it was pretending to be. Bring me one of the animal.",
+  "goal": {
+   "type": "photo",
+   "species": "octopus",
+   "count": 1,
+   "min_score": 45
+  },
+  "reward": 520
+ },
+ "breath": {
+  "title": "Between Breaths",
+  "who": "Oda Finch, wildlife photographer",
+  "text": "A turtle feeding, or on its way up for air. Behaviour, not a portrait.",
+  "goal": {
+   "type": "behaviour",
+   "species": "turtle",
+   "states": [
+    "feeding",
+    "breathing"
+   ]
+  },
+  "reward": 600
+ },
+ "teeth": {
+  "title": "The Hunt",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "Nobody has recorded a blacktip hunting on this reef. They come to noise, but they only hunt when they have forgotten you.",
+  "goal": {
+   "type": "behaviour",
+   "species": "reef_shark",
+   "states": [
+    "hunting"
+   ]
+  },
+  "reward": 900,
+  "needs": "banded"
+ },
+ "edge": {
+  "title": "Over the Edge",
+  "who": "Tomas Reyl, harbour engineer",
+  "text": "With new plating you can go over the Drop. Find the grotto the old divers called Moonmilk, and come home.",
+  "goal": {
+   "type": "visit",
+   "places": [
+    "drop",
+    "grotto"
+   ]
+  },
+  "reward": 800,
+  "needs": "arch"
+ },
+ "voice": {
+  "title": "The Voice in the Basin",
+  "who": "Harbourmaster Bea Lund",
+  "text": "My father used to hear it through the hull at night. Clicking, like a door being knocked. Go down to Whale Basin and tell me what it is.",
+  "goal": {
+   "type": "photo",
+   "species": "sperm_whale",
+   "count": 1
+  },
+  "reward": 2500,
+  "needs": "edge"
+ }
+}

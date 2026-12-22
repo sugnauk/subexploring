@@ -6,6 +6,7 @@ uniform vec2 scroll;      // sub-texel camera remainder, in texels
 uniform float levels = 30.0;
 uniform float vignette = .22;
 uniform float flash = 0.0;
+uniform float exposure = 0.0;
 const int B[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 void fragment() {
 	vec2 sz = vec2(textureSize(world, 0));
@@ -16,6 +17,7 @@ void fragment() {
 	vec3 a = texelFetch(world, ivec2(base), 0).rgb, b = texelFetch(world, ivec2(base) + ivec2(1,0), 0).rgb;
 	vec3 c = texelFetch(world, ivec2(base) + ivec2(0,1), 0).rgb, d = texelFetch(world, ivec2(base) + ivec2(1,1), 0).rgb;
 	vec3 o = mix(mix(a, b, k.x), mix(c, d, k.x), k.y);
+	o *= exp2(exposure);
 	float l = dot(o, vec3(.3, .59, .11));
 	o = mix(vec3(l), o, 1.10);
 	ivec2 bp = ivec2(base) & ivec2(3);

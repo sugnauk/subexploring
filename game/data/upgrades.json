@@ -1,1 +1,75 @@
-{}
+{
+ "plating_1": {
+  "name": "Pressure Plating I",
+  "desc": "Rated depth +80 m. Opens the upper Drop.",
+  "price": 900,
+  "slot": "hull",
+  "stat": {
+   "max_depth_add": 80
+  }
+ },
+ "plating_2": {
+  "name": "Pressure Plating II",
+  "desc": "Rated depth +130 m more. Reaches Whale Basin.",
+  "price": 2600,
+  "slot": "hull",
+  "stat": {
+   "max_depth_add": 130
+  },
+  "needs": "plating_1"
+ },
+ "cells": {
+  "name": "Dense Battery Cells",
+  "desc": "Battery capacity +50%.",
+  "price": 700,
+  "slot": "power",
+  "stat": {
+   "battery_mul": 1.5
+  }
+ },
+ "screw": {
+  "name": "Cupped Propeller",
+  "desc": "Thrust +25%.",
+  "price": 850,
+  "slot": "propulsion",
+  "stat": {
+   "thrust_mul": 1.25
+  }
+ },
+ "mounts": {
+  "name": "Rubber Motor Mounts",
+  "desc": "Engine noise -40%. Shy animals let you closer.",
+  "price": 1100,
+  "slot": "propulsion",
+  "stat": {
+   "noise_mul": 0.6
+  }
+ },
+ "tele": {
+  "name": "Telephoto Lens",
+  "desc": "Camera zoom doubled.",
+  "price": 950,
+  "slot": "research",
+  "stat": {
+   "zoom_mul": 2.0
+  }
+ },
+ "hydrophone": {
+  "name": "Hydrophone Array",
+  "desc": "Passive contacts show their bearing, and what kind of sound they make.",
+  "price": 800,
+  "slot": "navigation",
+  "stat": {
+   "hydro": 1
+  }
+ },
+ "sonar_2": {
+  "name": "Long-Pulse Sonar",
+  "desc": "Active sonar range +60%.",
+  "price": 1200,
+  "slot": "navigation",
+  "stat": {
+   "sonar_mul": 1.6
+  }
+ }
+}

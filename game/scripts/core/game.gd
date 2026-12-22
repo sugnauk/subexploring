@@ -1,3 +1,152 @@
 extends Node
-signal puff(at: Vector2, strength: float)
-var time := 0.0
+## Player profile: money, knowledge, equipment, contracts. Emits events the world and UI listen to.
+
+signal puff(at: Vector2, strength: float)      # sediment
+signal ink(at: Vector2)
+signal thump(strength: float)                  # camera kick
+signal toast(text: String, kind: String)       # kind: info | good | warn
+signal discovery(info: Dictionary)
+signal changed
+
+const SAVE_VERSION := 1
+const START_MONEY := 150
+var save_path := "user://profile.json"
+var photo_dir := "user://photos/"
+var p := {}
+
+func _ready() -> void: reset()
+
+func reset() -> void:
+	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
+		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "hour": 9.0, "days": 1, "explored": "", "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+
+func has_save() -> bool: return FileAccess.file_exists(save_path)
+
+func save() -> void:
+	# write-then-rename so a crash never leaves a half-written profile
+	var tmp := save_path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null: push_error("save failed: %s" % error_string(FileAccess.get_open_error())); toast.emit("Could not write the save file", "warn"); return
+	f.store_string(JSON.stringify(p)); f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(save_path))
+
+func load_save() -> bool:
+	if not has_save(): return false
+	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not d is Dictionary or not d.has("version"): return false
+	reset()
+	for k in d: p[k] = d[k]          # unknown fields survive, missing ones keep defaults
+	p.version = SAVE_VERSION; p.seed = int(p.seed); p.next_photo = int(p.next_photo); p.money = int(p.money)
+	return true
+
+# ------------------------------------------------------------ vessel
+func sub_def() -> Dictionary:
+	var d: Dictionary = Data.subs[p.sub].duplicate()
+	d.zoom = 1.0; d.sonar = 1.0; d.hydro = false
+	for u in p.upgrades:
+		var s: Dictionary = Data.upgrades[u].stat
+		d.max_depth += float(s.get("max_depth_add", 0)); d.battery *= float(s.get("battery_mul", 1)); d.thrust *= float(s.get("thrust_mul", 1))
+		d.noise *= float(s.get("noise_mul", 1)); d.zoom *= float(s.get("zoom_mul", 1)); d.sonar *= float(s.get("sonar_mul", 1)); d.hydro = d.hydro or s.has("hydro")
+	return d
+
+func buy_upgrade(u: String) -> bool:
+	var d: Dictionary = Data.upgrades[u]
+	if u in p.upgrades or p.money < d.price or (d.has("needs") and not d.needs in p.upgrades): return false
+	p.money -= int(d.price); p.upgrades.append(u); changed.emit(); return true
+
+func buy_sub(s: String) -> bool:
+	if s in p.subs or p.money < Data.subs[s].price: return false
+	p.money -= int(Data.subs[s].price); p.subs.append(s); p.sub = s; changed.emit(); return true
+
+# ------------------------------------------------------------ knowledge
+func record(id: String) -> Dictionary:
+	if not p.species.has(id): p.species[id] = {"seen": 0, "best": 0, "best_photo": "", "behaviours": [], "variants": [], "max_cm": 0.0, "min_cm": 0.0, "deepest": 0.0, "first": ""}
+	return p.species[id]
+
+func known(id: String) -> bool: return p.species.has(id) and p.species[id].seen > 0
+func species_known() -> int: return p.species.values().filter(func(r): return r.seen > 0).size()
+
+func behaviours_for(id: String) -> Array:
+	return {"school": ["schooling", "scattering"], "loner": ["roaming", "resting", "fleeing"], "turtle": ["roaming", "feeding", "breathing"], "octopus": ["roaming", "camouflaged", "feeding", "fleeing"], "crab": ["roaming", "feeding", "defending territory"],
+		"ray": ["roaming", "feeding", "buried"] if id == "eagle_ray" else ["roaming", "following"], "jelly": ["drifting"], "shark": ["roaming", "investigating", "hunting"], "whale": ["migrating"]}[Data.species[id].kind]
+
+## Applies a scored photograph (see PhotoCamera.assess). Returns what was new about it.
+func add_photo(shot: Dictionary, img: Image) -> Dictionary:
+	var d: Dictionary = Data.species[shot.species]; var r := record(shot.species); var news := {"first": r.seen == 0, "behaviour": false, "variant": false, "record": false}
+	r.seen += 1
+	if r.first == "": r.first = "Day %d, %d m" % [p.days, int(shot.depth)]
+	if not shot.state in r.behaviours: r.behaviours.append(shot.state); news.behaviour = true
+	if shot.variant > 0 and not int(shot.variant) in r.variants.map(func(v): return int(v)): r.variants.append(int(shot.variant)); news.variant = true
+	if shot.cm > r.max_cm: news.record = r.max_cm > 0; r.max_cm = shot.cm
+	r.min_cm = shot.cm if r.min_cm == 0 else minf(r.min_cm, shot.cm); r.deepest = maxf(r.deepest, shot.depth)
+	# value: quality x rarity, boosted by novelty and discounted when the subject is over-photographed
+	var v := pow(shot.score / 100.0, 1.4) * 60.0 * float(Ecosystem.RARITY[d.rarity])
+	if news.first: v = v * 2.0 + 40.0 * float(Ecosystem.RARITY[d.rarity])
+	elif news.behaviour: v *= 2.2
+	elif shot.score <= r.best: v *= .25
+	if shot.variant > 0: v = v * (5.0 if news.variant else 2.0) + (400.0 if news.variant else 0.0)
+	shot.value = int(v); shot.id = p.next_photo; shot.file = "%04d.png" % p.next_photo; shot.day = p.days; shot.published = false; p.next_photo += 1
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(photo_dir)); img.save_png(photo_dir + shot.file)
+	if shot.score > r.best: r.best = shot.score; r.best_photo = shot.file
+	p.photos.append(shot); shot.news = news
+	check_contracts(shot); changed.emit()
+	return news
+
+func unpublished() -> Array: return p.photos.filter(func(s): return not s.published)
+func publish_all() -> int:
+	var t := 0
+	for s in unpublished(): s.published = true; t += int(s.value)
+	p.money += t; changed.emit(); return t
+
+# ------------------------------------------------------------ contracts
+func available() -> Array:
+	return Data.contracts.keys().filter(func(c): return not c in p.active and not c in p.done and (not Data.contracts[c].has("needs") or Data.contracts[c].needs in p.done))
+
+func accept(c: String) -> void: p.active.append(c); changed.emit()
+func is_ready(c: String) -> bool: return p.progress.get(c, {}).get("ready", false)
+
+func progress_text(c: String) -> String:
+	var g: Dictionary = Data.contracts[c].goal; var q: Dictionary = p.progress.get(c, {})
+	if q.get("ready", false): return "Ready to report"
+	match g.type:
+		"species": return "%d of %d species photographed" % [q.get("list", []).size(), g.count]
+		"visit": return ", ".join(g.places.map(func(x): return ("%s done" if x in q.get("list", []) else "%s") % place_name(x)))
+		"behaviour": return "Photograph it " + " or ".join(g.states)
+	return "Photograph needed" + ("" if g.get("count", 1) < 2 else ", %d in frame" % g.count) + ("" if not g.has("min_score") else ", quality %d+" % g.min_score)
+
+func place_name(id: String) -> String:
+	for l in landmarks: if l.id == id: return l.name
+	return id
+var landmarks: Array = []
+
+func check_contracts(shot: Dictionary) -> void:
+	for c in p.active:
+		if is_ready(c): continue
+		var g: Dictionary = Data.contracts[c].goal; var q: Dictionary = p.progress.get(c, {}); var ok := false
+		match g.type:
+			"species":
+				var l: Array = q.get("list", []); if not shot.species in l and shot.score >= 25: l.append(shot.species)
+				q.list = l; ok = l.size() >= g.count
+			"photo": ok = shot.species == g.species and shot.count >= g.get("count", 1) and shot.score >= g.get("min_score", 0)
+			"behaviour": ok = shot.species == g.species and shot.state in g.states
+		_mark(c, q, ok)
+
+func visit(place: String) -> void:
+	if not place in p.visited: p.visited.append(place)
+	for c in p.active:
+		var g: Dictionary = Data.contracts[c].goal
+		if g.type != "visit" or is_ready(c) or not place in g.places: continue
+		var q: Dictionary = p.progress.get(c, {}); var l: Array = q.get("list", [])
+		if not place in l: l.append(place)
+		q.list = l; _mark(c, q, l.size() >= g.places.size())
+
+func _mark(c: String, q: Dictionary, ok: bool) -> void:
+	p.progress[c] = q
+	if ok: q.ready = true; toast.emit("Contract ready: %s" % Data.contracts[c].title, "good")
+
+func turn_in() -> int:
+	var t := 0
+	for c in p.active.duplicate():
+		if is_ready(c): t += int(Data.contracts[c].reward); p.active.erase(c); p.done.append(c)
+	p.money += t; if t: changed.emit()
+	return t

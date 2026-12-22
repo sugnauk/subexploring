@@ -56,7 +56,9 @@ def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None):
     back = np.where(zs < 0, -np.minimum(-zs, 12) * (.10 if thin else .36), 0)
     front = np.where(zs > 0, (zs / 4.6) ** 2 * 2.6, 0)
     if thin: back = np.where(zs < -2, ((-zs - 2) / 5) ** 2 * 3, 0)
-    r = d2[:, :, None] + (back + front)[None, None, :]
+    # deep interiors must still close with a face in front of the camera, never run out of grid
+    zk = np.clip(zs / 2.0, 0, 1)[None, None, :]
+    r = np.maximum(d2[:, :, None], -30 + zk * 28.2) + (back + front)[None, None, :]
     if slope is not None: r = r - np.where(zs < 0, np.minimum(-zs, 12), 0)[None, None, :] * (slope[:, :, None] - .36)
     amp = np.clip(1 - np.abs(r) / 6, .15, 1)
     r = r + amp * (blocks(X + wx, Y + wy, Z, (1.6, 2.2, 1.7), seed + 3) * 1.5
@@ -64,6 +66,7 @@ def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None):
                    + vnoise(shp, (7, 6, 7), seed + 4) * .9)
     # ledge undercut: strata stick out every ~3.4 m
     r = r - .45 * np.clip(np.sin((Y + wy * 1.5) * 1.85) - .3, 0, 1)
+    r[:, :, -1] = np.maximum(r[:, :, -1], .5)
     if floor is None: return r, r < 9
     f = Y - floor[:, None, None] + np.where(zs > 0, zs * .16, zs * .02)[None, None, :] + vnoise(shp, (9, 9, 5), seed + 6) * .35
     k = 1.1  # smooth union so rock sinks into sand
@@ -227,6 +230,14 @@ def main():
             m_ = (a + b) / 2; segs.setdefault((int((m_[0] - L.X0) // CH), int((m_[1] - L.Y0) // CH)), []).append([*a, *b])
     open_ = np.clip(slab[1:-1, 1:-1] * 40 + 128, 0, 255).astype(np.uint8)  # signed distance-ish raster, >128 = water
     Image.fromarray(open_.T[::-1]).save(os.path.join(OUT, "solid.png"))
+    # cutaway raster: R = interior depth, G = openness of the surroundings (cave walls darken so passages read)
+    from scipy.ndimage import gaussian_filter, distance_transform_edt
+    wet = slab[1:-1, 1:-1] > 0
+    sky = np.logical_and.accumulate(wet[:, ::-1], axis=1)[:, ::-1]          # water with a clear column to the surface
+    blur = lambda a: gaussian_filter(a.astype(np.float32), 4.5 / H, mode="nearest")
+    wide = (blur(sky) + .02) / (blur(wet) + .02)
+    deep = np.clip(distance_transform_edt(~wet) * H * 50, 0, 255).astype(np.uint8)
+    Image.fromarray(np.dstack([deep.T[::-1], (wide.T[::-1].clip(0, 1) * 255).astype(np.uint8), open_.T[::-1] * 0])).resize((nx // 2, ny // 2)).save(os.path.join(OUT, "cutaway.png"))
     jobs = [(i, j) for i in range(int(np.ceil((L.X1 - L.X0) / CH))) for j in range(int(np.ceil((L.Y1 - L.Y0) / CH)))]
     total = [0, 0]
     with ProcessPoolExecutor(4) as ex:

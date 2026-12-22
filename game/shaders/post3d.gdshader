@@ -16,6 +16,7 @@ void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE, uv = SCREEN_UV;
 	vec3 c = textureLod(scr, uv, 0.0).rgb;
 	float z = wz(uv);
+	if (z < -190.0) c = water_at(g_cam.xy + vec2((uv.x - .5) * VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, .5 - uv.y) * g_size); // empty water shares the fog gradient
 	float zu = wz(uv + vec2(0, -px.y)), zd = wz(uv + vec2(0, px.y)), zl = wz(uv - vec2(px.x, 0)), zr = wz(uv + vec2(px.x, 0));
 	float nearfade = smoothstep(-34.0, -6.0, z) * (1.0 - front_dark(z));
 	float edge = max(max(z - zd, z - zu), max(z - zl, z - zr));
