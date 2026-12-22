@@ -11,10 +11,11 @@ uniform float shafts = 1.0;
 uniform vec4 shaft_color : source_color = vec4(.60, 1., .72, 1.);
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
 float wz(vec2 uv) { return g_cam.z - (cam_near + (1.0 - textureLod(dep, uv, 0.0).r) * (cam_far - cam_near)); } // world z
-vec3 nn(vec2 uv) { return normalize(textureLod(nrm, uv, 0.0).xyz * 2.0 - 1.0); }
+vec3 nn(vec2 uv) { return safe_n(textureLod(nrm, uv, 0.0).xyz * 2.0 - 1.0); }
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE, uv = SCREEN_UV;
 	vec3 c = textureLod(scr, uv, 0.0).rgb;
+	if (!(dot(c, c) < 4000.0)) { c = textureLod(scr, uv - vec2(px.x * 2.0, 0), 0.0).rgb; if (!(dot(c, c) < 4000.0)) c = g_water_mid.rgb; } // an invalid pixel would bloom into a ball
 	float z = wz(uv);
 	if (z < -190.0) c = water_at(g_cam.xy + vec2((uv.x - .5) * VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, .5 - uv.y) * g_size); // empty water shares the fog gradient
 	float zu = wz(uv + vec2(0, -px.y)), zd = wz(uv + vec2(0, px.y)), zl = wz(uv - vec2(px.x, 0)), zr = wz(uv + vec2(px.x, 0));

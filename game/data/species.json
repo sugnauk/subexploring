@@ -1112,8 +1112,7 @@
    1.5
   ],
   "diet": "Bat guano, detritus",
-  "tips": "Lights do not bother it. Noise does.",
-  "cave": 0
+  "tips": "Lights do not bother it. Noise does."
  },
  "viperfish": {
   "name": "Sloane Viperfish",
@@ -1160,7 +1159,7 @@
   "family": "Architeuthidae",
   "desc": "Eyes the size of dinner plates, built to see one thing: the glow around an approaching whale.",
   "y": [
-   -232,
+   -206,
    -150
   ],
   "x": [
@@ -1193,8 +1192,8 @@
   "beat": 1.1,
   "amp": 0.05,
   "home": [
-   1082,
-   -214
+   1090,
+   -192
   ]
  },
  "vent_crab": {

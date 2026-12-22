@@ -1,5 +1,17 @@
 # Development log
 
+## The wider sea
+Seven new zones in one continuous world, 33 species, salvage, market, moorings.
+
+Covered by `playtest.sh logic`: claw to hold, torching a crystal, clams closing at noise and opening in quiet, taking a pearl, towing a safe, lift bag refused under decks and accepted in open water, cutting a bulkhead, sonar opening the vault, lava heat, tender home, selling, moorings, cargo lost on failure, saves and charts from the earlier version. `squid` and `whale` scenarios pass. A path search confirmed every landmark and every item can be reached from the harbour by a 1.25 m radius hull.
+
+### Fixed along the way
+- One invalid pixel bloomed into a white ball; the screen pass now rejects such pixels. The object that emits it was not identified.
+- The Old Arch and Moonmilk Grotto had always been sealed in rock. Both can now be entered.
+
+### Not verified
+Frame rate on real graphics hardware (now about 3.4 million triangles in the world, streamed), sound by ear, gamepad, exported builds, prices and pacing over a full progression.
+
 ## First playable: the Emerald Reef
 Working and covered by `playtest.sh logic`: title, harbour, thrust, boost, coasting, brake, collision, surface limit, population of every species, camera, saving photos, sonar, octopus and shark reactions, survey contract, over-depth damage, publishing, upgrades, buying a vessel, save round trip, recovery, all screens open.
 

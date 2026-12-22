@@ -33,7 +33,7 @@ CUT = lambda d, *c: np.maximum(d, -np.minimum.reduce(c))
 
 def floor(x):
     px = [0, 20, 34, 60, 78, 100, 125, 150, 170, 200, 232, 262, 290, 306, 316, 330, 338, 352, 362, 380, 420, 448, 458, 470, 482, 498, 576, 590, 608, 640, 996, 1012, 1040, 1080, 1100, 1226, 1244, 1270, 1290, 1420, 1436, 1452, 1470, 1600]
-    py = [2, -6, -17, -21, -20.0, -19.6, -20.4, -24, -27, -30, -28, -26, -24, -25, -34, -52, -58, -78, -104, -122, -126, -118, -124, -144, -168, -174.5, -174.5, -160, -140, -104, -104, -130, -190, -234, -240, -240, -262, -318, -350, -354, -372, -430, -478, -482]
+    py = [2, -6, -17, -21, -20.0, -19.6, -20.4, -24, -27, -30, -28, -26, -24, -25, -83, -85, -86, -88, -104, -122, -126, -118, -124, -144, -168, -174.5, -174.5, -160, -140, -104, -104, -130, -190, -234, -240, -240, -262, -318, -350, -354, -372, -430, -478, -482]
     s = np.interp(x, px, py)
     k = np.hanning(17); k /= k.sum()
     s = np.convolve(np.pad(s, 8, mode="edge"), k, "valid")
@@ -71,7 +71,7 @@ def abyss(x, y):
     # the outer face of the banks, falling in giant steps
     fall = U(box(x, y, 990, -140, 1014, -84, 3), box(x, y, 1000, -200, 1040, -132, 3), box(x, y, 1030, -250, 1066, -188, 3))
     ruin = U(box(x, y, 1116, -250, 1222, -207, .8), box(x, y, 1092, -250, 1119, -233.6, .5), box(x, y, 1074, -250, 1096, -238, .5), box(x, y, 1128, -209, 1140, -196, .6), box(x, y, 1196, -209, 1206, -200, .6), box(x, y, 1096, -214, 1120, -210.6, .5))
-    ruin = CUT(ruin, box(x, y, 1108, -233.4, 1160, -216, .6), box(x, y, 1158, -233.4, 1172, -224.6, .3), cap(x, y, [(1165, -229), (1165.2, -229)], [5.3, 5.3]), box(x, y, 1170, -233.4, 1212, -215, .6), box(x, y, 1146, -217, 1154, -204, .4), box(x, y, 1184, -246, 1191, -231, .4), box(x, y, 1176, -247, 1214, -240, .6))
+    ruin = CUT(ruin, box(x, y, 1108, -233.4, 1160, -216, .6), box(x, y, 1154, -233.8, 1176, -224.6, .3), cap(x, y, [(1165, -229), (1165.2, -229)], [5.3, 5.3]), box(x, y, 1170, -233.4, 1212, -215, .6), box(x, y, 1146, -217, 1154, -204, .4), box(x, y, 1184, -246, 1191, -231, .4), box(x, y, 1176, -247, 1214, -240, .6))
     # the volcano: a cone with a throat, and a lava tube passing under it
     cone = np.maximum((y - (-298 - np.abs(x - 1336) * .92)) * .73, -356 - y)
     cone = CUT(cone, cap(x, y, [(1336, -290), (1336, -312)], [8, 5]), cap(x, y, [(1286, -344), (1310, -337), (1340, -339), (1364, -334), (1392, -343)], [5, 4.6, 6, 4.4, 5]), cap(x, y, [(1364, -334), (1372, -324), (1390, -318)], [3.6, 3.4, 4.4]))
@@ -95,7 +95,8 @@ def sealed(x, y):
     hall = s(1112, 1118, x) * s(1224, 1218, x) * s(-206, -211, y) * s(-252, -249, y)
     tube = s(1284, 1296, x) * s(1396, 1384, x) * s(-316, -322, y) * s(-362, -356, y)
     pit = s(424, 430, x) * s(470, 462, x) * s(-94, -98, y) * s(-126, -120, y)
-    return np.maximum.reduce([cave, hall, tube, pit])
+    moon = s(309, 313, x) * s(346, 338, x) * s(-60, -63, y) * s(-82, -79, y)
+    return np.maximum.reduce([cave, hall, tube, pit, moon])
 
 
 def sandy(x, y):
@@ -123,14 +124,16 @@ def rock(x, y):
     terr = U(box(x, y, 258, -32, 282, -19, 1.5), box(x, y, 264, -22, 276, -13.5, 1.2), cap(x, y, [(296, -28), (300, -14), (297, -7)], [4.5, 2.6, 1.5]),
              box(x, y, 292, -16, 306, -13.6, 1))
     # the Drop: stepped wall with a grotto
-    drop = U(box(x, y, 300, -60, 322, -31, 2), box(x, y, 312, -62, 336, -44, 2), box(x, y, 320, -96, 346, -57, 2), box(x, y, 330, -99, 356, -82, 2), box(x, y, 334, -140, 366, -108, 2))
+    drop = U(box(x, y, 300, -60, 322, -31, 2), box(x, y, 303, -95, 336, -40, 2), box(x, y, 312, -62, 336, -44, 2), box(x, y, 320, -96, 346, -57, 2), box(x, y, 330, -99, 356, -82, 2), box(x, y, 334, -140, 366, -108, 2))
     drop = CUT(drop, cap(x, y, [(352, -70), (338, -71), (328, -68), (322, -72)], [4, 3.2, 3.6, 4.2]))
     wall = U(cap(x, y, [(452, 10), (446, -30), (450, -70), (438, -100), (442, -150)], [12, 10, 14, 11, 16]), box(x, y, 418, -66, 450, -58, 2), box(x, y, 408, -140, 430, -112, 3))
     # Marigold Trench: a swim-through leads east out of the basin
     wall = CUT(U(wall, box(x, y, 424, -230, 452, -118, 4)), cap(x, y, [(404, -104), (430, -105), (448, -110), (476, -122)], [5.5, 4.4, 4.6, 6]), cap(x, y, [(405, -21), (440, -19), (490, -22)], [9, 6.4, 9]))      # and a shallow gate opens to the blue
     east = U(cap(x, y, [(606, -40), (600, -90), (598, -150)], [5, 8, 7]), cap(x, y, [(470, -60), (452, -64)], [2.6, 6]), banks(x, y), abyss(x, y))
     isle = cap(x, y, [(444, -62), (424, -59), (414, -58)], [6, 3.6, 2])      # a ledge grown out of the outer wall
-    return U(left, right, shore, arch, cave, terr, drop, wall, isle, east)
+    # cut last, so no neighbouring rock can fill these back in: Moonmilk Grotto, and the ways through the Old Arch
+    return CUT(U(left, right, shore, arch, cave, terr, drop, wall, isle, east), cap(x, y, [(356, -70), (339, -71), (327, -69), (317, -73.5)], [4.4, 3.5, 6.2, 4.8]),
+               cap(x, y, [(132, -20.5), (152, -18)], [3.4, 3]), cap(x, y, [(164, -18), (186, -20.5)], [3, 3.4]))
 
 
 def back(x, y):
@@ -186,7 +189,8 @@ def clear(kind, x, y, z):
     if abs(a) < 21 and b > -9.5 and z > -9 and kind[:4] in ("stag", "fan_", "tabl"): return True
     if 472 < x < 580 and y < -140: return True                         # under the wreck
     if kind[:4] in ("kelp", "tree") and z > -1.6: return True         # keep the lane in front of the lens open
-    if 1158 < x < 1172 and -234 < y < -224: return True
+    if kind.startswith("cave_stalactite") and z > -2.4: return True  # nothing hangs between the lens and the boat
+    if 1156 < x < 1174 and -235 < y < -222: return True
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
 

@@ -46,12 +46,12 @@ void vertex() {
 		v = mix(v, vec3(-.55 - w * 1.5, .15 + (v.y - .1) * .28 + sin(a * 3. + w * 5.) * .06 * w, v.z * .5), flow * smoothstep(.02, .4, w));
 		if (UV.x < .001) v.y += sin(g_time * 1.3) * .015 * v.y;
 	}
-	vec4 q = MODEL_MATRIX * vec4(v, 1.0); wp = q.xyz; wn = normalize(mat3(MODEL_MATRIX) * n);
-	VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * wn);
+	vec4 q = MODEL_MATRIX * vec4(v, 1.0); wp = q.xyz; wn = safe_n(mat3(MODEL_MATRIX) * n);
+	VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = safe_n(mat3(VIEW_MATRIX) * wn);
 	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
 }
 void fragment() {
-	vec3 n = normalize(FRONT_FACING ? wn : -wn);
+	vec3 n = safe_n(FRONT_FACING ? wn : -wn);
 	vec3 c = COLOR.rgb;
 	float vr = max(variant, cu.z >= 1.5 ? floor(cu.z + .01) - 1.0 : 0.0), lum = dot(c, vec3(.3, .55, .15));
 	c *= 1.0 + (fract(cu.z) - .5) * .16;
@@ -70,7 +70,7 @@ void fragment() {
 	float keep = (1.0 - fg) * (1.0 - dk);
 	ALBEDO = alb * keep;
 	EMISSION = alb * (ambient_light(n) * 1.15 + em * 3.2 * glow) * keep + fogc * fg;
-	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
+	NORMAL = safe_n(mat3(VIEW_MATRIX) * n);
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
 }

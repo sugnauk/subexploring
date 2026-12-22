@@ -23,7 +23,7 @@ float cut_shade(vec3 w) {
 	return 1.0 - .78 * smoothstep(.1, 1.3, q.r * 5.1) * smoothstep(.80, .42, q.g) * smoothstep(.6, 2.2, w.z);
 }
 void fragment() {
-	vec3 n = normalize(FRONT_FACING ? wn : -wn);
+	vec3 n = safe_n(FRONT_FACING ? wn : -wn);
 	vec3 p = (floor(wp * 14.0) + .5) / 14.0;
 	vec3 c = COLOR.rgb;
 	float fine = noise3(p * 3.0 + 7.0);
@@ -42,7 +42,7 @@ void fragment() {
 	float em = 1.0 - COLOR.a;
 	ALBEDO = alb * keep;
 	EMISSION = alb * (ambient_light(n) + em * 3.0) * keep + fogc * fg * (1.0 - dk) + g_shade.rgb * .04 * dk;
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	NORMAL = safe_n((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
 }

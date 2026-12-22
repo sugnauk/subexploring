@@ -25,7 +25,9 @@ vec3 world_warp(vec3 w) {
 	return vec3(g_cam.xy + q, w.z);
 }
 
-vec3 to_lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 to_lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+// one invalid pixel blooms into a white ball, so no zero-length normal may survive
+vec3 safe_n(vec3 v) { float l = dot(v, v); return l > 1e-12 ? v * inversesqrt(l) : vec3(0.0, 1.0, 0.0); }
 float hash31(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float hash21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise3(vec3 p) {

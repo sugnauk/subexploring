@@ -319,7 +319,13 @@ def main():
             g = drop(x, y)
             if g < y0 - 3 or at(x, g + 1.4) < .7 or any(abs(x - q[2]) + abs(g - q[3]) < 6 for q in nodes): continue
             nodes.append([f"{item}_{len(nodes)}", item, round(x, 2), g]); got += 1
-    idx["nodes"] = nodes; print("nodes", len(nodes))
+    from scipy.ndimage import label
+    sea, _ = label(solid > 1.25); home = sea[int((30 - L.X0) / H), int((-6 - L.Y0) / H)]          # water a hull can sail to from the harbour
+    def reach(x, y, r=14):                                                                        # 14 cells is the claw's length
+        i, j = int((x - L.X0) / H), int((y - L.Y0) / H); return bool((sea[max(i - r, 0):i + r + 1, max(j - r, 0):j + r + 1] == home).any())
+    for q in L.LANDMARKS: assert reach(q["x"], q["y"], 8), f"landmark {q['id']} is sealed in rock"
+    for q in idx["loot"]: assert reach(q[2], q[3]), f"loot {q[0]} cannot be reached"
+    idx["nodes"] = [q for q in nodes if reach(q[2], q[3])]; print("nodes", len(idx["nodes"]), "of", len(nodes))
     idx["wreck"] = dict(rect=[K.X0, K.Y0, K.X1, K.Y1], deck=pack_mesh(P, K.sides(wst, 1.0, -9.0, .05)), plate=pack_mesh(P, K.sides(wpl, .5, -.4, .05)),
         props=K.PROPS, lights=K.LIGHTS, loot=K.LOOT, weak=K.WEAK, ports=[[*K.wall(k, x, y), r, k] for k, x, y, r in K.PORTS])
     idx["floor"] = [round(float(v), 2) for v in fl[::4]]; idx["floor_step"] = H * 4

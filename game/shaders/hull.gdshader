@@ -8,7 +8,7 @@ uniform sampler2D wreck : filter_linear, repeat_disable;   // R structure, G pla
 uniform vec4 rect;                                         // x0, y0, x1, y1
 varying vec3 wp; varying vec3 wn; varying vec2 sp;
 void vertex() {
-	vec4 q = MODEL_MATRIX * vec4(VERTEX, 1.0); wp = q.xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = wn;
+	vec4 q = MODEL_MATRIX * vec4(VERTEX, 1.0); wp = q.xyz; wn = safe_n(mat3(MODEL_MATRIX) * NORMAL); VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = wn;
 	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
 }
 vec3 plating(vec2 p, float seedv, out float bump) {     // panels, straps, rivets and rust blooms
@@ -23,7 +23,7 @@ vec3 plating(vec2 p, float seedv, out float bump) {     // panels, straps, rivet
 void fragment() {
 	vec2 uvw = (wp.xy - rect.xy) / (rect.zw - rect.xy); uvw.y = 1.0 - uvw.y; vec3 t = (texture(wreck, uvw).rgb * 255.0 - 128.0) / 32.0; vec2 p = (floor(wp.xy * 14.0) + .5) / 14.0;
 	float side = smoothstep(524.0, 530.0, wp.x), bump = 1.0;    // 0 boiler room, 1 cargo hold
-	vec3 c, em = vec3(0.0), n = normalize(wn); float dim = 1.0;
+	vec3 c, em = vec3(0.0), n = safe_n(wn); float dim = 1.0;
 	if (mode < 2) {
 		float d = -(mode == 0 ? t.r : t.g); if (d < 0.0) discard; n = vec3(0., 0., 1.);
 		c = plating(p, mode == 0 ? 3.0 : 7.0, bump); float px = hash21(floor(p * 9.0));
@@ -43,5 +43,5 @@ void fragment() {
 		c *= mix(1.0, .5, smoothstep(-1.0, -9.0, wp.z)); em += to_lin(mix(vec3(.17,.84,.89), vec3(.80,.44,.24), side)) * smoothstep(.72, .95, wp.z) * step(.4, n.y) * .3;
 	}
 	vec3 alb = to_lin(c); v_sun = sun_at(wp.y) * 1.2; float fg = mode == 2 ? .10 : fog_amount(wp.z) * .6; vec3 water = water_at(sp);
-	ALBEDO = alb * (1.0 - fg); EMISSION = alb * ambient_light(n) * (mode == 2 ? .25 : 1.0) * (1.0 - fg) + g_shade.rgb * fg * .5 + em; NORMAL = normalize(mat3(VIEW_MATRIX) * n); EMISSION += sonar_echo(wp, n); ROUGHNESS = 1.0;
+	ALBEDO = alb * (1.0 - fg); EMISSION = alb * ambient_light(n) * (mode == 2 ? .25 : 1.0) * (1.0 - fg) + g_shade.rgb * fg * .5 + em; NORMAL = safe_n(mat3(VIEW_MATRIX) * n); EMISSION += sonar_echo(wp, n); ROUGHNESS = 1.0;
 }

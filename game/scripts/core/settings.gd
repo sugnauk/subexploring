@@ -7,9 +7,9 @@ const PATH := "user://settings.cfg"
 const ACTIONS := {
 	"move_up": ["Ascend", KEY_W, null, JOY_AXIS_LEFT_Y, -1], "move_down": ["Descend", KEY_S, null, JOY_AXIS_LEFT_Y, 1], "move_left": ["Port", KEY_A, null, JOY_AXIS_LEFT_X, -1], "move_right": ["Starboard", KEY_D, null, JOY_AXIS_LEFT_X, 1],
 	"boost": ["Boost", KEY_SHIFT, null, JOY_AXIS_TRIGGER_RIGHT, 1], "brake": ["Brake / stabilise", KEY_SPACE, null, JOY_AXIS_TRIGGER_LEFT, 1], "rotate_left": ["Trim nose up / exposure +", KEY_Q, JOY_BUTTON_LEFT_SHOULDER, null, 0], "rotate_right": ["Trim nose down / exposure -", KEY_E, JOY_BUTTON_RIGHT_SHOULDER, null, 0],
-	"primary": ["Use tool / take photograph", -MOUSE_BUTTON_LEFT, JOY_BUTTON_A, null, 0], "secondary": ["Hold focus", -MOUSE_BUTTON_RIGHT, JOY_BUTTON_X, null, 0], "interact": ["Interact", KEY_F, JOY_BUTTON_B, null, 0], "sonar": ["Active sonar", KEY_R, JOY_BUTTON_Y, null, 0],
+	"primary": ["Use tool / take photograph", -MOUSE_BUTTON_LEFT, JOY_BUTTON_A, null, 0], "secondary": ["Release tow / hold focus", -MOUSE_BUTTON_RIGHT, JOY_BUTTON_X, null, 0], "interact": ["Interact", KEY_F, JOY_BUTTON_B, null, 0], "sonar": ["Active sonar", KEY_R, JOY_BUTTON_Y, null, 0],
 	"equipment": ["Next tool", KEY_TAB, JOY_BUTTON_DPAD_RIGHT, null, 0], "inventory": ["Cargo hold", KEY_I, null, null, 0],
-	"camera": ["Camera", KEY_C, JOY_BUTTON_DPAD_UP, null, 0], "lights": ["Headlights", KEY_L, JOY_BUTTON_DPAD_LEFT, null, 0], "silent": ["Silent running", KEY_X, JOY_BUTTON_DPAD_DOWN, null, 0], "map": ["Chart", KEY_M, JOY_BUTTON_BACK, null, 0], "journal": ["Research journal", KEY_J, JOY_BUTTON_DPAD_RIGHT, null, 0],
+	"camera": ["Camera", KEY_C, JOY_BUTTON_DPAD_UP, null, 0], "lights": ["Headlights", KEY_L, JOY_BUTTON_DPAD_LEFT, null, 0], "silent": ["Silent running", KEY_X, JOY_BUTTON_DPAD_DOWN, null, 0], "map": ["Chart", KEY_M, JOY_BUTTON_BACK, null, 0], "journal": ["Research journal", KEY_J, null, null, 0],
 	"zoom_in": ["Zoom in", -MOUSE_BUTTON_WHEEL_UP, JOY_BUTTON_RIGHT_STICK, null, 0], "zoom_out": ["Zoom out", -MOUSE_BUTTON_WHEEL_DOWN, JOY_BUTTON_LEFT_STICK, null, 0], "pause": ["Pause", KEY_ESCAPE, JOY_BUTTON_START, null, 0]}
 var v := {"master": .9, "music": .6, "sfx": .9, "res": 360, "shake": .6, "fullscreen": false, "shadows": true, "vsync": true}
 var keys := {}

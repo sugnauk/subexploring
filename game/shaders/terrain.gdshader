@@ -16,7 +16,7 @@ float cut_shade(vec3 w) {
 	return 1.0 - .78 * smoothstep(.1, 1.3, q.r * 5.1) * smoothstep(.80, .42, q.g) * smoothstep(.6, 2.2, w.z);
 }
 void fragment() {
-	vec3 n = normalize(wn);
+	vec3 n = safe_n(wn);
 	vec3 p = (floor(wp * 14.0) + .5) / 14.0;            // texture lives on a world-space pixel grid
 	float ao = COLOR.r, rk = smoothstep(.35, .6, COLOR.g);
 	// --- stone: jointed blocks, each with its own tone, chiselled patches and lit chips
@@ -35,7 +35,7 @@ void fragment() {
 	st *= 1.0 - .30 * smoothstep(.12, .02, joint) * step(.45, hash31(floor(p * .9) + 3.0) * .5 + bt * .6);
 	float chip = smoothstep(.13, .16, min(jx, jy)) * smoothstep(.27, .2, (1.0 - bf.y) * sz.y); st *= 1.0 + .28 * chip * step(an.y, .75);
 	vec3 bn = (vec3(hash31(bi + 1.0), hash31(bi + 2.0), hash31(bi + 3.0)) - .5) * .55;  // each block faces its own way
-	n = normalize(mix(n, normalize(floor(n * 2.2 + .5) + n * .35), .55 * rk) + bn * rk);
+	n = safe_n(mix(n, safe_n(floor(n * 2.2 + .5) + n * .35), .55 * rk) + bn * rk);
 	// --- geology changes with the region
 	float kv = smoothstep(1230.0, 1256.0, wp.x) * smoothstep(-252.0, -270.0, wp.y) * smoothstep(-400.0, -384.0, wp.y);
 	float kl = smoothstep(-386.0, -404.0, wp.y), kr = smoothstep(1050.0, 1074.0, wp.x) * smoothstep(-184.0, -194.0, wp.y) * (1.0 - kv) * (1.0 - kl);
@@ -49,7 +49,7 @@ void fragment() {
 		vec3 mr = mix(vec3(.30,.37,.34), vec3(.52,.55,.45), mh * .7 + fine * .3) * (1.0 - .5 * step(min(min(mf.x, 1.0 - mf.x) * 1.8, min(mf.y, 1.0 - mf.y)), .05)); mr *= 1.0 + .3 * smoothstep(.80, .9, mf.y) * step(an.y, .7); st = mix(st, mr, kr * .9);
 	}
 	st = mix(st, mix(vec3(.10,.11,.15), vec3(.27,.27,.34), bt * .6 + fine * .4), kv);
-	float crack = smoothstep(.10, .0, abs(noise3(p * .55 + 30.0) - .5) - .012) * smoothstep(.50, .72, noise3(p * .13 + 4.0)) * kv; glowc += mix(vec3(1.0, .16, .02), vec3(1.0, .62, .16), crack) * crack * (1.1 + .5 * sin(g_time * .7 + p.x * .3)) * smoothstep(-34.0, -14.0, wp.z);
+	float crack = smoothstep(.034, .0, abs(noise3(p * .55 + 30.0) + (noise3(p * 2.6 + 11.0) - .5) * .22 - .5) - .006) * smoothstep(.50, .72, noise3(p * .13 + 4.0)) * kv; glowc += mix(vec3(1.0, .16, .02), vec3(1.0, .62, .16), crack) * crack * (1.1 + .5 * sin(g_time * .7 + p.x * .3)) * smoothstep(-34.0, -14.0, wp.z);
 	st = mix(st, mix(vec3(.10,.10,.22), vec3(.30,.26,.46), bt * .5 + fine * .5), kl);
 	glowc += mix(vec3(.10,.55,1.0), vec3(.9,.35,1.0), step(.5, hash31(floor(p * 7.0) + 2.0))) * step(.991, hash31(floor(p * 7.0))) * kl * (.6 + .5 * sin(g_time * 1.3 + hash31(floor(p * 7.0) + 1.0) * 40.0));
 	// --- moss settles on top and creeps over the lip
@@ -72,7 +72,7 @@ void fragment() {
 	float keep = (1.0 - fg) * (1.0 - dk) * cut_shade(wp);
 	ALBEDO = alb * keep * mix(.35, 1.0, ao);
 	EMISSION = (alb * amb + vec3(1., .72, .28) * net * net * sun * .30 * (1.0 - rk * .7)) * keep + fogc * fg * (1.0 - dk) + g_shade.rgb * .05 * dk;
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	NORMAL = safe_n((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	EMISSION += glowc * (1.0 - fg) * (1.0 - dk);
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;

@@ -8,12 +8,12 @@ uniform float pick = 0.0;        // 1 while a tool can take it
 uniform sampler2D cutaway : filter_linear, repeat_disable;
 varying vec3 wp; varying vec3 wn; varying vec2 sp; varying vec3 lp; varying vec3 ln; varying flat float mid;
 void vertex() {
-	lp = VERTEX * length(MODEL_MATRIX[1].xyz); ln = NORMAL; mid = UV.x; vec4 q = MODEL_MATRIX * vec4(VERTEX, 1.0); wp = q.xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * wn);
+	lp = VERTEX * length(MODEL_MATRIX[1].xyz); ln = NORMAL; mid = UV.x; vec4 q = MODEL_MATRIX * vec4(VERTEX, 1.0); wp = q.xyz; wn = safe_n(mat3(MODEL_MATRIX) * NORMAL);
+	VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = safe_n(mat3(VIEW_MATRIX) * wn);
 	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
 }
 void fragment() {
-	vec3 n = normalize(FRONT_FACING ? wn : -wn); vec3 p = (floor(lp * 14.0) + .5) / 14.0; vec3 c = COLOR.rgb; float em = 1.0 - COLOR.a, up = n.y, spec = 0.0;
+	vec3 n = safe_n(FRONT_FACING ? wn : -wn); vec3 p = (floor(lp * 14.0) + .5) / 14.0; vec3 c = COLOR.rgb; float em = 1.0 - COLOR.a, up = n.y, spec = 0.0;
 	float a = noise3(p * 1.5), b = noise3(p * 4.6 + 11.0), h = hash31(floor(p * 7.0));
 	int m = int(mid + .5);
 	if (m == 1) {
@@ -30,5 +30,5 @@ void fragment() {
 	float fg = fog_amount(wp.z), dk = front_dark(wp.z); vec3 fogc = mix(g_shade.rgb * .62, water_at(sp), smoothstep(.45, 1.0, fg)); float keep = (1.0 - fg) * (1.0 - dk);
 	ALBEDO = alb * keep; EMISSION = alb * (ambient_light(n) + em * 3.2 * glow) * keep + fogc * fg * (1.0 - dk);
 	EMISSION += vec3(1., .82, .4) * pick * (.10 + .10 * sin(g_time * 5.0)) * step(.6, fract((wp.x + wp.y) * 1.2 - g_time * .8));
-	NORMAL = normalize(mat3(VIEW_MATRIX) * n); EMISSION += sonar_echo(wp, n) * (1.0 - dk); ROUGHNESS = 1.0;
+	NORMAL = safe_n(mat3(VIEW_MATRIX) * n); EMISSION += sonar_echo(wp, n) * (1.0 - dk); ROUGHNESS = 1.0;
 }

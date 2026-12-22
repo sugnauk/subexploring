@@ -74,7 +74,7 @@ func logic() -> void:
 	await put(Vector2(345, -70)); await run(4); ok(main.sub.hull < 100, "over-depth damages hull (%.0f)" % main.sub.hull); var m0: int = Game.p.money; await put(main.HARBOUR); ok(main.prompt != "", "dock prompt"); await tap("interact"); ok(main.screens.current == "harbour", "docked")
 	Game.publish_all(); Game.turn_in(); ok(Game.p.money > m0 + 300, "earned %d" % (Game.p.money - m0)); Game.p.money = 5000; ok(Game.buy_upgrade("plating_1"), "bought plating"); ok(not Game.buy_upgrade("plating_1"), "cannot buy twice"); main.refit(); ok(main.sub.def.max_depth == 180, "upgrade changes the vessel"); Game.p.money = 20000; ok(Game.buy_sub("manta"), "bought Manta"); main.refit(); ok(main.sub.id == "manta", "Manta in the water")
 	main.chart.pack(); Game.save(); var before := JSON.stringify(Game.p); Game.reset(); ok(Game.load_save(), "save loads"); ok(JSON.stringify(JSON.parse_string(before)) == JSON.stringify(JSON.parse_string(JSON.stringify(Game.p))), "save round-trips")
-	await salvage_logic()
+	await salvage_logic(); old_save_logic()
 	# failure
 	await run(.2)
 	main.cast_off(); Game.p.money = 1000; var n: int = Game.p.photos.size(); Game.p.hold = [{"uid": "x", "item": "mail"}]; main.sub.hurt(500, "collision"); await run(.3); ok(Game.p.hold.is_empty() and Game.p.landed.all(func(h): return h.uid != "x"), "unsecured cargo is lost with the boat"); ok(main.screens.current == "harbour" and Game.p.money == 800 and Game.p.photos.size() == n, "wreck costs money, keeps knowledge")
@@ -91,6 +91,14 @@ func site(uid: String) -> Vector2:
 	return Vector2.ZERO
 func clawing(at: Vector2) -> void:
 	for i in 3: main.aim = at; main.sub.aim = at; main.salvage.primary(); break
+## A company saved before the sea grew must keep its progress and its chart.
+func old_save_logic() -> void:
+	var keep: Dictionary = Game.p.duplicate(true); var m := PackedByteArray(); m.resize(224 * 76); m[10 * 224 + 50] = 1; m[75 * 224 + 223] = 1
+	for k in ["hold", "landed", "salvaged", "harvest", "flags"]: Game.p.erase(k)
+	Game.p.explored = Marshalls.raw_to_base64(m.compress(FileAccess.COMPRESSION_DEFLATE)); Game.p.money = 777; Game.save(); ok(Game.load_save(), "old save loads"); ok(Game.p.money == 777 and Game.p.hold == [] and Game.p.flags == {}, "old save gains cargo fields")
+	var c := Chart.new(); c.setup(main.stream); var n := 0
+	for v in c.mask: n += v
+	ok(n == 2 and c.mask[10 * c.w + 50] == 1 and c.mask[75 * c.w + 223] == 1, "old chart carried over"); c.free(); Game.p = keep; Game.save()
 func salvage_logic() -> void:
 	Game.p.money = 0; if main.screens.current != "": main.cast_off()
 	strong(); var s: Salvage = main.salvage; var sc: Scenery = main.scenery
@@ -125,13 +133,13 @@ func salvage_logic() -> void:
 	# home by tender, cargo lands and sells
 	await put(Vector2(930, -1.9)); await run(.4); ok(main.act == main._tender, "tender offered at the surface"); await tap("interact"); await run(.3); ok(main.screens.current == "harbour" and Game.p.hold.is_empty() and Game.p.landed.size() >= 4, "tender brings %d items home" % Game.p.landed.size())
 	var t := Game.sell(); ok(t > 2800 and Game.p.money >= t, "market pays %d" % t); ok(s.has_gone("mail1", "mail"), "landed cargo does not come back"); Game.p.visited.append("kelp"); main.depart("kelp"); await run(.3); ok(main.sub.position.x > 600 and main.playing, "lowered at a mooring")
-	for k in ["kelp", "garden", "caverns", "ruins", "volcano", "lumen"]:
+	for k in ["old_arch", "grotto", "vault", "kelp", "garden", "caverns", "ruins", "volcano", "lumen"]:
 		for q in main.stream.index.landmarks:
 			if q.id == k: ok(main.stream.clearance(Vector2(q.x, q.y)) > 1.2, "%s is open water" % k)
 	main.salvage.towing = null; await put(main.HARBOUR); main.dock()
 
 ## zones=a,b takes a picture at each named viewpoint
-const VIEWS := {"boiler": [497, -157.3, 1], "hold": [537, -156.4, 1], "wreck": [526, -146, 1], "kelp": [668, -9, 1], "kelp2": [712, -11, -1], "garden": [790, -18, 1], "garden2": [826, -21, 1], "clams": [872, -26.5, 1], "plane": [912, -23, 1], "plane2": [938, -24, -1], "cave": [712, -62, 1], "cave2": [800, -66, 1], "shaft": [745, -44, -1], "geode": [770, -83, 1], "ruins": [1112, -224, 1], "vault": [1158, -226, 1], "vault2": [1192, -224, 1], "volcano": [1322, -297, 1], "volcano2": [1290, -330, 1], "tube": [1332, -334, 1], "lumen": [1492, -466, 1], "lumen2": [1530, -462, 1], "gate": [436, -20, 1]}
+const VIEWS := {"boiler": [497, -157.3, 1], "hold": [537, -156.4, 1], "wreck": [526, -146, 1], "kelp": [668, -9, 1], "kelp2": [712, -11, -1], "garden": [790, -18, 1], "garden2": [826, -21, 1], "clams": [872, -26.5, 1], "plane": [912, -23, 1], "plane2": [938, -24, -1], "cave": [712, -62, 1], "cave2": [800, -66, 1], "shaft": [745, -44, -1], "geode": [770, -83, 1], "ruins": [1112, -224, 1], "vault": [1158, -226, 1], "vault2": [1192, -224, 1], "volcano": [1322, -297, 1], "volcano2": [1290, -330, 1], "tube": [1332, -334, 1], "lumen": [1492, -466, 1], "lumen2": [1530, -462, 1], "gate": [436, -20, 1], "grotto": [330, -70, -1], "arch": [152, -18, 1]}
 func zones() -> void:
 	main.begin(); main.cast_off(); var pick: String = "boiler,hold"
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): pick = x.substr(3)
@@ -158,13 +166,24 @@ func whale() -> void:
 		if c.mesh.visible and absf(c.pos.x - main.sub.position.x) < 3: seen = 2; await shot("17_whale_near"); break
 	ok(seen > 0, "whale passes in view")
 
+func squid() -> void:
+	main.begin(); main.cast_off(); strong(); main.sub.lights = false; var w: Dictionary = main.eco.sites.filter(func(q): return q.id == "giant_squid")[0]
+	await put(Vector2(1086, -194)); await run(1); var c: Creature = w.node; ok(c != null, "squid awake"); var seen := false
+	if c == null: return
+	for i in 500:
+		main.sub.position = Vector3(1086, -194, 0); main.sub.linear_velocity = Vector3.ZERO; await run(.4)
+		if i % 40 == 0: print("    t=%d squid %s state %s visible %s" % [i * .4, c.pos.snapped(Vector3.ONE), c.state, c.mesh.visible])
+		if i == 1 and vis: c.pos = Vector3(1068, c.pos.y, -22)      # software rendering is too slow to wait for the approach
+		if c.mesh.visible and absf(c.pos.x - main.sub.position.x) < 7: seen = true; await shot("18_squid"); break
+	ok(seen, "squid passes in view")
+
 func one() -> void:
 	main.begin(); main.cast_off(); await put(Vector2(93, -11)); await run(1.5); await shot("res"); Settings.v.res = 720; main._apply_settings(); await shot("res720")
 
 func shops() -> void:
-	main.begin(); Game.p.money = 1240
-	for t in ["Workshop", "Shipyard", "Publish"]: main.screens._tab = t; main.screens.open("harbour"); await shot("12_" + t.to_lower())
-	main.screens._from = "title"; main.screens.open("options"); await shot("13_options")
+	main.begin(); Game.p.money = 1240; Game.p.visited = ["gate", "kelp", "albatross", "trench"]; Game.land([{"uid": "a", "item": "mail"}, {"uid": "b", "item": "pearl"}, {"uid": "c", "item": "pearl"}, {"uid": "d", "item": "safe"}])
+	for t in ["Market", "Moorings", "Shipyard"]: main.screens._tab = t; main.screens.open("harbour"); await shot("12_" + t.to_lower())
+	main.screens._from = "title"; main.screens.open("options"); await shot("13_options"); Game.p.hold = [{"uid": "e", "item": "idol"}, {"uid": "f", "item": "amethyst"}]; main.cast_off(); main.pause_with("hold"); await shot("16_hold"); main.resume(); main.pause_with("map"); await shot("11_map")
 
 func night() -> void:
 	main.begin(); main.cast_off(); main.mood.hour = 18.2; await put(Vector2(96, -12)); await run(1.5); await shot("14_dusk"); main.mood.hour = 23.0; await run(1); await shot("15_night")

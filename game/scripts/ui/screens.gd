@@ -48,7 +48,7 @@ func _confirm() -> void:
 
 func _pause() -> void:
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
-	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
+	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
 	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow costs 10% of your credits.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
 
 func _options() -> void:

@@ -19,7 +19,19 @@ The creator's own paintings are the specification. Match them closely; do not me
 | 5. and 6. Fleet | Minnow yellow, Manta teal and white, Nautilus white and red, Hermit orange, Orca black and white with hazard stripes, Ghost blue-grey, Leviathan blue, Charon red | neutral | each vessel has one signature silhouette feature: ducted prop, claw, drill, crane, mast, mini-sub, cage |
 | 7. Aquarium | navy hall, cyan lamps, tank light as key | tanks light the floor | two rounded tanks, consoles, bench, visitors, dark coral foreground |
 
-References 1, 5 and 6 are built. 2, 3, 4 and 7 are specifications for later phases.
+| 8. Kelp cathedral | `0f794e` `0c4d35` `2fa86a` `7bc275` `dbcb22` | shafts through canopy | tall gold kelp with bead floats, mossy boulders, starfish, sea lion |
+| 9. Coral garden | `18b9ce` `1181a4` `de6335` `883737` `e5b679` | bright midday | red and orange coral trees above pale limestone |
+| 10. Boiler room, 418 m | `1a263a` `0a4f72` `09759e` `b97148` `2bd5e2` | three glowing portholes | cutaway with a bright cyan rim, boiler left, crates and treasure nook right |
+| 11. Cargo hold, 418 m | `0a233a` `0e3f5e` `0b94d3` `b57f49` | blue portholes, one amber lamp | gold safe, hook, winch, brass engine below |
+| 12. Limestone cavern | `083343` `095161` `5c8a8b` `cdeadb` | light through a sinkhole | flowstone, stalactites, stepped stalagmites |
+| 13. Ruins | `0e3036` `084e53` `344e4b` `ac9b5f` `43baa6` | dim teal | iris vault door, brass gear, hanging moss |
+| 14. Volcano | `0b2d51` `0f1c32` `343246` `ea762b` | from below, by lava | basalt columns, pillow lava, smoke column |
+| 15. Lumen garden | `103571` `154b91` `434f99` `696ec6` `eed6cd` | the plants themselves | glass orb trees, shelves, bead curtains |
+
+References 1, 5, 6 and 8 to 15 are built. 2, 3, 4 and 7 are specifications for later phases; the giant squid exists but is greyer than reference 3.
 
 ## Known differences from reference 1
 Moss is stringier and yellower than painted, the second distant arch is faint, and caustic lines could be more golden.
+
+## Known differences elsewhere
+The wreck's red corals sit too dark. Kelp Cathedral rock shows more than in the painting. Mount Cinder is seen from beside the cone; the painting looks across a wider lava field.

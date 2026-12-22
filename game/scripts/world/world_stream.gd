@@ -232,6 +232,6 @@ func _build_foreground() -> void:
 		if x < 76.0 or x > 124.0: clumps.append(x)
 		x += rng.randf_range(24, 40)
 	for c in clumps:
-		for i in 5: add.call("boulder_b", c + rng.randf_range(-3.6, 3.6), 9.0, rng.randf_range(1.3, 2.1), -.2)
-		for i in 3: add.call(["stag_orange_a", "stag_purple_a", "stag_magenta_a"].pick_random() if false else ["stag_orange_a", "stag_purple_a", "stag_magenta_a"][i], c + rng.randf_range(-3.2, 3.2), 9.4, rng.randf_range(1.0, 1.5), .3)
+		for i in 5: add.call("boulder_b", c + rng.randf_range(-3.6, 3.6), 9.0, rng.randf_range(.5, .95), -.5)
+		for i in 3: add.call(["stag_orange_a", "stag_purple_a", "stag_magenta_a"][i], c + rng.randf_range(-3.2, 3.2), 9.4, rng.randf_range(1.0, 1.5), .3)
 	_add_props(g, self, Transform3D.IDENTITY, 60)
