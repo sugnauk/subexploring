@@ -13,6 +13,10 @@ const BOOK := {
 	"cave_shoal": {"art": "cavern", "at": Vector2(715, -59), "act": "roaming",
 		"res": {"bits": ["shoal"], "face": -1, "beside": Vector2(60, -120), "speed": 190.0, "roam": [70.0, 22.0, .22], "glow": .0, "bends": [[Vector2(1190, 270), Vector2(1, -.3), 240.0, .10, .7, 0.0], [Vector2(1190, 270), Vector2(-1, .3), 240.0, .10, .7, 1.4]]},
 		"seams": {"gem": {"at": Vector2(1540, 505), "secs": 3.2, "items": ["amethyst", "amethyst"], "text": "Free the amethyst", "tale": "geode"}}, "grid": {"shoal": [24, 12]}},
+	"young_cone": {"art": "volcano", "at": Vector2(1262, -349.6), "act": "resting", "own": true,
+		"seams": {"crys_a": {"at": Vector2(170, 560), "secs": 2.4, "items": ["obsidian"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_b": {"at": Vector2(455, 770), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_c": {"at": Vector2(215, 680), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}}},
+	"doorkeeper": {"art": "vault", "at": Vector2(1141.3, -233.3), "act": "roaming",
+		"res": {"bits": ["shoal"], "face": 1, "beside": Vector2(70, -100), "speed": 260.0, "roam": [130.0, 30.0, .2], "glow": .0, "bends": [[Vector2(552, 284), Vector2(1, -.2), 90.0, .08, 1.1, 0.0], [Vector2(552, 284), Vector2(-1, .2), 90.0, .08, 1.1, 1.4]]}, "grid": {"shoal": [16, 8]}},
 }
 var book: Dictionary
 var off := Vector2.ZERO                       # how far the resident is from where it was painted

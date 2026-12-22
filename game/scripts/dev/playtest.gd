@@ -124,9 +124,9 @@ func salvage_logic() -> void:
 		main.aim = w.at; main.sub.position = Vector3(w.at.x - 3.0, w.at.y, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
 		if w.hp <= 0: break
 	press("primary", false); ok(w.hp <= 0 and w.body.collision_layer == 0, "torch opens the bulkhead"); s.tool = "claw"
-	# three stones, one door
+	# three lamps, one lever
 	ok(sc.vault_body.collision_layer == 1, "vault shut")
-	for k in sc.locks: await put(k.at + Vector2(3, 2)); main.sonar.cool = 0; await tap("sonar"); await run(.8)
+	await _open_door()
 	await run(5); ok(Game.p.flags.get("vault", false) and sc.vault_body.collision_layer == 0, "sonar wakes the stones and opens the vault")
 	# heat
 	main.sub.def.heat = false; main.sub.hull = 100; await put(Vector2(1336, -304)); await run(1); ok(main.sub.hull < 97, "lava heat hurts (%.0f)" % main.sub.hull); main.sub.def.heat = true; main.sub.hull = 100
@@ -370,6 +370,7 @@ func places() -> void:
 	var only := ""
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): only = x.substr(3)
 	for sid in PaintedScene.BOOK:
+		if PaintedScene.BOOK[sid].has("own"): continue
 		if only != "" and only != sid: continue
 		var b: Dictionary = PaintedScene.BOOK[sid]; var c: Vector2 = b.at; var at := c + Vector2(-9.2, -.2); var g: PaintedScene = await _meet(sid, at); ok(main.stream.clearance(at) > 1.8 and main.stream.clearance(c + Vector2(8, 0)) > 1.8, "%s: open water" % sid); ok(g.off.length() < 260, "near where it was painted")
 		main.sonar.ping(); await _hold(g, at, 1.2, func(): return _has(sid, "answer"), 0); ok(_has(sid, "answer"), "answers"); ok(await _hold(g, at, 26, func(): return _has(sid, "visit"), 0), "visits a quiet boat (%s, %.1f m)" % [g.state, g.world(g.spot()).distance_to(at)]); ok(await _hold(g, g.world(g.spot()) + Vector2(3, 0), 3, func(): return g.state == "away", 1.3), "flees a loud one")
@@ -378,6 +379,24 @@ func places() -> void:
 		if b.has("chimes"): for q in b.chimes.at: var w: Vector2 = g.world(q); ok(main.stream.clearance(w) > .9, "globe in reach"); await _hold(g, w, .25, func(): return false, 0)
 		if b.has("chimes"): ok(_has(sid, b.chimes.tale), "all rung")
 		await scene_extra(sid, g); for q in Data.contracts: if Data.contracts[q].goal.get("of", "") == sid: Game.accept(q); ok(Game.is_ready(q), "contract %s closes" % q)
+func _open_door() -> void:
+	var d: TideDoor = null; await put(Vector2(1141, -233)); await run(.4)
+	for a in main.eco.active: if a is TideDoor: d = a
+	ok(d != null and not d.can_tug(d.world(TideDoor.LEVER)), "the lever is stiff while the lamps are out"); for q in TideDoor.LAMPS: await put(d.world(q) + Vector2(0, -1.5 if q.y < 200 else 1.0)); main.sonar.cool = 0; await tap("sonar"); await run(.8)
+	ok(not d.on_.has(false), "sonar beside each lamp lights it"); await put(d.world(TideDoor.LEVER)); await run(.2); ok(d.can_tug(main.sub.planar()), "the lever is free"); for i in 60 * 3: d.tug(1.0 / 60)
+	ok(_has(d.id, "door"), "thrown")
+## at=young_cone: waits out an eruption in the open, moving, and one under the arch; takes the crystals.
+func place_volcano() -> void:
+	var at := Vector2(1262, -349.6) + Vector2(-9.0, -.2); var g: YoungVolcano = await _meet("young_cone", at); ok(g.roofed(g.paint_px(at)), "the boat starts under the arch"); main.sonar.ping(); await _hold(g, at, 1, func(): return _has(g.id, "answer"), 0); ok(_has(g.id, "answer"), "answers")
+	g.enter("rumbling"); await _hold(g, at, 5, func(): return g.state == "blowing", 0); ok(g.state == "blowing", "it tells, then blows"); await _hold(g, at, 9, func(): return g.state == "resting", 0); ok(g.hits == 0 and _has(g.id, "shelter"), "the arch keeps every stone off")
+	var open_ := g.world(Vector2(900, 480)); await put(open_); g.enter("blowing"); await _hold(g, open_, 9, func(): return g.state == "resting", 0); ok(g.hits >= 2 and _has(g.id, "burnt"), "sitting still in the open is hit (%d)" % g.hits)
+	await put(open_); g.enter("blowing")
+	for i in 60 * 9:
+		var away := 170.0 * minf(i / 60.0, 1.0); await _hold(g, open_ + Vector2(away / g.ppm * 1.6, 0), 1.0 / 60, func(): return false, 0)
+		if g.state == "resting": break
+	print("    moved off: hits ", g.hits); ok(g.hits <= 1, "moving off is safe")
+	for k in g.work: var w := g.world(g.book.seams[k].at); ok(main.stream.clearance(w) > 1.0, "%s in reach" % k); await _hold(g, w, .3, func(): return false, 0); for i in 60 * 4: g.tug(1.0 / 60)
+	ok(_has(g.id, "crystal") and g.work.values().all(func(x): return x >= 1.0), "crystals worked loose"); Game.accept("young_cone"); ok(Game.is_ready("young_cone"), "contract closes")
 func scene_extra(_sid: String, _g: PaintedScene) -> void: pass
 func giant_jelly() -> void:
 	var out := Vector2(1319, -448.6); var g: LanternJelly = await _meet("lantern_jelly", out); ok(await _hold(g, out, 14, func(): return g.phase() < .2, 0), "threads cycle"); var under := g.world(LanternJelly.POCKET.get_center()); ok(main.stream.clearance(under) > 1.5, "room beneath the lantern"); main.sub.battery = 55; await _hold(g, under, 12, func(): return g.phase() > 11.0)
@@ -390,7 +409,7 @@ func giant_jelly() -> void:
 func giant_view() -> void:
 	var st := "octopus"
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): st = x.substr(3)
-	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "oarfish": ["oarfish", 1119.8, -454.4, 1130, -454.1], "whale": ["old_whale", 874.3, -269, 890, -268], "jelly": ["lantern_jelly", 1321.5, -448.7, 1338, -442.2], "vents": ["lantern_string", 1303.2, -384.4, 1312, -383.9], "orchard": ["ghost_ray", 1329, -480.7, 1338, -480.5], "cavern": ["cave_shoal", 705.7, -59.2, 715, -59]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
+	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "oarfish": ["oarfish", 1119.8, -454.4, 1130, -454.1], "whale": ["old_whale", 874.3, -269, 890, -268], "jelly": ["lantern_jelly", 1321.5, -448.7, 1338, -442.2], "vents": ["lantern_string", 1303.2, -384.4, 1312, -383.9], "orchard": ["ghost_ray", 1329, -480.7, 1338, -480.5], "cavern": ["cave_shoal", 705.7, -59.2, 715, -59], "volcano": ["young_cone", 1253, -350, 1262, -349.6], "vault": ["doorkeeper", 1131.3, -232.8, 1141.3, -233.3]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
 	var skip := func(sec: float) -> void: for i in int(sec * 60): sub.position = Vector3(at.x, at.y, 0); sub.linear_velocity = Vector3.ZERO; sub.noise = .1; main.eco.time += 1.0 / 60; g.step(1.0 / 60)
 	match st:
 		"octopus": g._enter("stirring"); skip.call(4.3)
@@ -411,7 +430,10 @@ func giant_view() -> void:
 		"oarfish_right": g._lead(); g.speed = 330; skip.call(22.0)
 		"oarfish_ring": g._ring(g.paint_px(at)); skip.call(3.9)
 		"whale_far": g._enter("coming"); skip.call(4.0)
-		"vents", "orchard", "cavern": skip.call(1.5)
+		"vents", "orchard", "cavern", "volcano", "vault": skip.call(1.5)
+		"volcano_blow": g.enter("blowing"); skip.call(1.9)
+		"vault_half": Game.p.flags["vault"] = true; g.on_ = [true, true, true]; g.pulled = 1.0; skip.call(2.3)
+		"vault_open": Game.p.flags["vault"] = true; g.on_ = [true, true, true]; g.pulled = 1.0; skip.call(7.0)
 		"orchard_visit", "cavern_visit": skip.call(14.0)
 		"vents_dark": sub.lights = false; skip.call(7.0)
 		"jelly": skip.call(4.0)

@@ -309,7 +309,6 @@ def main():
     Q = L.Q; drop = lambda x, y, z=0: round(float(snap(x, y, z)), 2)
     idx["clams"] = [[x, drop(x, y, z), z, s, p, i] for i, (x, y, z, s, p) in enumerate(Q.CLAMS)]
     idx["vault"], idx["lava"], idx["heat"], idx["lamps"], idx["shafts"] = Q.VAULT, Q.LAVA, Q.HEAT, Q.LAMPS, Q.SHAFTS
-    Q.VAULT["locks"] = [[x, drop(x, y, -2.2)] for x, y in Q.VAULT["locks"]]
     idx["loot"] = [[k, item, x, drop(x, y)] for k, item, x, y in Q.LOOT]
     rng = np.random.default_rng(99); nodes = []
     at = lambda x, y: solid[min(int(round((x - L.X0) / H)), nx - 1), min(int(round((y - L.Y0) / H)), ny - 1)]

@@ -7,7 +7,9 @@ The places in the reference paintings are now rebuilt from the paintings themsel
 - Each place is a room 39 x 22 m (`PLACES` in `layout.py`), so the painting fills the screen at the normal camera height and the player's boat is the size of the painted one. The world's rear wall is left out behind it.
 - `PaintedScene` runs places from one table: a resident that visits quiet boats and flees loud ones, things to work loose, things that ring. A place needs its own class only for something the table cannot say (`LanternVents`).
 - Half-transparent paint shows water colour through it. That is right for glows and wrong for light shafts, which left a grey patch; shafts are opaque paint.
-- Ordinary shoals no longer spawn inside these rooms.
+- Ordinary shoals and dark foreground coral no longer appear inside these rooms.
+- World streaming crashed now and then (1 `dev` run in 12): the main thread added a key to a dictionary its worker was already writing to. The task id is now kept apart.
+- Courses could clip a rock corner on a diagonal step between two just-open cells; cells now need 1.45 m of clear water.
 - The `play` test failed after the world was re-baked: its pilot ranked up during a chase and never answered the upgrade screen, which pauses the game. The pilot now answers it.
 
 Tests: `places`, `place_vents`, views `vents`, `orchard`, `cavern` in `giant_view`.

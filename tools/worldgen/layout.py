@@ -71,7 +71,7 @@ def abyss(x, y):
     # the outer face of the banks, falling in giant steps
     fall = U(box(x, y, 990, -140, 1014, -84, 3), box(x, y, 1000, -200, 1040, -132, 3), box(x, y, 1030, -250, 1066, -188, 3))
     ruin = U(box(x, y, 1116, -250, 1222, -207, .8), box(x, y, 1092, -250, 1119, -233.6, .5), box(x, y, 1074, -250, 1096, -238, .5), box(x, y, 1128, -209, 1140, -196, .6), box(x, y, 1196, -209, 1206, -200, .6), box(x, y, 1096, -214, 1120, -210.6, .5))
-    ruin = CUT(ruin, box(x, y, 1108, -233.4, 1160, -216, .6), box(x, y, 1154, -233.8, 1176, -224.6, .3), cap(x, y, [(1165, -229), (1165.2, -229)], [5.3, 5.3]), box(x, y, 1170, -233.4, 1212, -215, .6), box(x, y, 1146, -217, 1154, -204, .4), box(x, y, 1184, -246, 1191, -231, .4), box(x, y, 1176, -247, 1214, -240, .6))
+    ruin = CUT(ruin, box(x, y, 1108, -233.4, 1127, -216, .6), box(x, y, 1154, -233.8, 1176, -224.6, .3), cap(x, y, [(1165, -229), (1165.2, -229)], [5.3, 5.3]), box(x, y, 1170, -233.4, 1212, -215, .6), box(x, y, 1146, -225, 1154, -204, .4), box(x, y, 1184, -246, 1191, -231, .4), box(x, y, 1176, -247, 1214, -240, .6))
     # the volcano: a cone with a throat, and a lava tube passing under it
     cone = np.maximum((y - (-298 - np.abs(x - 1336) * .92)) * .73, -356 - y)
     cone = CUT(cone, cap(x, y, [(1336, -290), (1336, -312)], [8, 5]), cap(x, y, [(1286, -344), (1310, -337), (1340, -339), (1364, -334), (1392, -343)], [5, 4.6, 6, 4.4, 5]), cap(x, y, [(1364, -334), (1372, -324), (1390, -318)], [3.6, 3.4, 4.4]))
@@ -90,13 +90,13 @@ def abyss(x, y):
 # --- the four great rooms under the floor of the world, each at the depth its painting gives
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
 # --- one screen each: rooms cut to the size of a painting (39 x 22 m), centred where the painting is (life/painted_place.gd)
-PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59)}
+PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "volcano": (1262, -349.6), "vault": (1141.3, -233.3)}
 def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for k, (cx, cy) in PLACES.items() if k != "cavern"])
 def halls(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
     return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459.6 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
 def tunnels(x, y):
-    return U(cap(x, y, [(1190, -462), (1232, -474), (1284, -484), (1322, -482)], [5.5, 5, 4.8, 5]), cap(x, y, [(1352, -480), (1392, -482), (1420, -470), (1440, -452)], [5, 4.8, 4.8, 5]), cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1288, -345), (1282, -364), (1298, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
+    return U(cap(x, y, [(1190, -462), (1232, -474), (1284, -484), (1322, -482)], [5.5, 5, 4.8, 5]), cap(x, y, [(1352, -480), (1392, -482), (1420, -470), (1440, -452)], [5, 4.8, 4.8, 5]), cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1290, -346), (1291, -364), (1299, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
              cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
              cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
@@ -217,6 +217,7 @@ LANDMARKS = [
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
     dict(id="nave", name="Cathedral Deep", x=1338, y=-441, r=46),
     dict(id="yard", name="The Breakers' Shelf", x=505, y=-88, r=26),
+    dict(id="young_cone", name="The Young Cone", x=1262, y=-349, r=19),
     dict(id="orchard", name="The Glass Orchard", x=1338, y=-480, r=19),
     dict(id="vents", name="The Lantern Vents", x=1312, y=-384, r=19),
     dict(id="ribbon", name="Ribbon Deep", x=1130, y=-452, r=32),
@@ -253,7 +254,7 @@ def clear(kind, x, y, z):
     for cx, cy in STAGES:                                              # the painted animals bring their own ground
         if abs(x - cx) < 30 and abs(y - cy) < 22: return True
     for cx, cy in PLACES.values():
-        if abs(x - cx) < 21.5 and abs(y - cy) < 13: return True
+        if abs(x - cx) < 21.5 + max(z, 0) and abs(y - cy) < 13 + max(z, 0) * 2: return True
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
 

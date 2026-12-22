@@ -61,7 +61,7 @@ PLACE = P
 
 # living clams: x, y to drop from, z, scale, pearl
 CLAMS = [(789.5, -22, -1.0, 1.1, "pearl"), (825, -24, -1.2, .9, "pearl"), (866, -26, -1.4, 1.2, "pearl"), (874.5, -28, -.9, 1.75, "pearl"), (883, -28, -2.2, 1.2, "pearl"), (890, -28, -1.0, .8, "pearl"), (1510, -466, -1.2, 1.5, "golden_pearl"), (1531, -470, -1.4, 1.1, "golden_pearl"), (1473, -458, -1.6, 1.0, "pearl"), (325, -70, -1.3, 1.5, "pearl")]
-VAULT = dict(x=1165, y=-229.0, locks=[[1112, -228], [1131, -228], [1150, -211]])
+VAULT = dict(x=1165, y=-229.0, locks=[])
 LAVA = [[1336, -311.5, 5.0], [1340, -343.5, 5.5]]              # molten pools: x, surface y, half width
 HEAT = [[1131.6, -372.5, 3.4], [1159.6, -372.8, 3.4], [1336, -308, 9], [1340, -343, 7], [1262, -281, 4], [1284, -334, 4]]
 # things of value: id, item, x, y to drop from

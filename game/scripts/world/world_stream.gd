@@ -84,12 +84,12 @@ func update_view(center: Vector2, half: Vector2, blocking := false) -> void:
 			if chunks.has(k) or _pending.has(k): continue
 			var e = index.chunks.get("%d,%d" % [cx, cy])
 			if e == null: chunks[k] = null; continue
-			var job := {"data": null}; job.task = WorkerThreadPool.add_task(_decode.bind(job, e)); _pending[k] = job
+			var job := {"data": null}; _pending[k] = {"job": job, "task": WorkerThreadPool.add_task(_decode.bind(job, e))}          # once started, the job is the worker's alone: writing to it from here crashed about one run in twelve
 	for k in _pending.keys():
 		var t: Dictionary = _pending[k]
 		if blocking or WorkerThreadPool.is_task_completed(t.task):
 			WorkerThreadPool.wait_for_task_completion(t.task)
-			_finish(k, t.data); _pending.erase(k)
+			_finish(k, t.job.data); _pending.erase(k)
 			if not blocking: break    # at most one upload per frame
 	for k in chunks.keys():
 		var c := o + (Vector2(k) + Vector2(.5, .5)) * cs
@@ -235,6 +235,7 @@ func _build_surface() -> void:
 func _build_foreground() -> void:
 	var g := {}; var rng := RandomNumberGenerator.new(); rng.seed = 12
 	var add := func(kind: String, x: float, z: float, s: float, dy := 0.0) -> void:
+		if PaintedScene.owns(Vector2(x, bed_y(x) + dy + 4.0)): return          # paintings bring their own
 		if not g.has(kind): g[kind] = []
 		g[kind].append([x, bed_y(x) + dy, z, s, rng.randf_range(-.6, .6), rng.randf_range(-.25, .25), 0.0])
 	var clumps := [84.8, 113.6]

@@ -27,7 +27,7 @@ far = smooth(base, hidn & (YY < 560) | nd.binary_dilation(near > .3, iterations=
 c.layer("sand", nd.binary_dilation(sand > .5, iterations=3) * 1.0, -5.0, 1.0, rgb=base, down=90, flow=[2.5, .03, .8, 0], glow=[0, .08, 1.0]); c.layer("near", near * (1 - soft(disc_)), -3.2, 1.0, rgb=base, down=90)
 FI = (poly([(468, 270), (500, 255), (560, 260), (640, 266), (640, 290), (600, 312), (470, 304)]) > .5); wet = smooth(src, FI, 0); fish = np.clip(np.abs(src - wet).max(-1) * 6 - .5, 0, 1) * FI
 c.layer("gear", soft(gear), -3.1, 1.0, rgb=full, pivot=(1045, 232)); rack = soft((XX > 1092) & (XX < 1136) & (YY < 350) & (YY > 110) & (gd < 118)) ; c.layer("rack", np.maximum(rack, soft(bracket & (XX < 1172)) * 1.0) * near, -3.0, 1.0, rgb=src)
-c.layer("weight", WT, -2.95, 1.0, rgb=src, pivot=(1036, 340)); c.layer("lever", lever, -2.9, 1.0, rgb=src, pivot=(724, 540))
+c.layer("weight", WT, -3.15, 1.0, rgb=src, pivot=(1036, 340)); c.layer("lever", lever, -2.9, 1.0, rgb=src, pivot=(724, 540))
 cy = nd.binary_dilation((src[..., 1] > .72) & (src[..., 0] < src[..., 1] * .92), iterations=3)
 for i, (x, y) in enumerate([(1365, 90), (1210, 430), (1548, 430)]): m = cy & (np.hypot(XX - x, YY - y) < 34); gold = src.copy(); k = src.mean(-1, keepdims=True); gold = np.clip(k * np.array([1.35, 1.0, .45]) * 1.1, 0, 1); c.layer("lamp%d" % i, soft(m), -2.9, 1.0, rgb=gold, pivot=(x, y), glow=[.4, .2, 2.0])
 far_f = far

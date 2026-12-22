@@ -5,7 +5,6 @@ extends Node3D
 var main: Node
 var stream: WorldStream
 var clams: Array = []            # {i, at, z, s, pearl, open, shy, node, upper}
-var locks: Array = []            # {at, lit, mat, light}
 var sets: Array = []             # [node, centre, radius]: shown only when near
 var vault: Node3D
 var vault_body: StaticBody3D
@@ -55,9 +54,6 @@ func build() -> void:
 		var o := OmniLight3D.new(); o.position = Vector3(0, 1.0, 1.4); o.omni_range = 4.5; o.light_color = Color("4ac8ff"); o.light_energy = .9; n.add_child(o)
 	# the Tide Vault
 	var v: Dictionary = ix.vault; vault = _model("ruin_vault", Vector3(v.x, v.y, -1.7), .96); _place(vault, Vector2(v.x, v.y), 8); vault_body = _wall(Vector2(v.x, v.y), Vector2(.8, 5.6))
-	for q in v.locks:
-		var r := _model("ruin_resonator", Vector3(q[0], q[1], -2.2), 1.1); var gm := WorldStream._mat("kit", {"glow": .12}); r.get_node("Glow").material_override = gm; _place(r, Vector2(q[0], q[1]), 5)
-		var o := OmniLight3D.new(); o.position = Vector3(0, 2.4, 1.2); o.omni_range = 8; o.light_color = Color("5affe0"); o.light_energy = .3; r.add_child(o); locks.append({"at": Vector2(q[0], q[1] + 2.4), "lit": false, "mat": gm, "light": o})
 	for q in ix.lava: _lava(q[0], q[1], q[2])
 	for q in ix.hero.get("lava_smoker", []): var p := _plume(1.0 * float(q[3]), 22); p.position = Vector3(q[0], q[1] + 5.2 * q[3], q[2]); _place(p, Vector2(q[0], q[1] + 8), 14)
 	var big := _plume(4.2, 44); big.position = Vector3(1336, -306, -5); _place(big, Vector2(1336, -290), 30)
@@ -67,7 +63,6 @@ func build() -> void:
 	_blast = OmniLight3D.new(); _blast.position = Vector3(1336, -298, 1); _blast.omni_range = 34; _blast.light_color = Color("ff7a2a"); _blast.light_energy = 0; add_child(_blast)
 
 func reset() -> void:
-	for l in locks: l.lit = Game.p.flags.get("vault", false)
 	_vault_k = 1.0 if Game.p.flags.get("vault", false) else 0.0; _pose_vault()
 	for w in main.salvage.weak:
 		var gone: bool = Game.p.flags.get("cut_" + w.id, false); w.hp = 0.0 if gone else 2.6; w.node.visible = not gone; w.body.collision_layer = 0 if gone else 1
@@ -133,14 +128,7 @@ func step(dt: float) -> void:
 		var want := 0.0 if c.shy > 0 else .72 + .28 * sin(t * .6 + c.ph)
 		if c.shy > 0 and c.open > .5 and near: Sfx.play("thud", .3, 1.4)
 		c.open = move_toward(c.open, want, dt * (3.2 if want < c.open and c.shy > 0 else .35)); c.upper.rotation.x = -.08 - c.open * .72
-	# sound wakes the stones; three awake open the door
-	var lit := 0; var son: Sonar = main.sonar
-	for l in locks:
-		var d: float = son.pulse_at.distance_to(l.at)
-		if not l.lit and son.pulse_r > d and d < 13.0:
-			l.lit = true; Sfx.play("discover", .7, .7 + .12 * locks.find(l)); Game.toast.emit("The stone answers", "good")
-		lit += 1 if l.lit else 0; l.mat.set_shader_parameter("glow", 1.4 if l.lit else .12 + .06 * sin(t * 2)); l.light.light_energy = move_toward(l.light.light_energy, 3.2 if l.lit else .3, dt * 4)
-	if lit == locks.size() and not Game.p.flags.get("vault", false): Game.p.flags.vault = true; Sfx.play("rumble", .9); Game.thump.emit(.6); Game.toast.emit("Something very large is moving", "warn")
+	# the inner gate follows the great door (life/tide_door.gd)
 	if Game.p.flags.get("vault", false) and _vault_k < 1.0: _vault_k = minf(_vault_k + dt / 4.5, 1.0); _pose_vault()
 	# heat and eruptions
 	_heat_said -= dt

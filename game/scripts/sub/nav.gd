@@ -4,7 +4,7 @@ extends Node
 ## Destination lives in Game.p.nav: {"mode": "contract" | "home" | "mark", "id", "at", "name"}.
 
 const CELL := 2.0
-const ROOM := 1.1                     # metres of clear water a course needs
+const ROOM := 1.45                    # metres of clear water a course needs: half a diagonal step, so nothing pokes in between two cells
 const STEP := 2.0                     # spacing of the finished course
 var main: Node
 var path := PackedVector2Array()      # the course, STEP apart

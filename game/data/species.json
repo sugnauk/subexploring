@@ -1764,5 +1764,91 @@
    715,
    -59
   ]
+ },
+ "young_cone": {
+  "name": "The Young Cone",
+  "sci": "Mons novus",
+  "family": "Not an animal",
+  "desc": "The society argued for two hours over whether a volcano may have a page in here. It moves, it feeds, it grows, it has moods and it throws things. The motion was carried.",
+  "y": [
+   -350.6,
+   -348.6
+  ],
+  "x": [
+   1261,
+   1263
+  ],
+  "rarity": "epic",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 5200,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "The sea bed",
+  "tips": "2,340 metres, on the way from the anvil to Mount Cinder. When the ground hums, get under the arch.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   1262,
+   -349.6
+  ]
+ },
+ "doorkeeper": {
+  "name": "Doorkeepers",
+  "sci": "Atherina ianitor",
+  "family": "Atherinidae",
+  "desc": "A school of silver fish that has lived in front of the same locked door for longer than there have been charts. They are very polite about it.",
+  "y": [
+   -234.3,
+   -232.3
+  ],
+  "x": [
+   1140.3,
+   1142.3
+  ],
+  "rarity": "rare",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 3,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 40,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Dust from the hinges",
+  "tips": "The Drowned Observatory, 860 metres. Ping beside each lamp, then see to the lever.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   1141.3,
+   -233.3
+  ]
  }
 }
