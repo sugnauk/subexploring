@@ -237,6 +237,7 @@ func _build_foreground() -> void:
 	var g := {}; var rng := RandomNumberGenerator.new(); rng.seed = 12
 	var add := func(kind: String, x: float, z: float, s: float, dy := 0.0) -> void:
 		if PaintedScene.owns(Vector2(x, bed_y(x) + dy + 4.0)): return          # paintings bring their own
+		if x > 1236.0 and x < 1436.0 and bed_y(x) + dy > -405.0: return          # the tubes and the shaft under Mount Cinder run through here
 		if not g.has(kind): g[kind] = []
 		g[kind].append([x, bed_y(x) + dy, z, s, rng.randf_range(-.6, .6), rng.randf_range(-.25, .25), 0.0])
 	var clumps := [84.8, 113.6]
