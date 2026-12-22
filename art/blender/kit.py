@@ -466,7 +466,16 @@ def _plume(m, rng):
 
 C = lambda fn, *a, **k: (lambda: fn(*a, **k))
 def one_crate(): m = K(); crate(m, [0, .5, 0], 1.0, 1); return m.bake_ao(.35, .4, 12)
-JOBS = {"wreck_boiler": boiler, "wreck_crate": one_crate, "wreck_crate_broken": crates_broken, "wreck_chain": lambda: (lambda m: (chain(m, [0, 0, 0], [0, -13.5, 0], 1.05, .32, .095), m)[1])(K().on(RUST)), "wreck_hook": hook, "wreck_cable_a": cable, "wreck_girder": girder,
+def hydrophone():
+    m = K().on(ALLOY); m.lathe([(-.62, .02), (-.6, .26), (-.1, .30), (.0, .34), (.1, .30), (.5, .26), (.62, .10)], H("e0a030"), n=18); m.torus([0, .0, 0], .35, .05, DARK, 1, 18, 6)
+    for k in range(3): m.ellipsoid([.27 * math.cos(k * 1.3 - .4), -.3 + k * .24, .27 * math.sin(k * 1.3 + .6)], [.11, .11, .05], H("c8b4dc"), 5, 8)      # sucker scars
+    m.on(RUST).tube([[0, .6, 0], [.2, .95, .05], [.55, 1.0, 0], [.8, .8, .05]], .05, DARK, 6); return m
+def sucker_ring(): m = K(); m.torus([0, 0, 0], .40, .13, H("e8d8ee"), 2, 22, 8); [m.tube([[.30 * math.cos(a), .30 * math.sin(a), .02], [.16 * math.cos(a), .16 * math.sin(a), .1]], [.06, .01], H("fff4e0"), 5) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]; m.ellipsoid([.34, -.36, 0], [.2, .14, .12], H("a83a4a"), 6, 9); return m
+def recorder():
+    m = K().on(BRASS); m.box([-.55, -.34, -.32], [.55, .34, .32], H("6a4a2c")); m.box([-.6, .28, -.36], [.6, .38, .36], GOLD)
+    for x in (-.26, .26): m.torus([x, .02, .34], .17, .045, GOLD, 2, 16, 6); m.ellipsoid([x, .02, .34], [.06, .06, .05], H("e8e2d0"), 5, 8)
+    m.tube([[-.4, .38, 0], [-.3, .58, 0], [.3, .58, 0], [.4, .38, 0]], .05, DARK, 6); return m
+JOBS = {"loot_hydrophone": hydrophone, "loot_sucker_ring": sucker_ring, "loot_recorder": recorder, "wreck_boiler": boiler, "wreck_crate": one_crate, "wreck_crate_broken": crates_broken, "wreck_chain": lambda: (lambda m: (chain(m, [0, 0, 0], [0, -13.5, 0], 1.05, .32, .095), m)[1])(K().on(RUST)), "wreck_hook": hook, "wreck_cable_a": cable, "wreck_girder": girder,
         "wreck_pipe_loop": pipe_loop, "wreck_winch": winch, "wreck_ladder": ladder, "wreck_rib": rib, "wreck_engine": engine, "wreck_screw": screw, "wreck_lantern": lantern, "wreck_valve": valve, "wreck_rail": rail, "wreck_tubes": white_tubes,
         "loot_safe": safe, "loot_diving_helmet": helmet, "loot_gold_bars": gold_bars, "loot_ship_bell": bell, "loot_ring_bolt": ring, "loot_crate_porcelain": porcelain, "loot_copper_coil": coil, "loot_sextant": sextant, "loot_pressure_gauge": gauge, "loot_black_box": black_box, "loot_mail": mail, "loot_idol": idol, "loot_tablet": tablet,
         "loot_pearl": pearl, "loot_golden_pearl": golden_pearl, "loot_kelp_pod": kelp_pod, "loot_ore": ore, "loot_amethyst": C(crystals, "6a2ac0", "e0a8ff", 7, .8, 3, None, .25, .4), "loot_obsidian": C(crystals, "14141f", "5a5a88", 6, .75, 4, None, .02, .4), "loot_lumen": C(crystals, "2060d0", "a0ffff", 7, .85, 6, None, .7, .4), "loot_sulphur": C(crystals, "c89a18", "fff07a", 9, .6, 7, None, .1, .45),

@@ -71,7 +71,7 @@ func assess() -> Dictionary:
 	var n := 0
 	for s in main.eco.subjects(): if s.id == t.id and f.has_point(main.view.warp(s.at)): n += 1
 	var sc: float = parts["Size in frame"] * 28 + parts["Focus"] * 26 + parts["Framing"] * 18 + parts["Exposure"] * 16 + parts["Clear view"] * 12
-	var special: bool = t.state in ["hunting", "feeding", "breathing", "camouflaged", "scattering", "defending territory", "buried", "following"]
+	var special: bool = t.state in ["hunting", "feeding", "breathing", "camouflaged", "scattering", "defending territory", "buried", "following", "displaying", "stalking"]
 	if special: sc += 8
 	if n > 4: sc += 3
 	return {"species": t.id, "score": int(clampf(sc, 1, 100)), "parts": parts, "state": t.state, "variant": t.variant, "count": n, "depth": Data.depth_of(t.at.y), "cm": snappedf(float(d.size_cm) * t.size, .1), "hour": main.mood.hour, "x": t.at.x, "y": t.at.y}

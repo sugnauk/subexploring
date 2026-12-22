@@ -294,8 +294,7 @@ func _whale(dt: float) -> void:
 	mesh.visible = true
 	if _lane == INF: _lane = home.y
 	var guest := absf(sp.x - home.x) < 75.0 and sp.y < -42.0
-	var shy := id == "giant_squid" and sub.lights
-	if guest: _lane = move_toward(_lane, clampf(sp.y + (3.0 if sub.noise < .55 and not shy else 15.0), float(def.y[0]), float(def.y[1])), dt * 1.5)
+	if guest: _lane = move_toward(_lane, clampf(sp.y + (3.0 if sub.noise < .55 else 15.0), float(def.y[0]), float(def.y[1])), dt * 1.5)
 	var x := home.x + dir * lerpf(-120, 120, u); var mid := sp.x if guest else home.x
 	var near := exp(-pow((x - mid) / 34.0, 2.0)) * (1.0 if sub.noise < .8 or not guest else .6)
 	var y := _lane + sin(u * PI * 2.0) * 3.0

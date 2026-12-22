@@ -11,6 +11,8 @@ func _draw() -> void:
 	for l in Game.landmarks:
 		if l.id in Game.p.visited or l.id == "harbour": var q := w2m(Vector2(l.x, l.y)); draw_rect(Rect2(q - Vector2(5, 5), Vector2(10, 10)), Style.AMBER); draw_string(f, q + Vector2(12, 7), l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.TEXT)
 	for s in Game.p.photos: draw_circle(w2m(Vector2(s.x, s.y)), 4, Style.RARITY[Data.species[s.species].rarity])
+	var e: Emperor = main.eco.emperor()
+	if e and "tag" in Game.p.emperor.aims: var q := w2m(e.plan()); draw_arc(q, 9, 0, TAU, 20, Style.RARITY.legendary, 3); draw_string(f, q + Vector2(14, 7), "The Emperor", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.RARITY.legendary)
 	for m in Game.p.markers: var q := w2m(Vector2(m[0], m[1])); draw_colored_polygon(PackedVector2Array([q, q + Vector2(-8, -18), q + Vector2(8, -18)]), Style.RED)
 	var s := w2m(main.sub.planar()); draw_circle(s, 9, Color("fbb80c")); draw_arc(s, 14 + 4 * sin(Time.get_ticks_msec() * .004), 0, TAU, 24, Style.TEXT, 2)
 func _gui_input(e: InputEvent) -> void:

@@ -43,6 +43,7 @@ func _apply_settings() -> void:
 func _load_world() -> void:
 	for a in eco.active: a.queue_free()
 	eco.active.clear(); eco.sites.clear(); eco.populate(int(Game.p.seed)); chart.mask = PackedByteArray(); chart.setup(stream); salvage.populate(); scenery.reset()
+	if not eco.shed.is_connected(salvage.spawn): eco.shed.connect(salvage.spawn)
 
 func _place_sub(at: Vector2) -> void:
 	if sub: sub.queue_free()
@@ -124,6 +125,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _physics_process(dt: float) -> void:
 	if get_tree().paused: return
 	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
+	eco.torch = salvage.burning
 	if playing and not sub.docked: salvage.step(dt); scenery.step(dt)
 	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
 
@@ -154,6 +156,7 @@ func _dive(dt: float, pos: Vector2) -> void:
 	act = dock if prompt != "" else Callable()
 	if salvage.towing: prompt = salvage.prompt(); act = salvage.bag if salvage.can_bag() else Callable()
 	elif prompt == "" and pos.y > -2.6: prompt = "%s  Signal the tender for a lift home" % (Settings.key_name("interact") if not Settings.using_pad else "B"); act = _tender
+	_emperor(pos)
 	var here := ""
 	for l in stream.index.landmarks: if pos.distance_to(Vector2(l.x, l.y)) < l.r: here = l.id
 	if here != "" and here != _near:
@@ -163,7 +166,7 @@ func _dive(dt: float, pos: Vector2) -> void:
 	_hyd -= dt
 	if _hyd <= 0:
 		_hyd = 13.0
-		for a in eco.active: if a.def.kind == "whale" and a.mesh.visible: var d: float = a.plan().distance_to(pos); if d < 170: Sfx.play("whale" if randf() < .6 and a.id == "sperm_whale" else "clicks", (1.0 - d / 175.0) * clampf(1.25 - sub.noise, .25, 1) * .9)
+		for a in eco.active: if a.def.kind in ["whale", "emperor"] and a.mesh.visible: var d: float = a.plan().distance_to(pos); if d < 170: Sfx.play("whale" if randf() < .6 and a.id == "sperm_whale" else ("clicks" if a.id == "sperm_whale" else "squid"), (1.0 - d / 175.0) * clampf(1.25 - sub.noise, .25, 1) * .9)
 		if sub.depth() > sub.def.max_depth * .9: Sfx.play("creak", .7)
 
 ## From open water at the surface the harbour tender brings boat and cargo home.
@@ -171,6 +174,17 @@ func _tender() -> void: mood.hour = fmod(mood.hour + 1.0, 24.0); _place_sub(HARB
 func depart(id: String) -> void:
 	for l in stream.index.landmarks:
 		if l.id == id: cast_off(); if id != "harbour": _place_sub(Vector2(l.x, l.y)); _cam = Vector2(l.x, l.y); _near = id; hud.announce(l.name)
+
+## What the giant allows right now, in words.
+func _emperor(pos: Vector2) -> void:
+	var e := eco.emperor(); mood.murk = 0.0
+	if e == null: return
+	if e.murk > 0 and e.ink_at.is_finite(): mood.murk = e.murk * smoothstep(34.0, 14.0, pos.distance_to(e.ink_at))
+	if e.state == "lair" and e.near() and pos.distance_to(e.plan()) < 27.0: Game.aim("court")
+	if e.state == "grip":
+		var load: bool = Game.p.hold.size() > 0; prompt = "Held %d%%   Boost, flash the lamps or ping%s" % [int(minf(e.struggle, 1) * 100), "   %s  Let cargo go" % (Settings.key_name("interact") if not Settings.using_pad else "B") if load else ""]
+		act = (func(): Game.p.hold.pop_back(); Game.toast.emit("It takes the cargo and lets you go", "info"); e.release()) if load else Callable()
+	elif not "tag" in Game.p.emperor.aims and e.in_reach(pos): prompt = "%s  Plant the tracking tag" % (Settings.key_name("interact") if not Settings.using_pad else "B"); act = func(): Game.aim("tag"); e.temper += .25; Sfx.play("claw", .6)
 
 func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 	var want := pos; var size := _want_size
@@ -180,6 +194,9 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 	else:
 		var v := sub.velocity(); var peek := (aim - pos).limit_length(14.0) * Vector2(.22, .16)
 		_look = _look.lerp(Vector2(sub.face_dir * 3.6 + v.x * .42, v.y * .5) + peek, clampf(dt * 1.5, 0, 1)); want = pos + _look
+		var e := eco.emperor()
+		if e and e.veil < .97 and e.state != "flee" and pos.distance_to(e.plan()) < 62.0:
+			var low: bool = e.state == "lair"; size = maxf(size, 24.0 if low else 33.5); var h := size * view.aspect() * .5; want = pos + Vector2(clampf((e.pos.x - pos.x) * .54, -h + 9.0, h - 9.0), clampf((e.pos.y - pos.y) * .3, -6, 6)) + _look * .3
 		for a in eco.active:       # pull back for giants
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))

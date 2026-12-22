@@ -38,6 +38,7 @@ void fragment() {
 	n = safe_n(mix(n, safe_n(floor(n * 2.2 + .5) + n * .35), .55 * rk) + bn * rk);
 	// --- geology changes with the region
 	float kv = smoothstep(1230.0, 1256.0, wp.x) * smoothstep(-252.0, -270.0, wp.y) * smoothstep(-400.0, -384.0, wp.y);
+	float km = smoothstep(1424.0, 1434.0, wp.x) * smoothstep(-240.0, -256.0, wp.y) * smoothstep(-404.0, -386.0, wp.y); kv *= 1.0 - km;
 	float kl = smoothstep(-386.0, -404.0, wp.y), kr = smoothstep(1050.0, 1074.0, wp.x) * smoothstep(-184.0, -194.0, wp.y) * (1.0 - kv) * (1.0 - kl);
 	float kc = smoothstep(600.0, 616.0, wp.x) * smoothstep(1006.0, 994.0, wp.x), cave = kc * smoothstep(-34.0, -42.0, wp.y);
 	float flowst = noise2(vec2(p.x * 1.6 + p.z * 1.3, p.y * .16)); vec3 glowc = vec3(0.0);
@@ -50,6 +51,7 @@ void fragment() {
 	}
 	st = mix(st, mix(vec3(.10,.11,.15), vec3(.27,.27,.34), bt * .6 + fine * .4), kv);
 	float crack = smoothstep(.034, .0, abs(noise3(p * .55 + 30.0) + (noise3(p * 2.6 + 11.0) - .5) * .22 - .5) - .006) * smoothstep(.50, .72, noise3(p * .13 + 4.0)) * kv; glowc += mix(vec3(1.0, .16, .02), vec3(1.0, .62, .16), crack) * crack * (1.1 + .5 * sin(g_time * .7 + p.x * .3)) * smoothstep(-34.0, -14.0, wp.z);
+	{ float col = floor(q.x / .85 + hash21(vec2(floor(q.z / 1.1), 4.0))), ct = hash21(vec2(col, floor(q.z / 1.1))); st = mix(st, mix(vec3(.13,.27,.42), vec3(.42,.68,.84), ct * .6 + fine * .4) * (.72 + .75 * smoothstep(.4, .9, n.y)), km); }   // columnar blue basalt
 	st = mix(st, mix(vec3(.10,.10,.22), vec3(.30,.26,.46), bt * .5 + fine * .5), kl);
 	glowc += mix(vec3(.10,.55,1.0), vec3(.9,.35,1.0), step(.5, hash31(floor(p * 7.0) + 2.0))) * step(.991, hash31(floor(p * 7.0))) * kl * (.6 + .5 * sin(g_time * 1.3 + hash31(floor(p * 7.0) + 1.0) * 40.0));
 	// --- moss settles on top and creeps over the lip
@@ -58,7 +60,7 @@ void fragment() {
 	// --- sand with ripples and pebbles
 	vec3 sd = mix(vec3(.58,.60,.50), vec3(.78,.76,.60), noise2(p.xz * .7) * .7 + fine * .3);
 	sd *= 1.0 - .07 * smoothstep(.3, .9, sin(p.x * 1.1 + noise2(p.xz * .5) * 5.0 + p.z * 3.6)) - .16 * step(.93, hash21(floor(p.xz * 3.0)));
-	sd = mix(sd, vec3(.16,.15,.18) * (.8 + .5 * fine), kv); sd = mix(sd, vec3(.24,.24,.42) * (.8 + .4 * fine), kl); sd = mix(sd, vec3(.42,.46,.40) * (.8 + .4 * fine), kr);
+	sd = mix(sd, vec3(.16,.15,.18) * (.8 + .5 * fine), kv); sd = mix(sd, vec3(.20,.32,.44) * (.8 + .4 * fine), km); sd = mix(sd, vec3(.24,.24,.42) * (.8 + .4 * fine), kl); sd = mix(sd, vec3(.42,.46,.40) * (.8 + .4 * fine), kr);
 	vec3 alb = to_lin(mix(sd, st, rk));
 	float net = smoothstep(.1, .7, n.y) * g_env.y; if (net > .01) net *= caustic(wp);
 	float sun = sun_at(wp.y);

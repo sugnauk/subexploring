@@ -18,7 +18,7 @@ var _lt := 0.0
 func ping() -> void:
 	var s: Submarine = main.sub
 	if cool > 0 or s.battery < 3: Sfx.play("deny", .6); return
-	cool = 2.6; s.battery -= 2.5; reach = 46.0 * float(s.def.sonar); pulse_at = s.planar(); pulse_r = 0.0; Sfx.play("ping", .8); s.noise = minf(s.noise + .35, 1.4)
+	cool = 2.6; s.battery -= 2.5; main.eco.pinged = true; reach = 46.0 * float(s.def.sonar); pulse_at = s.planar(); pulse_r = 0.0; Sfx.play("ping", .8); s.noise = minf(s.noise + .35, 1.4)
 	_rays.clear(); _bio.clear()
 	for i in 96:
 		var a := TAU * i / 96.0; var d: float = main.stream.march(pulse_at, Vector2.from_angle(a), reach)
@@ -59,7 +59,7 @@ func _listen() -> void:
 	var s: Submarine = main.sub; var hush := clampf(1.2 - s.noise * 2.4, 0, 1)
 	for q in main.eco.active:
 		var c := Ecosystem._pos(q); var d := c.distance_to(s.planar()); var kind := ""; var rng := 0.0
-		if q.id in ["sperm_whale", "giant_squid"]: kind = "song"; rng = 170
+		if q.id == "sperm_whale" or q is Emperor and (q.state != "lair" or "tag" in Game.p.emperor.aims): kind = "song"; rng = 170
 		elif q.id == "parrotfish" and q.state == "feed": kind = "crunch"; rng = 24
 		elif q.id == "reef_shark" and q.state == "hunt": kind = "thrash"; rng = 40
 		elif q is School and q.state == "scattering": kind = "rush"; rng = 32

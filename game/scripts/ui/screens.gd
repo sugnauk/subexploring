@@ -92,6 +92,7 @@ func _journal() -> void:
 	f.add_theme_constant_override("separation", 3); detail.add_child(Style.label(d.desc, 22, Style.TEXT, 940))
 	if d.tips != "": detail.add_child(Style.label("Field note: " + d.tips, 22, Style.AMBER, 940))
 	var bs := Game.behaviours_for(_sel).map(func(b): return b if b in r.behaviours else "?"); detail.add_child(Style.label("Behaviours: " + ", ".join(bs), 22, Style.DIM, 940))
+	if _sel == "giant_squid": detail.add_child(Style.label("Findings: " + ", ".join(Game.AIMS.keys().map(func(k): return Game.AIMS[k][0] if k in Game.p.emperor.aims else "?")), 22, Style.RARITY.legendary, 940))
 	if r.variants.size(): detail.add_child(Style.label("Variants: " + ", ".join(r.variants.map(func(x): return Ecosystem.VARIANT[int(x)])), 22, Style.RARITY.legendary))
 
 func _map() -> void:
@@ -131,7 +132,7 @@ func _h_workshop(l: Control) -> void:
 		var d: Dictionary = Data.upgrades[u]; var own: bool = u in Game.p.upgrades; var lock: bool = d.has("needs") and not d.needs in Game.p.upgrades
 		_card(l, d.name, d.desc, "Fitted" if own else ("Needs %s" % Data.upgrades[d.needs].name if lock else ""), "" if own else Style.money(d.price), func(): if Game.buy_upgrade(u): Sfx.play("coin"); main.refit(); Game.save(); open("harbour"), lock or Game.p.money < d.price)
 
-const MOORINGS := ["gate", "kelp", "albatross", "trench", "ruins", "volcano", "lumen"]
+const MOORINGS := ["gate", "kelp", "albatross", "trench", "ruins", "volcano", "canyon", "lumen"]
 func _h_moorings(l: Control) -> void:
 	l.add_child(Style.label("The tender can lower you at any mooring you have already reached.", 22, Style.DIM, 1000))
 	for q in main.stream.index.landmarks:

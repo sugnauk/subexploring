@@ -18,6 +18,8 @@ const REGIONS := [
 	[474, -186, 588, -136, 14, ["0a74c0", "07508e", "052e58", "0c2644", .10, .0, .48, .040], 0.35],
 	[1070, -262, 1236, -186, 18, ["12807c", "08555a", "0c3a40", "10333a", .05, .0, .52, .046], 0.45],
 	[1240, -362, 1436, -270, 18, ["16305c", "0a264a", "2a1a26", "101a36", .03, .0, .50, .044], 0.9],
+	[1436, -346, 1600, -236, 20, ["0b458c", "062450", "0b4686", "14407e", .03, .0, .66, .040], 1.0],
+	[1498, -376, 1590, -334, 8, ["0a2c5c", "0a1e48", "10164a", "141c4c", .02, .0, .44, .040], 0.8],
 	[1436, -504, 1600, -400, 22, ["4b52a4", "1a4c98", "123878", "14245c", .02, .0, .66, .040], 0.4],
 ]
 var sun: DirectionalLight3D
@@ -37,6 +39,7 @@ func _ready() -> void:
 	for i in 7: env.set("glow_levels/%d" % (i + 1), [.6, .8, .5, .2, 0, 0, 0][i])
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 
+var murk := 0.0               # ink in the water around the camera
 func apply(at: Vector2) -> void:
 	var y := at.y
 	var i := 0
@@ -62,6 +65,9 @@ func apply(at: Vector2) -> void:
 			var q := Color(p[k]); if k < 3: q = q.lerp(q.srgb_to_linear(), r[6])
 			c[k] = c[k].lerp(q.lerp(Color(q.r * .10 + .012, q.g * .20 + .02, q.b * .34 + .06), dim * .88), w)
 		env4 = env4.lerp(Vector4(p[4] * day, p[5] * day, p[6] * lerpf(1.0, .55, dim), p[7]), w)
+	if murk > 0:
+		for k in 4: c[k] = c[k].lerp(Color("04030d"), murk * .82)
+		env4 = Vector4(env4.x, env4.y, env4.z * (1.0 - murk * .6), env4.w + murk * .12)
 	RenderingServer.global_shader_parameter_set("g_water_top", c[0])
 	RenderingServer.global_shader_parameter_set("g_water_mid", c[1])
 	RenderingServer.global_shader_parameter_set("g_water_low", c[2])

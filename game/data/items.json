@@ -174,5 +174,29 @@
   "mass": 2.0,
   "size": 2,
   "heavy": 0
+ },
+ "hydrophone": {
+  "name": "Torn Hydrophone",
+  "desc": "Observatory issue, Midnight Canyon station. Something wrapped the housing and squeezed. The marks are round, and each is as wide as a plate.",
+  "value": 900,
+  "mass": 1.0,
+  "size": 1,
+  "heavy": 0
+ },
+ "sucker_ring": {
+  "name": "Emperor's Sucker Ring",
+  "desc": "A toothed ring of chitin, shed as the arm grew. Still smells of ammonia and iron.",
+  "value": 1500,
+  "mass": 0.4,
+  "size": 1,
+  "heavy": 0
+ },
+ "recorder": {
+  "name": "Field Recorder",
+  "desc": "The last keeper of the Observatory followed it home. The tape is mostly breathing, and not all of it is hers.",
+  "value": 3200,
+  "mass": 1.0,
+  "size": 1,
+  "heavy": 0
  }
 }

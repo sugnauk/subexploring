@@ -1157,18 +1157,18 @@
   "name": "Giant Squid",
   "sci": "Architeuthis dux",
   "family": "Architeuthidae",
-  "desc": "Eyes the size of dinner plates, built to see one thing: the glow around an approaching whale.",
+  "desc": "Eyes the size of cartwheels, built to see one thing: the glow around an approaching whale. This one is alone, and very old. The harbour calls it the Emperor.",
   "y": [
-   -206,
-   -150
+   -350,
+   -250
   ],
   "x": [
-   1060,
-   1062
+   1505,
+   1507
   ],
   "rarity": "legendary",
-  "kind": "whale",
-  "scale": 1.15,
+  "kind": "emperor",
+  "scale": 1.0,
   "sites": 1,
   "group": [
    1,
@@ -1180,20 +1180,20 @@
   "curious": 0.0,
   "light": 0.0,
   "active": "any",
-  "size_cm": 1150,
-  "rig": 3,
-  "body": 9.0,
+  "size_cm": 4400,
+  "rig": 8,
+  "body": 6.4,
   "z": [
-   -48,
-   -9
+   -30,
+   -5
   ],
   "diet": "Fish, other squid",
-  "tips": "It watches from the steps above the Observatory. Go dark and it comes closer.",
+  "tips": "Midnight Canyon, below 1,400 metres. Lamps out and motors quiet, it comes to look. Noise and light in its eye bring the arms.",
   "beat": 1.1,
   "amp": 0.05,
   "home": [
-   1090,
-   -192
+   1512,
+   -300
   ]
  },
  "vent_crab": {
@@ -1309,7 +1309,16 @@
   ],
   "diet": "Marine snow",
   "tips": "",
-  "beat": 1.8
+  "beat": 1.8,
+  "zones": [
+   [
+    1470,
+    1552,
+    -322,
+    -262,
+    11
+   ]
+  ]
  },
  "lumen_tetra": {
   "name": "Glass Tetra",

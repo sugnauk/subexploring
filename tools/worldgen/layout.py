@@ -79,7 +79,12 @@ def abyss(x, y):
     # the lumen garden: tiers of dark cliffs around a bowl
     tier = U(box(x, y, 1436, -496, 1462, -420, 3), box(x, y, 1458, -496, 1482, -462, 2), box(x, y, 1500, -474.5, 1520, -470.5, 1.4), box(x, y, 1507, -486, 1513, -472, 1), box(x, y, 1540, -486, 1556, -471, 1.6), box(x, y, 1552, -486, 1572, -462, 2),
              box(x, y, 1570, -496, 1620, -446, 3), box(x, y, 1584, -470, 1630, 20, 5), box(x, y, 1530, -455, 1550, -451, 1.4), cap(x, y, [(1590, -430), (1562, -432), (1550, -431)], [6, 3, 1.4]))
-    return U(fall, ruin, cone, vents, tier)
+    # Midnight Canyon (1,640 m): stepped cliffs around open water, a slot in the floor, and the Emperor's court beneath
+    west = U(box(x, y, 1428, -352, 1447, -258, 3), box(x, y, 1440, -312, 1470, -268, 2), box(x, y, 1444, -262, 1476, -256, 1.5), box(x, y, 1450, -293, 1482, -287, 1.5), box(x, y, 1450, -312, 1478, -302, 1.5), box(x, y, 1444, -322, 1484, -311, 2), box(x, y, 1440, -354, 1486, -319, 3))
+    west = CUT(west, cap(x, y, [(1404, -342), (1430, -338), (1450, -341), (1490, -346)], [7, 5.6, 5.2, 7]))
+    east = U(box(x, y, 1572, -374, 1604, -262, 3), box(x, y, 1561, -292, 1584, -286, 1.5), box(x, y, 1553, -308, 1584, -302, 1.5), box(x, y, 1539, -331, 1584, -309, 2), box(x, y, 1524, -334, 1546, -317, 2), box(x, y, 1504, -374, 1604, -329, 3))
+    east = CUT(east, ell(x, y, 1554, -350, 25, 12.5), cap(x, y, [(1494, -358), (1516, -356), (1536, -352)], [9, 7.5, 8]))
+    return U(fall, ruin, cone, vents, tier, west, east)
 
 
 def bed(x):
@@ -96,7 +101,9 @@ def sealed(x, y):
     tube = s(1284, 1296, x) * s(1396, 1384, x) * s(-316, -322, y) * s(-362, -356, y)
     pit = s(424, 430, x) * s(470, 462, x) * s(-94, -98, y) * s(-126, -120, y)
     moon = s(309, 313, x) * s(346, 338, x) * s(-60, -63, y) * s(-82, -79, y)
-    return np.maximum.reduce([cave, hall, tube, pit, moon])
+    court = s(1504, 1510, x) * s(1590, 1580, x) * s(-333, -337, y) * s(-372, -367, y)
+    narrows = s(1424, 1430, x) * s(1480, 1474, x) * s(-328, -331, y) * s(-354, -351, y)
+    return np.maximum.reduce([cave, hall, tube, pit, moon, court, narrows])
 
 
 def sandy(x, y):
@@ -167,6 +174,8 @@ LANDMARKS = [
     dict(id="vault", name="The Tide Vault", x=1192, y=-225, r=15),
     dict(id="volcano", name="Mount Cinder", x=1336, y=-292, r=26),
     dict(id="lava_tube", name="The Glass Tunnels", x=1340, y=-338, r=24),
+    dict(id="canyon", name="Midnight Canyon", x=1512, y=-296, r=40),
+    dict(id="court", name="The Emperor's Court", x=1552, y=-350, r=19),
     dict(id="lumen", name="The Lumen Garden", x=1520, y=-464, r=36),
 ]
 
@@ -177,6 +186,7 @@ def zone(x, y):
         if y < -38: return "cavern"
         return "kelp" if x < 744 else ("garden" if x < 862 else "crash")
     if x > 1430 and y < -400: return "lumen"
+    if x > 1430 and y < -240: return "midnight"
     if x > 1236 and y < -262: return "volcano"
     if x > 1066 and y < -190: return "ruins"
     return "reef" if y > -34 else ("slope" if y > -72 else "twilight")
@@ -259,7 +269,9 @@ def spire(x, y):
     return U(cap(x, y, [(0, -4), (.6, 9), (-.4, 17)], [5, 3, 1.4]), cap(x, y, [(4, -4), (4.6, 7)], [3.4, 1.6]), box(x, y, -7, 5, 2, 7, .8))
 def cliff(x, y):
     return U(box(x, y, -16, -4, 16, 14, 2), box(x, y, -10, 10, 8, 20, 2), box(x, y, 8, 4, 22, 9, 1.5))
-BACKDROPS = [("arch_a", 32, 6, arch_a, 21, -20), ("arch_b", 28, 10, arch_b, 33, -3), ("mound", 26, 6, mound, 45, -3), ("shelf", 24, 12, shelf, 57, -3), ("spire", 20, 20, spire, 69, -3), ("cliff", 46, 22, cliff, 71, -3)]
+def mesa(x, y):     # a stepped cliff that runs down out of sight
+    return U(box(x, y, -8, -40, 7, 2, 1), box(x, y, -11, -40, 3, -4, 1), box(x, y, 2, -40, 12, -7, 1), box(x, y, -14, -40, -4, -13, 1.2), box(x, y, -5, -4, 1, 5, .8), box(x, y, 8, -40, 16, -17, 1))
+BACKDROPS = [("mesa", 34, 7, mesa, 83, -40), ("arch_a", 32, 6, arch_a, 21, -20), ("arch_b", 28, 10, arch_b, 33, -3), ("mound", 26, 6, mound, 45, -3), ("shelf", 24, 12, shelf, 57, -3), ("spire", 20, 20, spire, 69, -3), ("cliff", 46, 22, cliff, 71, -3)]
 
 # parallax compositions: (piece, x, y offset from sea floor, z, scale, flip)
 LAYERS = [
@@ -285,5 +297,8 @@ for _x in np.arange(616, 1600, 12.0):       # the last flag strips reef growth f
     LAYERS.append([str(_r.choice(_k)), float(_x + _r.uniform(-4, 4)), float(_r.uniform(-2, 0)), float(-_r.uniform(17, 27)), float(_r.uniform(.8, 1.3)), int(_r.integers(2)), int(_d)])
     if _r.random() < .7: LAYERS.append([str(_r.choice(_k)), float(_x + _r.uniform(-6, 6)), float(_r.uniform(-2, 1)), float(-_r.uniform(34, 62)), float(_r.uniform(1.4, 2.3)), int(_r.integers(2)), int(_d)])
 
+# canyon walls far behind the Emperor: tall pieces whose feet are lost in the dark
+for _x, _t, _z, _s, _f in [(1450, -292, -22, 1.5, 0), (1486, -324, -20, 1.2, 1), (1492, -330, -46, 2.2, 0), (1530, -330, -24, 1.4, 0), (1550, -318, -40, 2.0, 1), (1574, -300, -26, 1.5, 1), (1462, -286, -58, 2.6, 0), (1566, -290, -62, 2.6, 1)]:
+    LAYERS.append(["mesa", float(_x), float(_t - 3 * _s - float(np.interp(_x, [1420, 1436, 1452, 1470, 1600], [-354, -372, -430, -478, -482]))), float(_z), float(_s), int(_f), 1])
 for _l in LAYERS:                       # hanging arches ride above the sea floor
     if _l[0] == "arch_a" and _l[1] != 92.8: _l[2] = 11.0 * _l[4]

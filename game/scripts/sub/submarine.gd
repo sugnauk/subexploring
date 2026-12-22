@@ -31,6 +31,7 @@ var spot: SpotLight3D
 var beams: Array[MeshInstance3D] = []
 var bubbles: GPUParticles3D
 var _beam_mat: ShaderMaterial
+var hull_mat: ShaderMaterial
 var _lens_mat: ShaderMaterial
 var _beacon_mat: ShaderMaterial
 var _spin := 0.0
@@ -62,7 +63,7 @@ static func rig_mat(params := {}) -> ShaderMaterial:
 
 func _build_model() -> void:
 	model = (load("res://models/%s.glb" % id) as PackedScene).instantiate(); add_child(model)
-	var hullm := rig_mat({"grain": .10})
+	var hullm := rig_mat({"grain": .10}); hull_mat = hullm
 	for c in model.find_children("*", "MeshInstance3D", true, false):
 		parts[String(c.name)] = c; c.material_override = hullm
 	_head_y = parts.Head.position.y
@@ -72,7 +73,7 @@ func _build_model() -> void:
 	parts.Glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam_mat = ShaderMaterial.new(); _beam_mat.shader = load("res://shaders/beam.gdshader")
 	for y in rig.lamps:
-		var b := MeshInstance3D.new(); var im := QuadMesh.new(); im.size = Vector2(11, 7); im.center_offset = Vector3(5.5, 0, 0); b.mesh = im
+		var b := MeshInstance3D.new(); var im := QuadMesh.new(); im.size = Vector2(17, 9.6); im.center_offset = Vector3(8.5, 0, 0); b.mesh = im
 		b.position = Vector3(rig.bow, y, .4); b.material_override = _beam_mat; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		model.add_child(b); beams.append(b)
 	for y in rig.lamps:
@@ -194,6 +195,7 @@ func _process(dt: float) -> void:
 	_lens_mat.set_shader_parameter("glow", flick if on else .12)
 	_beam_mat.set_shader_parameter("power", flick)
 	var tilt := clampf(local.angle(), -.22, .22) if local.x > 0 else 0.0
+	var dark := smoothstep(-60.0, -200.0, position.y); hull_mat.set_shader_parameter("key", .62 * dark); _beam_mat.set_shader_parameter("len", lerpf(11.0, 17.0, dark))
 	for h in _halos: h.visible = on; h.material_override.set_shader_parameter("power", flick)
 	for i in beams.size():
 		beams[i].visible = on; beams[i].rotation.z = lerpf(beams[i].rotation.z, tilt + (.045 if i == 0 else -.045), dt * 5)

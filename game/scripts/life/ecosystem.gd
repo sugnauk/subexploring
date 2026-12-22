@@ -14,6 +14,12 @@ var hour := 10.0
 var night := 0.0
 var sites: Array = []          # {id, at, seed, node}
 var active: Array = []
+signal shed(item: String, uid: String, at: Vector2)
+var pinged := false            # active sonar this tick
+var torch := false
+func emperor() -> Emperor:
+	for a in active: if a is Emperor: return a
+	return null
 var _meshes := {}
 var _mats := {}
 
@@ -80,9 +86,9 @@ func nearest_school(p: Vector2, r: float) -> School:
 
 func update_sites(at: Vector2) -> void:
 	for s in sites:
-		var whale: bool = Data.species[s.id].kind == "whale"; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
+		var whale: bool = Data.species[s.id].kind in ["whale", "emperor"]; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
 		if near and s.node == null:
-			var nd: Node3D = School.new() if Data.species[s.id].kind == "school" else Creature.new()
+			var nd: Node3D = School.new() if Data.species[s.id].kind == "school" else (Emperor.new() if s.id == "giant_squid" else Creature.new())
 			add_child(nd); nd.setup(self, s.id, s.at, s.seed); s.node = nd; active.append(nd)
 		elif s.node and s.at.distance_to(at) > (170.0 if whale else SIM_RANGE + 14) and _pos(s.node).distance_to(at) > SIM_RANGE:
 			active.erase(s.node); s.node.queue_free(); s.node = null

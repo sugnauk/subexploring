@@ -49,6 +49,11 @@ func populate() -> void:
 	for q in ix.nodes: sites.append({"uid": q[0], "item": q[1], "at": Vector2(q[2], q[3]), "sits": true, "z": 0.0})
 	for c in main.scenery.clams: sites.append({"uid": "clam_%d" % c.i, "item": c.pearl, "at": c.at + Vector2(0, .62 * c.s), "sits": false, "z": c.z + 1.25 * c.s, "clam": c})
 
+## Something shed into open water: exists only while you are there to catch it.
+func spawn(item: String, uid: String, at: Vector2) -> void:
+	if live.has(uid): return
+	var l := Loot.new(); l.setup(uid, item, at, false); add_child(l); live[uid] = l; l.free_it()
+
 func belly() -> Vector2: return Submarine.to2(main.sub.model.global_transform * Vector3(.2, -float(main.sub.rig.radius) * .9, 0))
 func reach() -> float: return 7.0 * float(main.sub.def.reach)
 func capacity() -> int: return int(main.sub.def.cargo)

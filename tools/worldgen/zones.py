@@ -19,6 +19,9 @@ DRESS = {
     "volcano": {  # reference: eruption, 2,340 m
         "top": [("lava_basalt_a", 1.1, (.5, 1.2), 2.4), ("lava_basalt_b", 1.0, (.5, 1.2), 2.4), ("lava_pillow_a", .8, (.6, 1.1), 2.4), ("lava_pillow_b", .8, (.6, 1.1), 2.4), ("tubeworm", .5, (.6, 1.1), 1.8), ("crystal_violet", .35, (.4, .9), 2.6), (None, 2.0, (1, 1), 1)],
         "sand": [("lava_pillow_a", 1.0, (.6, 1.2), 2.2), ("lava_pillow_b", 1.0, (.6, 1.2), 2.2), ("lava_basalt_a", .7, (.5, 1.1), 2.6), ("tubeworm", .5, (.6, 1.2), 2.0), (None, 2.6, (1, 1), 1)], "under": [("crystal_violet", .3, (.3, .7), 2.0), (None, 3, (1, 1), 1)], "wall": [(None, 1, (1, 1), 1)], "lip": [(None, 1, (1, 1), 1)]},
+    "midnight": {   # reference: midnight squid, 1,640 m
+        "top": [("tube_violet", .5, (.6, 1.3), 1.1), ("lumen_fern_b", .4, (.4, .9), 1.3), ("tree_rose", .16, (.25, .5), 2.4), ("boulder_b", .5, (.4, .9), 2.2), ("crystal_violet", .16, (.4, .7), 3.0), (None, 3.0, (1, 1), 1)],
+        "sand": [("tube_violet", .5, (.6, 1.2), 1.6), ("boulder_b", .6, (.4, 1.0), 2.6), (None, 4, (1, 1), 1)], "wall": [("tube_violet", .10, (.4, .7), 2.0), (None, 3, (1, 1), 1)], "lip": [("tube_violet", .6, (.4, .9), 1.4), ("lumen_fern_b", .4, (.3, .7), 1.5), (None, 2, (1, 1), 1)]},
     "lumen": {   # reference: bioluminescent garden, 11,620 m
         "top": [("lumen_fern_a", 2.4, (.6, 1.4), .9), ("lumen_fern_b", 2.0, (.6, 1.3), .9), ("lumen_shelf", 1.0, (.5, 1.0), 1.7), ("tree_rose", .5, (.25, .5), 2.0), ("tube_violet", 1.0, (.6, 1.2), 1.0), ("crystal_violet", .3, (.4, .8), 2.4), (None, 1.2, (1, 1), 1)],
         "sand": [("lumen_fern_a", 1.8, (.6, 1.5), 1.1), ("lumen_fern_b", 1.6, (.6, 1.4), 1.1), ("lumen_shelf", .5, (.4, .9), 2.0), ("tube_violet", .8, (.6, 1.2), 1.4), (None, 2.4, (1, 1), 1)], "under": [("lumen_beads", 1.0, (.5, 1.2), 2.6), (None, 1.8, (1, 1), 1)], "wall": [("lumen_shelf", .5, (.4, .9), 1.6), (None, 2, (1, 1), 1)], "lip": [("lumen_beads", .8, (.4, .8), 1.8), (None, 1, (1, 1), 1)]},
@@ -45,7 +48,7 @@ VAULT = dict(x=1165, y=-229.0, locks=[[1112, -228], [1131, -228], [1150, -211]])
 LAVA = [[1336, -311.5, 5.0], [1340, -343.5, 5.5]]              # molten pools: x, surface y, half width
 HEAT = [[1336, -308, 9], [1340, -343, 7], [1262, -281, 4], [1284, -334, 4]]
 # things of value: id, item, x, y to drop from
-LOOT = [("fdr", "black_box", 946, -25), ("mail1", "mail", 917, -25), ("mail2", "mail", 926, -25), ("mail3", "mail", 953, -25), ("reel", "sextant", 903.5, -24), ("plate", "crate_porcelain", 933, -25),
+LOOT = [("canyon_phone", "hydrophone", 1476, -280), ("court_ring", "sucker_ring", 1544, -350), ("court_log", "recorder", 1564, -350), ("canyon_ring", "sucker_ring", 1563, -300), ("fdr", "black_box", 946, -25), ("mail1", "mail", 917, -25), ("mail2", "mail", 926, -25), ("mail3", "mail", 953, -25), ("reel", "sextant", 903.5, -24), ("plate", "crate_porcelain", 933, -25),
         ("tab1", "tablet", 1093, -231), ("tab2", "tablet", 1139, -226), ("tab3", "tablet", 1209, -241.5), ("idol", "idol", 1194, -226), ("hoard1", "gold_bars", 1184, -226), ("hoard2", "gold_bars", 1202, -226), ("orrery", "sextant", 1200, -199),
         ("hermit_box", "crate_porcelain", 656, -76), ("diver", "diving_helmet", 938, -64), ("starstone", "golden_pearl", 1545, -448)]
 # harvest beds: item, x range, y range, how many

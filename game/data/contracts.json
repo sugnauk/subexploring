@@ -213,5 +213,29 @@
   },
   "reward": 25000,
   "needs": "cinder"
+ },
+ "emperor_signs": {
+  "title": "Station Seven Is Silent",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "We had a hydrophone in Midnight Canyon, east of Mount Cinder at about 1,500 metres. It recorded a whale, then something louder than a whale, then nothing. Bring me whatever is left of it.",
+  "goal": {
+   "type": "salvage",
+   "item": "hydrophone",
+   "count": 1
+  },
+  "reward": 4200,
+  "needs": "cinder"
+ },
+ "emperor": {
+  "title": "The Emperor",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "One animal, alone, larger than any on record. I want it understood, not harmed. Go dark and it may simply look at you. If it takes hold, boost, flash the lamps or ping, and it will let go. Four of the six findings will do.",
+  "goal": {
+   "type": "research",
+   "of": "emperor",
+   "count": 4
+  },
+  "reward": 16000,
+  "needs": "emperor_signs"
  }
 }

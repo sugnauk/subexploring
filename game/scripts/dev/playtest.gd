@@ -166,16 +166,80 @@ func whale() -> void:
 		if c.mesh.visible and absf(c.pos.x - main.sub.position.x) < 3: seen = 2; await shot("17_whale_near"); break
 	ok(seen > 0, "whale passes in view")
 
+func _giant(at := Vector2(1500, -298)) -> Emperor:
+	main.begin(); main.cast_off(); strong(); main.sub.def.max_depth = 12000.0; await put(at); await run(.5); var e: Emperor = main.eco.emperor(); ok(e != null, "the Emperor exists"); return e
+
+func _until(e: Emperor, st: Array, sec: float, at := Vector2.INF) -> bool:
+	for i in int(sec * 10):
+		if e.state in st: return true
+		if at.is_finite(): main.sub.position = Vector3(at.x, at.y, 0); main.sub.linear_velocity = Vector3.ZERO
+		main.sub.battery = 100; main.sub.oxygen = 100; await run(.1)
+	return e.state in st
+
+## Dark and quiet: it comes, looks, shows its lights and goes home. You can follow, tag it, and read the findings.
 func squid() -> void:
-	main.begin(); main.cast_off(); strong(); main.sub.lights = false; var w: Dictionary = main.eco.sites.filter(func(q): return q.id == "giant_squid")[0]
-	await put(Vector2(1086, -194)); await run(1); var c: Creature = w.node; ok(c != null, "squid awake"); var seen := false
-	if c == null: return
-	for i in 500:
-		main.sub.position = Vector3(1086, -194, 0); main.sub.linear_velocity = Vector3.ZERO; await run(.4)
-		if i % 40 == 0: print("    t=%d squid %s state %s visible %s" % [i * .4, c.pos.snapped(Vector3.ONE), c.state, c.mesh.visible])
-		if i == 1 and vis: c.pos = Vector3(1068, c.pos.y, -22)      # software rendering is too slow to wait for the approach
-		if c.mesh.visible and absf(c.pos.x - main.sub.position.x) < 7: seen = true; await shot("18_squid"); break
-	ok(seen, "squid passes in view")
+	var at := Vector2(1500, -298); var e := await _giant(at); main.sub.lights = false; main.sub.silent = true; var m0: int = Game.p.money
+	ok(await _until(e, ["stalk"], 5, at), "it notices a visitor"); ok(await _until(e, ["inspect"], 25, at), "it comes out of the dark"); ok(e.veil < .1, "fully revealed"); await run(3)
+	var g: float = main.sub.planar().distance_to(e.plan()); ok(g > 12 and g < 30, "keeps its distance (%.0f m)" % g)
+	ok(await _until(e, ["display"], 40, at), "stillness earns the display"); ok(main.sub.hull > 99, "and costs nothing"); await run(3)
+	ok(e.in_reach(main.sub.planar()), "an arm rests within reach"); await tap("interact"); await run(.2); ok("tag" in Game.p.emperor.aims, "tag planted")
+	var q: Dictionary = main.eco.subjects().filter(func(x): return x.id == "giant_squid")[0]; ok(q.state == "displaying" and q.state in Game.behaviours_for("giant_squid"), "photographable as displaying")
+	ok(await _until(e, ["lair"], 60, at), "goes home by itself"); ok(e.plan().distance_to(Emperor.LAIR) < 6, "home is the court"); await put(Vector2(1534, -351)); await run(2); ok("court" in Game.p.emperor.aims, "court found"); ok(Game.p.money - m0 == 5500, "two grants paid once each")
+	await put(at); ok(not await _until(e, ["stalk"], 5, at), "it rests before coming out again"); e.cool = 0; ok(await _until(e, ["stalk"], 5, at), "and then does")
+	Game.p.active.append("emperor"); Game.aim("portrait"); ok(not Game.is_ready("emperor"), "three findings are not enough"); Game.aim("defence"); ok(Game.is_ready("emperor"), "four close the contract")
+	Game.save(); var a: Array = Game.p.emperor.aims.duplicate(); Game.reset(); Game.load_save(); ok(Game.p.emperor.aims == a, "findings survive a save")
+
+## Loud and bright: it defends itself, takes hold, and every way out works.
+func squid_fight() -> void:
+	var at := Vector2(1500, -298); var e := await _giant(at); ok(await _until(e, ["inspect"], 30, at), "comes out")
+	for way in ["boost", "lights", "sonar", "cargo", "still", "none"]:
+		main.sub.hull = 100; main.sub.lights = true; main.sub.silent = false; e.pos = Vector3(1522, -295, -5.5); e.veil = 0; e._rouse(); e.act = "strike"; e.act_t = .2; e.hit = false; e.blows = 2; Game.p.hold = [{"uid": "x", "item": "mail"}]; var got := await _until(e, ["grip"], 6, at); ok(got, "a strike takes hold (%s)" % way)
+		if not got: e.state = "inspect"; continue
+		var h0: float = main.sub.hull; var T := 0.0
+		if way == "boost": press("boost"); press("move_left")
+		if way == "cargo": await run(.3); await tap("interact")
+		if way == "still": main.sub.lights = false; main.sub.silent = true
+		while e.state == "grip" and T < 20:
+			main.sub.battery = 100
+			if way == "lights": await tap("lights")
+			if way == "sonar" and int(T * 10) % 28 == 0: await tap("sonar")
+			await run(.1); T += .1
+		press("boost", false); press("move_left", false); ok(e.state != "grip" and T < 17, "%s frees you in %.1f s, hull -%d" % [way, T, h0 - main.sub.hull])
+		if way == "cargo": ok(Game.p.hold.is_empty() and T < 2, "cargo is the price")
+		ok(e.murk > .8, "it inks"); ok(main.sub.hull > 15, "never lethal by itself")
+	ok(main.salvage.live.keys().any(func(k): return k.begins_with("emperor_ring")), "it sheds a sucker ring"); await run(.2); ok(main.mood.murk > 0, "ink darkens the water")
+
+## Steering matters: a moving boat is missed, one that sits still is hit, and rock is cover.
+func squid_dodge() -> void:
+	var at := Vector2(1500, -298); var e := await _giant(at); ok(await _until(e, ["inspect"], 30, at), "comes out")
+	for move in [false, true]:
+		var hits := 0
+		for i in 6:
+			main.sub.hull = 100; main.sub.battery = 100; main.sub.position = Vector3(at.x, at.y, 0); main.sub.linear_velocity = Vector3.ZERO; e.pos = Vector3(1521, -295, -5.5); e.veil = 0; e._rouse(); e.blows = 1; e.act = "strike"; e.act_t = 0; e.hit = false
+			await run(.8)
+			if move: press("boost"); press("move_down" if i % 2 else "move_up")
+			await run(1.5); press("boost", false); press("move_up", false); press("move_down", false); hits += 1 if e.hit else 0
+		ok(hits >= 5 if not move else hits <= 1, "%s: %d of 6 strikes land" % ["dodging" if move else "sitting still", hits])
+	ok(not e.covered(at), "open water is exposed"); e.pos = Vector3(1484, -300, -5.5); ok(e.covered(Vector2(1454, -280)), "behind the ledge is cover")
+	main.sub.hull = 100; main.sub.lights = true; e.pos = Vector3(1522, -295, -5.5); e._rouse(); ok(await _until(e, ["flee", "lair"], 90, at), "even ignored, it ends the fight itself (hull %d)" % main.sub.hull)
+	e._enter("lair"); e.cool = 0; await _until(e, ["inspect"], 30, at); e._rouse(); await put(Vector2(1500, -232)); ok(await _until(e, ["flee"], 8), "it lets you leave")
+
+## Stages for the eye. at=<stage>. Steps the animal without drawing frames, so software rendering keeps up.
+func squid_view() -> void:
+	var st := "inspect"
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): st = x.substr(3)
+	var at := Vector2(1534, -351) if st == "lair" else Vector2(1496, -300); var e := await _giant(at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = false
+	var skip := func(sec: float) -> void: for i in int(sec * 60): sub.position = Vector3(at.x, at.y, 0); sub.linear_velocity = Vector3.ZERO; sub.noise = .1; e.step(1.0 / 60)
+	skip.call(7.0)
+	if st not in ["stalk", "lair"]: skip.call(14.0); e.trust = 12.0; skip.call(5.0)
+	if st == "display": e.trust = 30; skip.call(6.0)
+	if st == "grip": e._rouse(); e._enter("grip"); e.held = at; skip.call(2.5)
+	if st == "strike": e._rouse(); e.act = "strike"; e.act_t = 0; e.hit = true; skip.call(1.62)
+	if st == "ink": e._rouse(); e._squirt(); skip.call(.6)
+	sub.lights = st != "display"; print("    state %s temper %.2f z %.1f veil %.2f" % [e.state, e.temper, e.pos.z, e.veil]); await run(.2)
+	if st == "ink": render(true); await run(.9)
+	for i in 60: main._camera(.1, sub.planar(), false)
+	await shot("sq_" + st)
 
 func one() -> void:
 	main.begin(); main.cast_off(); await put(Vector2(93, -11)); await run(1.5); await shot("res"); Settings.v.res = 720; main._apply_settings(); await shot("res720")
