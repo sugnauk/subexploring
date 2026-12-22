@@ -7,13 +7,16 @@ static var keep: Fx
 
 func attach(r: Node3D) -> void:
 	keep = self; root = r; Game.puff.connect(_puff); Game.ink.connect(_ink)
-	snow = GPUParticles3D.new(); snow.amount = 170; snow.lifetime = 14; snow.preprocess = 14; snow.local_coords = false; snow.visibility_aabb = AABB(Vector3(-60, -40, -30), Vector3(120, 80, 60))
-	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3(34, 20, 5); m.gravity = Vector3(.03, -.03, 0); m.initial_velocity_min = .05; m.initial_velocity_max = .25; m.spread = 180; m.scale_min = .03; m.scale_max = .075
-	m.color = Color(.75, .95, .95, .55); m.turbulence_enabled = true; m.turbulence_noise_strength = .25; m.turbulence_noise_scale = 5; snow.process_material = m; _draw(snow, 2); root.add_child(snow)
+	snow = flakes(); root.add_child(snow)
 	var t := Timer.new(); t.wait_time = .5; t.autostart = true; root.add_child(t)
 	t.timeout.connect(func(): var c := root.get_viewport().get_camera_3d(); if c: snow.global_position = Vector3(c.position.x, c.position.y, 0))
 
-func _draw(p: GPUParticles3D, kind: int) -> void:
+static func flakes() -> GPUParticles3D:
+	var snow := GPUParticles3D.new(); snow.amount = 170; snow.lifetime = 14; snow.preprocess = 14; snow.local_coords = false; snow.visibility_aabb = AABB(Vector3(-60, -40, -30), Vector3(120, 80, 60))
+	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3(34, 20, 5); m.gravity = Vector3(.03, -.03, 0); m.initial_velocity_min = .05; m.initial_velocity_max = .25; m.spread = 180; m.scale_min = .03; m.scale_max = .075
+	m.color = Color(.75, .95, .95, .55); m.turbulence_enabled = true; m.turbulence_noise_strength = .25; m.turbulence_noise_scale = 5; snow.process_material = m; _draw(snow, 2); return snow
+
+static func _draw(p: GPUParticles3D, kind: int) -> void:
 	var q := QuadMesh.new(); p.draw_pass_1 = q; var s := ShaderMaterial.new(); s.shader = load("res://shaders/bubble.gdshader"); s.set_shader_parameter("kind", kind); p.material_override = s; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _burst(at: Vector2, n: int, life: float, c: Color, sz: Vector2, v: float, kind := 1) -> void:

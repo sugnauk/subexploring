@@ -1,5 +1,13 @@
 # Development log
 
+## The squid and the aquarium
+Midnight Canyon with a full giant squid encounter, then a walkable public aquarium.
+
+Covered: `squid`, `squid_fight`, `squid_dodge` (signs, trust, temper, grips and each way out, strikes can be dodged) and `aquarium` (capture with real input, refusals, docking, funding, stocking, welfare, a day's income, servicing, centrepiece, projection, rescue, walking, desk, door, saving). `logic` and `whale` still pass. Screenshots compared with references 3 and 7.
+
+### Not verified
+Hall frame rate on real graphics hardware (it draws the room and one tank each frame), and whether prices and income feel right over a real playthrough.
+
 ## The wider sea
 Seven new zones in one continuous world, 33 species, salvage, market, moorings.
 

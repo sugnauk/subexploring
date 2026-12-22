@@ -15,7 +15,7 @@ func _ready() -> void:
 
 func open(n: String) -> void:
 	close(); current = n; root = Control.new(); root.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(root)
-	if n != "title" and n != "harbour": var dim := ColorRect.new(); dim.color = Color(.0, .04, .09, .62); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); root.add_child(dim)
+	if n != "title" and n != "harbour" and n != "tank": var dim := ColorRect.new(); dim.color = Color(.0, .04, .09, .62); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); root.add_child(dim)
 	call("_" + n)
 	var b := root.find_children("*", "Button", true, false)
 	for x in b: if not x.disabled: x.grab_focus.call_deferred(); break
@@ -103,7 +103,7 @@ func _map() -> void:
 func _harbour() -> void:
 	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
 	var tabs := HBoxContainer.new(); v.add_child(tabs)
-	for n in ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorings"]:
+	for n in ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorings", "Aquarium"]:
 		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3))
 		tabs.add_child(b)
 	var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; tabs.add_child(s); tabs.add_child(Style.button("Cast off", main.cast_off)); var l := scroller(v, Vector2(1120, 690)); call("_h_" + _tab.to_lower(), l)
@@ -151,6 +151,40 @@ func _hold() -> void:
 	v.add_child(Style.label("Cargo is safe once it reaches the harbour. Lift bags aboard: %d" % s.bags, 22, Style.DIM, 940)); var l := scroller(v, Vector2(960, 560))
 	if Game.p.hold.is_empty(): l.add_child(Style.label("Nothing aboard yet.", 22, Style.DIM))
 	for h in Game.p.hold.duplicate(): var d: Dictionary = Data.items[h.item]; _card(l, "%s   %s" % [d.name, Style.money(d.value)], d.desc, "", "Leave behind", func(): Game.p.hold.erase(h); open("hold"))
+
+func _h_aquarium(l: Control) -> void:
+	var b := Aquarium.book(); Aquarium.settle(main.mood.hour); var row := HBoxContainer.new(); l.add_child(row); row.add_child(Style.button("Walk the hall", main.enter_hall))
+	if int(b.till) > 0: row.add_child(Style.button("Collect takings  %s" % Style.money(b.till), func(): Aquarium.collect(); Sfx.play("coin"); Game.save(); open("harbour")))
+	if not Aquarium.any_built(): l.add_child(Style.label("The hall on the quay has stood empty for years. Fund a tank, bring back small animals with a Specimen Bell from the Workshop, and the town will pay to look at what you have seen.", 22, Style.DIM, 1040))
+	else: l.add_child(Style.label("About %d visitors a day, worth %s. Earned so far: %s" % [Aquarium.visitors(), Style.money(Aquarium.per_day()), Style.money(b.earned)], 22, Style.AMBER, 1040))
+	if Aquarium.any_built(): _card(l, "Head keeper", "Keeps every tank clean, and knows all of them by name.", "At work in the hall" if b.keeper else "", "" if b.keeper else "Hire  %s" % Style.money(Aquarium.KEEPER), func(): if Aquarium.hire(): Sfx.play("coin"); Game.save(); open("harbour"), Game.p.money < Aquarium.KEEPER)
+	for t in Hall.ORDER:
+		var d: Dictionary = Data.aquarium[t]; var own := Aquarium.built(t); var n := 0
+		if own: for s in Aquarium.rec(t).stock.values(): n += int(s.n)
+		_card(l, d.name, d.blurb, "%d animals of %d species, welfare %d%%" % [n, Aquarium.rec(t).stock.size(), int(Aquarium.welfare(t) * 100)] if own else d.water, "" if own else "Fund  %s" % Style.money(d.price), func(): if Aquarium.build(t): Sfx.play("coin"); Game.save(); open("harbour"), Game.p.money < d.price)
+
+## The desk in front of a tank: everything about it, and everything you can change.
+func _tank() -> void:
+	var t: String = main.hall.sel; if t == "": close.call_deferred(); return
+	var d: Dictionary = Data.aquarium[t]; var r := Aquarium.rec(t); var redo := func(): main.hall.refresh(t); Game.save(); open("tank")
+	var v := panel(Vector2(1000, 0), Vector2(.72, .5)); var top := HBoxContainer.new(); v.add_child(top); var h := Style.label(d.name, 33); h.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(h); top.add_child(Style.label(Style.money(Game.p.money), 22, Style.AMBER)); top.add_child(Style.button("Close", close))
+	v.add_child(Style.label(d.blurb, 22, Style.DIM, 930)); v.add_child(Style.label("Water: %s" % d.water, 22, Style.DIM, 930))
+	if not Aquarium.built(t): v.add_child(Style.button("Fund this tank  %s" % Style.money(d.price), func(): if Aquarium.build(t): Sfx.play("coin"); main.hall.refresh(t); main.hall._crowd(); main.hall._light(); Game.save(); open("tank"), Game.p.money < d.price)); return
+	var use := Aquarium.used(t); v.add_child(Style.label("Space %d of %d   Water %d%%   Welfare %d%%   Draws %s a day" % [int(use), int(d.space), int(float(r.water) * 100), int(Aquarium.welfare(t) * 100), Style.money(Aquarium.appeal(t) * 24.0 * (1.0 + .02 * Game.species_known()))], 22, Style.AMBER if use > d.space or Aquarium.welfare(t) < .7 else Style.TEXT, 930))
+	if use > d.space: v.add_child(Style.label("Overcrowded. They would be happier with fewer neighbours.", 22, Style.AMBER, 930))
+	if float(r.water) < .97: v.add_child(Style.button("Service the water  %s" % Style.money(Aquarium.service_cost(t)), func(): if Aquarium.service(t): Sfx.play("coin"); redo.call(), Game.p.money < Aquarium.service_cost(t)))
+	var l := scroller(v, Vector2(940, 470))
+	for sp in d.live + (["turtle"] if r.stock.has("turtle") else []):
+		var n := int(r.stock[sp].n) if r.stock.has(sp) else 0; var w := Aquarium.waiting(sp).size(); if n == 0 and w == 0 and not Game.known(sp): continue
+		var row := HBoxContainer.new(); l.add_child(row); var s: Dictionary = Data.species[sp]; var nm := Style.label(s.name, 22, Style.RARITY[s.rarity] if n > 0 else Style.DIM); nm.size_flags_horizontal = SIZE_EXPAND_FILL; row.add_child(nm)
+		var note := "recovering here" if sp == "turtle" else ("%d here" % n if n else "none yet") + (", %d in the nursery" % w if w else ""); if s.kind == "school" and n > 0 and n < 4: note += ", wants company"
+		row.add_child(Style.label(note, 22, Style.DIM))
+		if sp != "turtle": row.add_child(Style.button("+", func(): if Aquarium.add(t, sp): redo.call() else: Sfx.play("deny"), w == 0)); row.add_child(Style.button("-", func(): if Aquarium.take_out(t, sp): redo.call(), n == 0)); row.add_child(Style.button("Set free", func(): if Aquarium.release(sp): Game.toast.emit("%s returned to the sea" % s.name, "info"); redo.call(), w == 0))
+	if l.get_child_count() == 0: l.add_child(Style.label("Photograph what lives in this water, then bring it back with the Specimen Bell.", 22, Style.DIM, 900))
+	var bits := HBoxContainer.new(); v.add_child(bits); var pj := [""] + Aquarium.projectable(); var pcs := [""]
+	for q in Game.p.landed: if not q.item in pcs: pcs.append(q.item)
+	if r.piece != "" and not r.piece in pcs: pcs.append(r.piece)
+	bits.add_child(Style.button("Projection: %s" % (Data.species[r.show].name if r.show != "" else "off"), func(): Aquarium.project(t, pj[(pj.find(r.show) + 1) % pj.size()]); redo.call(), pj.size() < 2)); bits.add_child(Style.button("On show: %s" % (Data.items[r.piece].name if r.piece != "" else "nothing"), func(): Aquarium.show_piece(t, pcs[(pcs.find(r.piece) + 1) % pcs.size()]); redo.call(), pcs.size() < 2))
 
 const FOR_SALE := ["minnow", "manta", "nautilus", "hermit", "orca", "ghost", "leviathan", "charon"]
 func _h_shipyard(l: Control) -> void:

@@ -5,10 +5,11 @@ art/blender/        Python models, exported to game/models (needs the bpy packag
 tools/worldgen/     layout.py (geography), zones.py (set pieces, loot), wreck.py (the Marigold) + build_world.py -> game/world/
 tools/audio/        synthesised sound -> game/audio/
 tools/test/         scripted playtest runner
-game/data/          species, submarines, upgrades, contracts, items (JSON, no code changes needed)
+game/data/          species, submarines, upgrades, contracts, items, aquarium (JSON, no code changes needed)
 game/scripts/core/  autoloads: Data, Game (profile and saves), Settings, Sfx
 game/scripts/world/ PixelView, WorldStream, WaterMood, Chart, Fx, Scenery, Loot
-game/scripts/life/  Ecosystem, School, Creature
+game/scripts/life/  Ecosystem, School, Creature, Emperor (the giant squid)
+game/scripts/harbour/ Aquarium (rules, no nodes), Tank, Hall
 game/scripts/sub/   Submarine, PhotoCamera, Sonar, Salvage
 game/scripts/ui/    Style, Hud, Screens, MapView
 game/scripts/dev/   capture and playtest rigs, reachable only from scenes/dev
@@ -25,6 +26,8 @@ The world is 1600 x 512 m, baked in 128-voxel tiles held in shared memory. The o
 **Water by place.** `WaterMood.REGIONS` lists painted places with their own palette, light and fog, blended over the depth palette.
 
 **Life.** Sites are seeded and deterministic per profile. Only sites near the camera are simulated. Schools are one MultiMesh each; animation is in the vertex shader.
+
+**Aquarium.** `Aquarium` holds every rule as static functions over `Game.p.aquarium`. A `Tank` is a small second sea: its own viewport with a WorldStream looking at a real place in the world, a WaterMood, and an Ecosystem confined to `pen`. Shader globals are shared by all viewports, so `Hall` draws one tank per frame and sets the globals just before; never add a second tank render to the same frame. Tanks exist only while the hall is open. `hall.gdshader` uses no globals.
 
 **Saves.** `user://profile.json`, versioned, written to a temporary file then renamed. Missing fields take defaults; unknown fields survive.
 

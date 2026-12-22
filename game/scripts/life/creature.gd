@@ -62,7 +62,8 @@ func _seat() -> void:      # settle on the ground below home
 func _pick_goal() -> void:
 	for i in 8:
 		var g := home + Vector2(rng.randf_range(-1, 1), rng.randf_range(-.45, .45)) * float(def.radius)
-		if absf(g.x - home.x) < 60 and home.y <= def.y[1] and home.y >= def.y[0]: g.y = clampf(g.y, def.y[0], def.y[1])
+		if eco.pen.has_area(): g = eco.within(g, radius())
+		elif absf(g.x - home.x) < 60 and home.y <= def.y[1] and home.y >= def.y[0]: g.y = clampf(g.y, def.y[0], def.y[1])
 		if eco.stream.clearance(g) > radius() + .6: goal = g; return
 	goal = home
 
@@ -82,6 +83,7 @@ func step(dt: float) -> void:
 		"sealion": _sealion(dt, ds, threat)
 	if def.kind != "whale":
 		pos.x += vel.x * dt; pos.y += vel.y * dt
+	if eco.pen.has_area(): var q := eco.within(plan(), radius() * .5); pos.x = q.x; pos.y = q.y
 	if absf(vel.x) > .12: dir = 1 if vel.x > 0 else -1
 	facing = move_toward(facing, dir, dt * (2.6 if def.kind != "whale" else .3))
 	_present()
@@ -164,7 +166,7 @@ func _turtle(dt: float, ds: float, threat: float) -> void:
 	match state:
 		"roam":
 			_steer(goal, sp, dt, .9)
-			if _breath < 0: _enter("breathe"); goal = Vector2(pos.x + dir * 8, -1.4)
+			if _breath < 0 and not eco.pen.has_area(): _enter("breathe"); goal = Vector2(pos.x + dir * 8, -1.4)
 			elif plan().distance_to(goal) < 2 or t > 18:
 				if rng.randf() < .5: _enter("feed"); goal = _ground_near(plan() + Vector2(dir * 3, 0))
 				else: _pick_goal(); t = 0

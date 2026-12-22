@@ -18,7 +18,7 @@ func _ready() -> void: reset()
 
 func reset() -> void:
 	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
-		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "emperor": {"aims": [], "met": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
 
 func has_save() -> bool: return FileAccess.file_exists(save_path)
 
@@ -42,12 +42,12 @@ func load_save() -> bool:
 # ------------------------------------------------------------ vessel
 func sub_def() -> Dictionary:
 	var d: Dictionary = Data.subs[p.sub].duplicate()
-	d.zoom = 1.0; d.sonar = 1.0; d.hydro = false; d.reach = 1.0; d.tow = 1.0; d.cut = 1.0; d.bags = 1; d.heat = d.max_depth > 2000
+	d.zoom = 1.0; d.sonar = 1.0; d.hydro = false; d.reach = 1.0; d.tow = 1.0; d.cut = 1.0; d.bags = 1; d.well = 0; d.heat = d.max_depth > 2000
 	for u in p.upgrades:
 		var s: Dictionary = Data.upgrades[u].stat
 		d.max_depth += float(s.get("max_depth_add", 0)); d.battery *= float(s.get("battery_mul", 1)); d.thrust *= float(s.get("thrust_mul", 1))
 		d.noise *= float(s.get("noise_mul", 1)); d.zoom *= float(s.get("zoom_mul", 1)); d.sonar *= float(s.get("sonar_mul", 1)); d.hydro = d.hydro or s.has("hydro")
-		d.cargo += float(s.get("cargo_add", 0)); d.reach *= float(s.get("reach_mul", 1)); d.tow *= float(s.get("tow_mul", 1)); d.cut *= float(s.get("cut_mul", 1)); d.bags += int(s.get("bags_add", 0)); d.heat = d.heat or s.has("heat")
+		d.cargo += float(s.get("cargo_add", 0)); d.reach *= float(s.get("reach_mul", 1)); d.tow *= float(s.get("tow_mul", 1)); d.cut *= float(s.get("cut_mul", 1)); d.bags += int(s.get("bags_add", 0)); d.well += (4 if s.has("bell") else 0) + int(s.get("well_add", 0)); d.heat = d.heat or s.has("heat")
 	return d
 
 func buy_upgrade(u: String) -> bool:

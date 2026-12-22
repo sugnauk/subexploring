@@ -20,6 +20,7 @@ var _last := Vector2.ZERO
 var _hyd := 0.0
 var _title_t := 0.0
 var world_root: Node3D
+var hall: Hall
 var scenery: Scenery; var salvage: Salvage
 var act := Callable()          # what the interact key does right now
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 	salvage = Salvage.new(); salvage.main = self; world_root.add_child(salvage); scenery = Scenery.new(); scenery.main = self; scenery.stream = stream; world_root.add_child(scenery); scenery.build()
 	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
 	Game.landmarks = stream.index.landmarks; _build_harbour()
+	hall = Hall.new(); hall.main = self; add_child(hall)
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
 	_load_world(); _place_sub(Vector2(99.5, -11.0)); to_title()
@@ -72,6 +74,9 @@ func dock(first := false) -> void:
 	salvage.drop()
 	if Game.p.hold.size():
 		var got: Array = Game.p.hold.duplicate(); Game.p.hold.clear(); Game.land(got); Game.toast.emit("%d item%s landed at the warehouse" % [got.size(), "" if got.size() == 1 else "s"], "good"); screens._tab = "Market"
+	if Game.p.livewell.size(): var k: int = Game.p.livewell.size(); Game.p.nursery.append_array(Game.p.livewell); Game.p.livewell.clear(); Game.toast.emit("%d specimen%s moved to the aquarium nursery" % [k, "" if k == 1 else "s"], "good")
+	Game.p.hour = mood.hour; Aquarium.settle(); var till := Aquarium.collect(); if till > 0: Game.toast.emit("Aquarium takings %s" % Style.money(till), "good")
+	if Aquarium.maybe_rescue(): Game.toast.emit("An injured turtle has come to the aquarium. Your notes will see it right", "good")
 	chart.pack(); Game.p.hour = mood.hour; Game.save(); screens.open("harbour"); Sfx.play("creak", .4)
 
 func cast_off() -> void:
@@ -79,6 +84,9 @@ func cast_off() -> void:
 	_near = "harbour"; unpub = Game.unpublished().size()
 	if Game.p.stats.expeditions == 1:
 		Game.toast.emit("%s%s%s%s to steer, %s to boost" % [Settings.key_name("move_up"), Settings.key_name("move_left"), Settings.key_name("move_down"), Settings.key_name("move_right"), Settings.key_name("boost")], "info"); Game.toast.emit("%s raises the camera, %s sends a sonar pulse" % [Settings.key_name("camera"), Settings.key_name("sonar")], "info")
+
+func enter_hall() -> void: screens.close(); view.visible = false; view.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; hall.enter(); Sfx.play("creak", .3, 1.4)
+func leave_hall() -> void: hall.leave(); view.visible = true; view.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; Game.p.hour = mood.hour; Game.save(); screens._tab = "Aquarium"; screens.open("harbour")
 
 func pause_with(n: String) -> void: get_tree().paused = true; screens.open(n)
 func resume() -> void: get_tree().paused = false; screens.close()
@@ -90,6 +98,7 @@ func _on_death(cause: String) -> void:
 ## Failure costs money, never knowledge: photographs and the journal always survive.
 func _recover(msg: String, k: float) -> void:
 	var lost: int = Game.p.hold.size() if k > .15 else 0
+	Game.p.livewell.clear()
 	if lost: Game.p.hold.clear(); Game.toast.emit("%d item%s went back to the sea. You know where" % [lost, "" if lost == 1 else "s"], "warn")
 	var fee := int(Game.p.money * k); Game.p.money -= fee; mood.hour = fmod(mood.hour + 3.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("%s. Recovery fee %s" % [msg, Style.money(fee)], "warn")
 
@@ -100,6 +109,12 @@ func _on_photo(shot: Dictionary, img: Image, news: Dictionary) -> void:
 
 # ------------------------------------------------------------ frame
 func _unhandled_input(e: InputEvent) -> void:
+	if hall.on:
+		if e.is_action_pressed("pause") or screens.current == "tank" and e.is_action_pressed("interact"):
+			if screens.current != "": screens.close()
+			else: leave_hall()
+		elif e.is_action_pressed("interact") and screens.current == "": hall.interact()
+		return
 	if e.is_action_pressed("pause"):
 		if screens.current in ["pause", "journal", "map", "hold"]: resume()
 		elif playing and cam_tool.on: cam_tool.toggle(false)
@@ -123,7 +138,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("interact") and act.is_valid(): act.call()
 
 func _physics_process(dt: float) -> void:
-	if get_tree().paused: return
+	if get_tree().paused or hall.on: return
 	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
 	eco.torch = salvage.burning
 	if playing and not sub.docked: salvage.step(dt); scenery.step(dt)
@@ -132,6 +147,7 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, .1); var paused := get_tree().paused
 	if not paused: _t += dt; RenderingServer.global_shader_parameter_set("g_time", _t)
+	if hall.on: mood.hour = fmod(mood.hour + dt / 50.0, 24.0); hall.step(dt); Sfx.scene("harbour"); return
 	flash = move_toward(flash, 0, dt * 3.5); var pos := Submarine.to2(sub.get_global_transform_interpolated().origin) if sub.is_inside_tree() else sub.planar()
 	if not paused:
 		if Settings.using_pad and Input.get_connected_joypads().size(): var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), -Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); aim = pos + (j * 12.0 if j.length() > .2 else Vector2(sub.face_dir * 8.0, 0))

@@ -27,11 +27,13 @@ var _goal := Vector2.ZERO
 var _t := 0.0
 var _threat_at := Vector2.ZERO
 var _tight := 1.0
+var fixed_n := 0              # aquarium shoals are exactly as large as the player made them
+var taken := 0
 
 func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
 	eco = e; id = sid; def = Data.species[sid]; home = at; center = at; _goal = at; rng.seed = sd
-	n = rng.randi_range(int(def.group[0]), int(def.group[1])); size_k = clampf(rng.randfn(1, .07), .8, 1.25)
-	if rng.randf() < .10 * minf(n / 8.0, 1.6): variant = Ecosystem.roll_variant(rng, 5.0); if variant: variant_of = rng.randi() % n
+	n = rng.randi_range(int(def.group[0]), int(def.group[1])) if fixed_n == 0 else fixed_n; size_k = clampf(rng.randfn(1, .07), .8, 1.25)
+	if fixed_n == 0 and rng.randf() < .10 * minf(n / 8.0, 1.6): variant = Ecosystem.roll_variant(rng, 5.0); if variant: variant_of = rng.randi() % n
 	mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = eco.mesh_of(id); mm.instance_count = n
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.extra_cull_margin = 60; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = eco.school_material(id); add_child(mi)
@@ -40,6 +42,15 @@ func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
 		var a := rng.randf() * TAU; var r := sqrt((i + .5) / n)
 		slot.append(Vector3(cos(a) * r * spread * 1.55, sin(a) * r * spread * .72, rng.randf_range(def.z[0], def.z[1]) if i % 4 else rng.randf_range(-1, 1)))
 		P.append(Vector3(at.x, at.y, 0) + slot[i]); V.append(Vector3.ZERO); face.append(1.0); ph.append(rng.randf()); sz.append(clampf(rng.randfn(1, .10), .7, 1.4))
+
+## One fish leaves with the bell. The rest close up.
+func take(i: int) -> int:
+	var v := variant if i == variant_of else 0
+	P.remove_at(i); V.remove_at(i); slot.remove_at(i); face.remove_at(i); ph.remove_at(i); sz.remove_at(i)
+	n -= 1; taken += 1; mm.instance_count = n
+	if i == variant_of: variant_of = -1
+	elif i < variant_of: variant_of -= 1
+	return v
 
 func threat(p: Vector2, amount: float) -> void:
 	_threat_at = p; alarm = maxf(alarm, amount)
@@ -55,8 +66,8 @@ func step(dt: float) -> void:
 		_t = 0
 		for k in 6:
 			var g := home + Vector2(rng.randf_range(-1, 1), rng.randf_range(-.4, .4)) * float(def.radius)
-			g.y = clampf(g.y, def.y[0], def.y[1])
-			if eco.stream.clearance(g) > 2.0: _goal = g; break
+			g = eco.within(g, 1.5) if eco.pen.has_area() else Vector2(g.x, clampf(g.y, def.y[0], def.y[1]))
+			if eco.stream.clearance(g) > (2.0 if not eco.pen.has_area() else 1.1): _goal = g; break
 	state = "scattering" if alarm > .55 else "schooling"
 	var want := (_goal - center).normalized() * sp * (.35 if not eco.is_awake(def) else .75)
 	if alarm > .1: want += (center - _threat_at).normalized() * sp * 1.8 * alarm

@@ -19,11 +19,15 @@ func _init() -> void:
 	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 260.0; cam.position.z = 60
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	vp.add_child(cam)
-	var q := MeshInstance3D.new(); var qm := QuadMesh.new(); q.mesh = qm; q.extra_cull_margin = 16384
-	var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/post3d.gdshader"); pm.render_priority = -100; q.material_override = pm
-	q.position.z = -30; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; cam.add_child(q)
+	finish(cam)
 	rect = ColorRect.new(); rect.set_anchors_preset(Control.PRESET_FULL_RECT); rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new(); _mat.shader = load("res://shaders/upscale.gdshader"); rect.material = _mat; add_child(rect)
+
+## The full-screen pass every underwater camera carries.
+static func finish(c: Camera3D) -> void:
+	var q := MeshInstance3D.new(); var qm := QuadMesh.new(); q.mesh = qm; q.extra_cull_margin = 16384
+	var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/post3d.gdshader"); pm.render_priority = -100; q.material_override = pm
+	q.position.z = -30; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(q)
 
 func _ready() -> void:
 	_mat.set_shader_parameter("world", vp.get_texture())

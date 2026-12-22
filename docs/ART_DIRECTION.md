@@ -28,10 +28,10 @@ The creator's own paintings are the specification. Match them closely; do not me
 | 14. Volcano | `0b2d51` `0f1c32` `343246` `ea762b` | from below, by lava | basalt columns, pillow lava, smoke column |
 | 15. Lumen garden | `103571` `154b91` `434f99` `696ec6` `eed6cd` | the plants themselves | glass orb trees, shelves, bead curtains |
 
-References 1, 5, 6 and 8 to 15 are built. 2, 3, 4 and 7 are specifications for later phases; the giant squid exists but is greyer than reference 3.
+References 1, 3 and 5 to 15 are built. 2 and 4 are specifications for later phases.
 
 ## Known differences from reference 1
 Moss is stringier and yellower than painted, the second distant arch is faint, and caustic lines could be more golden.
 
 ## Known differences elsewhere
-The wreck's red corals sit too dark. Kelp Cathedral rock shows more than in the painting. Mount Cinder is seen from beside the cone; the painting looks across a wider lava field.
+The aquarium is seen from slightly further back than painted, so people are smaller in frame. The wreck's red corals sit too dark. Kelp Cathedral rock shows more than in the painting. Mount Cinder is seen from beside the cone; the painting looks across a wider lava field.

@@ -4,7 +4,7 @@ extends Node3D
 
 signal cargo_changed
 const TOOLS := ["claw", "torch"]
-const NAMES := {"claw": "Claw", "torch": "Cutting torch"}
+const NAMES := {"claw": "Claw", "torch": "Cutting torch", "bell": "Specimen bell"}
 var main: Node
 var tool := "claw"
 var sites: Array = []            # {uid, item, at, sits, z, clam}
@@ -59,8 +59,9 @@ func reach() -> float: return 7.0 * float(main.sub.def.reach)
 func capacity() -> int: return int(main.sub.def.cargo)
 func used() -> int: return Game.p.hold.reduce(func(a, h): return a + int(Data.items[h.item].size), 0)
 
+func tools() -> Array: return TOOLS + (["bell"] if int(main.sub.def.well) > 0 else [])
 func cycle(d := 1) -> void:
-	tool = TOOLS[wrapi(TOOLS.find(tool) + d, 0, TOOLS.size())]; Sfx.play("ui", .6, 1.2); Game.toast.emit("%s ready" % NAMES[tool], "info")
+	var all := tools(); tool = all[wrapi(all.find(tool) + d, 0, all.size())]; Sfx.play("ui", .6, 1.2); Game.toast.emit("%s ready" % NAMES[tool], "info")
 
 func primary() -> void:
 	if tool != "claw": return
@@ -85,7 +86,7 @@ func step(dt: float) -> void:
 	for u in live.keys():
 		var l: Loot = live[u]
 		if l.bagged and (l.position.y > -2 or l.plan().distance_to(pos) > 60): l.queue_free(); live.erase(u)
-	_claw_step(dt, s); _tow(dt, s); _torch(dt, s)
+	_claw_step(dt, s); _tow(dt, s); _torch(dt, s); _bell_step(dt, s)
 	s.mass = float(s.def.mass) + Game.p.hold.reduce(func(a, h): return a + float(Data.items[h.item].mass), 0.0) * .35
 
 func _nearest(p: Vector2, d: float) -> Loot:
@@ -148,6 +149,56 @@ func prompt() -> String:
 func _say(t: String, force := false) -> void:
 	if _said > 0 and not force: return
 	_said = 2.0; Game.toast.emit(t, "info")
+
+# ---------------------------------------------------------------- specimen bell
+var bell_at := Vector2.ZERO
+var bell_k := 0.0                # how far the bell has closed over something
+var _bell: MeshInstance3D
+var _bell_on := {}               # {a: School|Creature, i: member}
+
+## Whatever small creature is under the bell, if it may be taken.
+func _under(p: Vector2) -> Dictionary:
+	var best := {}; var bd := 1.15
+	for a in main.eco.active:
+		if a is School:
+			for i in a.n: var d := Vector2(a.P[i].x, a.P[i].y).distance_to(p); if d < bd and absf(a.P[i].z) < 5.0: bd = d; best = {"a": a, "i": i}
+		elif a.mesh.visible and not a.def.kind in ["whale", "emperor"]: var d: float = a.plan().distance_to(p) - a.radius() * .5; if d < bd and absf(a.pos.z) < 6.0: bd = d; best = {"a": a, "i": -1}
+	return best
+
+func _refuse(q: Dictionary) -> String:
+	var a = q.a
+	if not Game.known(a.id): return "Photograph it first, so you know what it needs"
+	if not Aquarium.keepable(a.id): return "Too large to keep well. The aquarium can project it instead"
+	if Game.p.livewell.size() >= int(main.sub.def.well): return "The livewell is full"
+	if a is School and a.taken >= maxi(1, int((a.n + a.taken) * .4)): return "Leave the rest of the shoal together"
+	return ""
+
+func _bell_step(dt: float, s: Submarine) -> void:
+	if _bell == null:
+		_bell = MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = .95; sm.height = 1.9; _bell.mesh = sm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/orb.gdshader"); _bell.material_override = m; _bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_bell)
+	var ready: bool = tool == "bell" and main.playing and not main.cam_tool.on and not s.docked and main.screens.current == ""; _bell.visible = ready
+	if not ready: bell_k = 0; return
+	var n := s.nose(); var want: Vector2 = n + (main.aim - n).limit_length(4.2); bell_at = bell_at.lerp(want, clampf(dt * 9, 0, 1)) if bell_at.distance_to(n) < 9 else want
+	var hold := Input.is_action_pressed("primary"); var q := _under(bell_at)
+	if hold and not q.is_empty() and (_bell_on.is_empty() or is_same(_bell_on.a, q.a)):
+		var no := _refuse(q)
+		if no != "": _say(no); bell_k = 0
+		else:
+			if bell_k == 0: _bell_on = q
+			bell_k += dt / .8
+			if q.a is Creature: q.a.vel *= 1.0 - minf(dt * 4, 1)       # a gentle draw holds it in place
+			if bell_k >= 1.0: _collect(q)
+	else: bell_k = move_toward(bell_k, 0, dt * 2); if bell_k <= 0: _bell_on = {}
+	_bell.position = Vector3(bell_at.x, bell_at.y, .6); _bell.scale = Vector3.ONE * lerpf(1.0, .62, bell_k)
+
+func _collect(q: Dictionary) -> void:
+	var a = q.a; var v := 0; bell_k = 0; _bell_on = {}; var nm: String = a.def.name
+	if a is School: v = a.take(q.i)
+	else:
+		v = a.variant
+		for st in main.eco.sites: if is_same(st.node, a): st.gone = Game.p.days + 2; st.node = null
+		main.eco.active.erase(a); a.queue_free()
+	Game.p.livewell.append({"id": a.id, "variant": v}); Sfx.play("coin", .4, 1.4); Game.toast.emit("%s in the livewell  (%d / %d)" % [nm, Game.p.livewell.size(), int(main.sub.def.well)], "good")
 
 func _torch(dt: float, s: Submarine) -> void:
 	burning = tool == "torch" and main.playing and not main.cam_tool.on and Input.is_action_pressed("primary") and s.battery > 1 and not s.docked and main.screens.current == ""

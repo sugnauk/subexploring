@@ -22,11 +22,19 @@ Tab changes tool. The **claw** takes anything loose; small things fill the hold 
 ## Living places
 Giant clams close at noise: wait quietly, then take the pearl. Three stones in the Drowned Observatory answer sonar and open the Tide Vault. Mount Cinder erupts, and its heat hurts any hull without a shield.
 
+## The giant squid
+Signs first (ink, sucker rings, a lost recorder), then the animal. It stalks, shows itself, inspects the boat, and answers how you behave: calm and quiet builds trust, light and noise build temper. Arm strikes are telegraphed. A grip can be broken by boost, lights, sonar, torch, shed cargo, or by keeping still. It cannot be killed.
+
+## Aquarium
+A hall you walk through, with four tanks to fund: Sunlit Reef, Midnight Water, Kelp Forest, Lumen Garden. The **Specimen Bell** takes small animals you have already photographed, never more than 40% of a shoal, and never large ones. Docking moves them to the nursery; a desk in front of each tank puts them in, takes them out or sets them free.
+
+Each tank accepts only what belongs in its water. **Welfare** comes from company (shoaling fish pine alone), space and clean water. **Draw** comes from variety, rarity, colour variants, welfare, a salvaged centrepiece, and a light projection of a giant you have documented. Income follows draw and time passed. Water tires unless serviced or a keeper is hired. Nothing dies: neglect costs money and happiness only. Document the turtle well and an injured one arrives to recover.
+
 ## Getting about
 Surfacing anywhere lets you signal the tender home. Moorings, for a small fee, lower you at places you have already reached.
 
 ## Failure
-Pressure, oxygen and hull damage end a dive with a recovery fee (20%; a voluntary tow is 10%). Cargo in the hold goes back where it lay. Photographs, journal, chart and equipment are never lost.
+Pressure, oxygen and hull damage end a dive with a recovery fee (20%; a voluntary tow is 10%). Cargo in the hold goes back where it lay, and animals in the livewell swim free. Photographs, journal, chart and equipment are never lost.
 
 ## Depth gauge
 World metres are compressed so descent feels long: the reef reads 0 to 80 m, the Drop to 300 m, the Marigold at 418 m, the Observatory near 780 m, Mount Cinder 1,600 to 2,300 m, the Lumen Garden beyond 10,000 m. The curve is `Data.depth_of()`.

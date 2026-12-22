@@ -52,9 +52,10 @@ func _depth(sub: Submarine) -> void:
 
 func _tool(sub: Submarine) -> void:
 	var s: Salvage = main.salvage; var w := 312.0; var o := Vector2(size.x - w - 28, size.y - 96); plate(Rect2(o, Vector2(w, 68)))
-	txt(o + Vector2(16, 28), Salvage.NAMES[s.tool], 22); txt(o + Vector2(16, 54), "%s next tool" % Settings.key_name("equipment"), 11, Style.DIM); var cap := s.capacity(); var u := s.used(); var n := mini(cap, 12)
+	txt(o + Vector2(16, 28), Salvage.NAMES[s.tool], 22); txt(o + Vector2(16, 54), "%s next tool" % Settings.key_name("equipment"), 11, Style.DIM); var cap: int = s.capacity() if s.tool != "bell" else int(sub.def.well); var u: int = s.used() if s.tool != "bell" else Game.p.livewell.size(); var n := mini(cap, 12)
 	txt(o + Vector2(w - 16 - width("%d / %d" % [u, cap], 22), 28), "%d / %d" % [u, cap], 22, Style.TEXT if u < cap else Style.AMBER)
 	for i in n: draw_rect(Rect2(o + Vector2(w - 16 - (n - i) * 11, 40), Vector2(8, 10)), Style.TEAL if i < ceili(float(u) / cap * n) else Color(.05, .20, .28))
+	if s.bell_k > .02: _bar(Vector2(size.x * .5 - 64, size.y * .5 + 90), s.bell_k, Style.CYAN)
 	if s.burning and s.target != null: var full := 2.2 if s.target is Loot else 2.6; var left: float = s.target.cut if s.target is Loot else s.target.hp; _bar(Vector2(size.x * .5 - 64, size.y * .5 + 90), 1.0 - left / full, Style.AMBER)
 
 func _cells(p: Vector2, k: float, c: Color) -> void:

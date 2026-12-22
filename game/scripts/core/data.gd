@@ -1,10 +1,10 @@
 extends Node
 ## Read-only game definitions (res://data/*.json) and unit conversions.
 
-var species := {}; var subs := {}; var upgrades := {}; var contracts := {}; var items := {}
+var species := {}; var subs := {}; var upgrades := {}; var contracts := {}; var items := {}; var aquarium := {}
 
 func _ready() -> void:
-	species = _load("species"); subs = _load("submarines"); upgrades = _load("upgrades"); contracts = _load("contracts"); items = _load("items")
+	species = _load("species"); subs = _load("submarines"); upgrades = _load("upgrades"); contracts = _load("contracts"); items = _load("items"); aquarium = _load("aquarium")
 
 func _load(n: String) -> Dictionary:
 	var p := "res://data/%s.json" % n

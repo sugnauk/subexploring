@@ -137,5 +137,24 @@
   "stat": {
    "heat": 1
   }
+ },
+ "bell": {
+  "name": "Specimen Bell",
+  "desc": "A soft glass bell on the claw arm. Takes small animals you have photographed, unharmed, for the aquarium. Holds four.",
+  "price": 450,
+  "slot": "research",
+  "stat": {
+   "bell": 1
+  }
+ },
+ "livewell": {
+  "name": "Livewell",
+  "desc": "A chilled tank behind the pilot. Six more specimens a dive.",
+  "price": 1300,
+  "slot": "research",
+  "stat": {
+   "well_add": 6
+  },
+  "needs": "bell"
  }
 }

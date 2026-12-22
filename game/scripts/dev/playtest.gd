@@ -241,6 +241,63 @@ func squid_view() -> void:
 	for i in 60: main._camera(.1, sub.planar(), false)
 	await shot("sq_" + st)
 
+func _stock(full := true) -> void:
+	Game.p.money = 200000; for t in ["reef", "midnight"] + (["kelp", "lumen"] if full else []): Aquarium.build(t)
+	for q in [["reef", "angelfish", 7], ["reef", "anthias", 9], ["reef", "blue_tang", 4], ["reef", "octopus", 1], ["reef", "parrotfish", 1], ["midnight", "moon_jelly", 4], ["midnight", "crown_jelly", 4], ["midnight", "lanternfish", 6], ["kelp", "sardine", 14], ["kelp", "garibaldi", 4], ["kelp", "rockfish", 1], ["lumen", "lumen_jelly", 6], ["lumen", "lumen_tetra", 10]]:
+		if not Aquarium.built(q[0]): continue
+		for i in q[2]: Game.p.nursery.append({"id": q[1], "variant": 0}); Aquarium.add(q[0], q[1])
+	Game.record("turtle").seen = 1; Game.p.species.turtle.behaviours = ["roaming", "feeding"]; Aquarium.maybe_rescue(); Aquarium.book().keeper = true
+
+## The whole loop with real input: learn, catch, dock, build, stock, open, earn.
+func aquarium() -> void:
+	main.begin(); ok(Aquarium.per_day() == 0, "an empty hall earns nothing"); Game.p.money = 5000; ok(Game.buy_upgrade("bell"), "bell bought"); main.refit(); main.cast_off(); strong(); main.sub.def.well = 4
+	await tap("equipment"); await tap("equipment"); ok(main.salvage.tool == "bell", "bell is a tool"); await put(Vector2(106, -13.6)); await run(1)
+	var sc: School = null
+	for a in main.eco.active: if a is School and a.id == "angelfish": sc = a
+	ok(sc != null, "angelfish near"); var n0 := sc.n; var grab := func() -> void:
+		for k in 400:
+			if Game.p.livewell.size() >= 1 or sc.n < 1: break
+			var f := Vector2(sc.P[0].x, sc.P[0].y); main.sub.position = Vector3(f.x - 3.6, f.y, 0); main.sub.linear_velocity = Vector3.ZERO; main.sub.noise = 0; main.aim = f; main.salvage.bell_at = f; press("primary"); await get_tree().physics_frame
+		press("primary", false)
+	await grab.call(); ok(Game.p.livewell.is_empty(), "nothing taken before it is documented"); Game.record("angelfish").seen = 1; await grab.call(); ok(Game.p.livewell.size() == 1 and sc.n == n0 - 1, "one fish taken, the shoal closes up"); ok(sc.P.size() == sc.n and sc.mm.instance_count == sc.n, "shoal stays consistent"); await run(1)
+	sc.taken = 9; ok(main.salvage._refuse({"a": sc, "i": 0}) != "", "a shoal is never emptied"); await put(Vector2(33, -6)); await run(.3); await tap("interact"); await run(.3); ok(Game.p.nursery.size() == 1 and Game.p.livewell.is_empty(), "docking moves it to the nursery")
+	ok(not Aquarium.add("reef", "angelfish"), "no tank, no fish"); ok(Aquarium.build("reef") and not Aquarium.build("reef"), "tank funded once"); ok(Aquarium.add("reef", "angelfish"), "stocked"); var one := Aquarium.welfare("reef"); ok(one < .7, "a lone shoaling fish pines (%.2f)" % one); var d1 := Aquarium.per_day(); ok(d1 > 0, "it earns (%d a day)" % d1)
+	_stock(); ok(Aquarium.welfare("reef") > .9, "company helps (%.2f)" % Aquarium.welfare("reef")); ok(Aquarium.per_day() > d1 * 5, "variety pays (%d a day)" % Aquarium.per_day()); ok(Aquarium.rec("reef").stock.has("turtle"), "the rescued turtle came"); ok(not Aquarium.take_out("reef", "turtle"), "and stays")
+	Aquarium.book().keeper = false; Aquarium.settle(); var w0: float = Aquarium.rec("reef").water; var day := Aquarium.per_day(); Game.p.days += 1; Aquarium.settle(); var got := Aquarium.collect(); ok(absf(got - day) < day * .1, "a day pays a day (%d of %d)" % [got, day]); ok(Aquarium.collect() == 0, "once"); ok(Aquarium.rec("reef").water < w0, "water tires"); ok(Aquarium.service("reef") and Aquarium.rec("reef").water == 1.0, "servicing restores it")
+	Game.p.landed = [{"uid": "b", "item": "ship_bell"}]; var ap := Aquarium.appeal("reef"); Aquarium.show_piece("reef", "ship_bell"); ok(Game.p.landed.is_empty() and Aquarium.appeal("reef") > ap, "salvage on show"); Aquarium.show_piece("reef", ""); ok(Game.p.landed.size() == 1, "and back in the warehouse")
+	Game.record("sperm_whale").seen = 1; ok("sperm_whale" in Aquarium.projectable() and not "angelfish" in Aquarium.projectable(), "giants can only be projected"); Aquarium.project("lumen", "sperm_whale")
+	var t0 := Time.get_ticks_msec(); main.enter_hall(); print("    hall opened in %d ms" % (Time.get_ticks_msec() - t0)); await run(2); ok(main.hall.on and main.hall.tanks.size() == 4, "four living tanks"); var x0: float = main.hall.player.x; press("move_right"); await run(1.5); press("move_right", false); ok(main.hall.player.x > x0 + 3, "you can walk"); ok(main.hall.folk.size() > 3, "visitors came (%d)" % main.hall.folk.size())
+	main.hall.player.x = main.hall.bays.reef.desk; await run(.2); await tap("interact"); ok(main.screens.current == "tank", "the desk opens"); await tap("pause"); ok(main.screens.current == "" and main.hall.on, "and closes")
+	for a in main.hall.tanks.reef.eco.active: if a is Creature: ok(main.hall.tanks.reef.eco.pen.grow(.1).has_point(a.plan()), "%s stays in the tank" % a.id)
+	main.hall.player.x = 2.0; await run(.2); await tap("interact"); ok(not main.hall.on and main.screens.current == "harbour", "the door leads out"); Game.save(); var bk: Dictionary = Game.p.aquarium.duplicate(true); Game.reset(); Game.load_save(); ok(Game.p.aquarium.tanks.size() == 4 and int(Game.p.aquarium.tanks.reef.stock.angelfish.n) == int(bk.tanks.reef.stock.angelfish.n), "survives a save")
+	main.begin(); main.enter_hall(); await run(.5); ok(main.hall.tanks.size() == 4, "reopens from the save"); main.leave_hall()
+
+## at=back visits the aquarium first, to see the sea come back.
+func bell_view() -> void:
+	main.begin()
+	if "at=back" in OS.get_cmdline_user_args(): Aquarium.book(); Game.p.money = 9000; Aquarium.build("reef"); main.enter_hall(); await get_tree().process_frame; await get_tree().process_frame; main.leave_hall(); await get_tree().process_frame; render(false)
+	Game.p.money = 9000; Game.buy_upgrade("bell"); Game.buy_upgrade("livewell"); main.refit(); main.cast_off(); Game.record("angelfish").seen = 1; main.salvage.tool = "bell"; await put(Vector2(106, -13.6)); await run(.3)
+	for a in main.eco.active:
+		if not (a is School and a.id == "angelfish"): continue
+		var f := Vector2(a.P[0].x, a.P[0].y); main.sub.position = Vector3(f.x - 5.6, f.y, 0); main.sub.linear_velocity = Vector3.ZERO; main.aim = f; main.salvage.bell_at = f; main.salvage.bell_k = .5; break
+	render(true)
+	for i in 4: await get_tree().process_frame; main.salvage.bell_k = .5
+	for i in 3: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/bell_view%s.png" % [dir, "_back" if "at=back" in OS.get_cmdline_user_args() else ""])
+
+## at=<bay or empty|desk|tab>
+func hall_view() -> void:
+	var v := "reef"
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): v = x.substr(3)
+	main.begin(); if v != "empty": _stock()
+	if v == "tab": main.screens._tab = "Aquarium"; main.screens.open("harbour"); await shot("hv_tab"); return
+	main.enter_hall(); var h: Hall = main.hall; if v == "lumen": Game.record("giant_squid").seen = 1; Aquarium.project("lumen", "giant_squid"); Aquarium.show_piece("lumen", ""); h.refresh("lumen")
+	h.player.x = {"reef": 16.0, "empty": 14.0, "desk": h.bays.reef.desk, "midnight": 36.0, "kelp": 46.0, "lumen": 60.0}[v]; h._cx = h.player.x; h.player.dir = 1; if v == "reef": h._cx = 17.4; h.player.x = 17.4 - 1.5
+	if v == "desk": await run(.05); await tap("interact")
+	for i in 6: await get_tree().process_frame
+	for i in 3: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/hv_%s.png" % [dir, v])
+
 func one() -> void:
 	main.begin(); main.cast_off(); await put(Vector2(93, -11)); await run(1.5); await shot("res"); Settings.v.res = 720; main._apply_settings(); await shot("res720")
 

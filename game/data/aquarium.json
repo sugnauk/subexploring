@@ -1,0 +1,10 @@
+{
+ "reef": {"name": "Sunlit Reef", "price": 1800, "bay": "w", "at": [100.2, -11.35], "size": 21.6, "space": 90, "draw": 1.0, "water": "24 C, bright, one atmosphere", "blurb": "A copy of the Overlook, ledge for ledge. The first thing every visitor sees.",
+  "live": ["angelfish", "anthias", "blue_tang", "yellow_tang", "butterflyfish", "fusilier", "parrotfish", "lionfish", "triggerfish", "octopus", "crab"]},
+ "midnight": {"name": "Midnight Water", "price": 9000, "bay": "n", "at": [1490, -304], "size": 21.0, "space": 44, "draw": 2.2, "water": "4 C, dark, held at pressure", "blurb": "A pressure vessel with a window. Nothing in here has ever seen the sun.",
+  "live": ["moon_jelly", "crown_jelly", "lanternfish", "hatchetfish", "cavefish", "viperfish"]},
+ "kelp": {"name": "Kelp Forest", "price": 4200, "bay": "n", "at": [711, -11], "size": 21.0, "space": 50, "draw": 1.5, "water": "13 C, green, with a wave machine", "blurb": "The wave machine is hidden behind the rock. The kelp has not noticed the difference.",
+  "live": ["sardine", "garibaldi", "rockfish", "grouper", "crab"]},
+ "lumen": {"name": "The Lumen Garden", "price": 28000, "bay": "w", "at": [1494, -465.5], "size": 21.6, "space": 60, "draw": 4.5, "water": "2 C, unlit, eleven hundred atmospheres", "blurb": "The heaviest door in the harbour, and behind it the only light that was never the sun's.",
+  "live": ["lumen_jelly", "lumen_tetra", "vent_crab", "crown_jelly"]}
+}

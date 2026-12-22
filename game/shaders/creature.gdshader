@@ -18,6 +18,7 @@ uniform vec4 spine[24];         // rig 9: a limb's centreline in world space, si
 uniform float flip = 1.0;        // which side of the limb carries suckers
 uniform float flush = 0.0;       // anger, as colour
 uniform float shine = 0.0;       // light organs
+uniform float ghost = 0.0;       // a projection: light in the shape of an animal
 uniform float variant = 0.0;     // 1 albino 2 golden 3 melanistic; schools encode it as INSTANCE_CUSTOM.z = 1 + variant
 varying vec3 wp; varying vec3 wn; varying vec2 sp; varying vec3 lp; varying vec4 cu;
 vec3 rotx(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
@@ -100,6 +101,7 @@ void fragment() {
 	NORMAL = safe_n(mat3(VIEW_MATRIX) * n);
 	EMISSION += (mix(vec3(.25, .55, 1.0), vec3(.85, .35, 1.0), hash31(floor(lp * 6.5) + 4.0)) * organ * .95 + alb * flush * .22) * (1.0 - dk);
 	EMISSION += alb * key * (.45 + .55 * smoothstep(-.6, .9, n.y + n.z * .5)) * keep;
+	if (ghost > .5) { float ln = .62 + .38 * step(.4, fract(wp.y * 3.2 - g_time * .6)); ALBEDO = vec3(0.0); EMISSION = vec3(.10, .62, .78) * (.18 + .9 * lum + .7 * pow(1.0 - abs(n.z), 2.0)) * ln * (.88 + .12 * sin(g_time * 9.0)) + water * .55; }
 	EMISSION += sonar_echo(wp, n) * (1.0 - dk);
 	ROUGHNESS = 1.0;
 }

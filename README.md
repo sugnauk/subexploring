@@ -14,12 +14,15 @@ Built with Godot 4.7 (Forward+), GDScript and Blender. Open `game/project.godot`
 | Sonar / headlights / silent running | R / L / X | Y / D-pad left / D-pad down |
 | Dock / attach lift bag / call tender | F | B |
 | Use tool / release tow | LMB / RMB | A / X |
-| Next tool (claw, torch) | Tab | D-pad right |
+| Next tool (claw, torch, specimen bell) | Tab | D-pad right |
 | Cargo hold | I | Pause menu |
+| In the aquarium: walk / run / use desk or door | A D / Shift / F | Left stick / RT / B |
 | Chart / journal / pause | M / J / Esc | Back / pause menu / Start |
+
+The aquarium is a tab at the harbour. Buy the Specimen Bell in the Workshop to stock it.
 
 All of these can be rebound under Options.
 
-Tests: `tools/test/playtest.sh logic` (headless, under two minutes). Visual scenarios: `tools/test/playtest.sh tour out_dir visual`. Any zone: `AT=kelp,ruins tools/test/playtest.sh zones out_dir visual`.
+Tests: `tools/test/playtest.sh logic` (headless, under two minutes). Visual scenarios: `tools/test/playtest.sh tour out_dir visual`. Any zone: `AT=kelp,ruins tools/test/playtest.sh zones out_dir visual`. Others: `squid`, `squid_fight`, `squid_dodge`, `whale`, `aquarium` (headless), `AT=reef` with `hall_view`, `AT=grip` with `squid_view`.
 
 Documents: [design](docs/GAME_DESIGN.md), [art direction](docs/ART_DIRECTION.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [development log](docs/DEVELOPMENT_LOG.md).

@@ -15,6 +15,8 @@ var night := 0.0
 var sites: Array = []          # {id, at, seed, node}
 var active: Array = []
 signal shed(item: String, uid: String, at: Vector2)
+var pen := Rect2()            # set in an aquarium: nobody leaves
+func within(p: Vector2, m: float) -> Vector2: return Vector2(clampf(p.x, pen.position.x + m, pen.end.x - m), clampf(p.y, pen.position.y + m * .6, pen.end.y - m * .8))
 var pinged := false            # active sonar this tick
 var torch := false
 func emperor() -> Emperor:
@@ -62,7 +64,7 @@ func school_material(id: String) -> ShaderMaterial:
 	return _mats[id]
 
 func is_awake(d: Dictionary) -> bool:
-	return d.active == "any" or (d.active == "night") == (night > .5)
+	return pen.has_area() or d.active == "any" or (d.active == "night") == (night > .5)
 
 func current_at(p: Vector2) -> Vector2:
 	# tidal set along the reef, quickening through the arch and over the lip of the Drop
@@ -87,6 +89,7 @@ func nearest_school(p: Vector2, r: float) -> School:
 func update_sites(at: Vector2) -> void:
 	for s in sites:
 		var whale: bool = Data.species[s.id].kind in ["whale", "emperor"]; var near: bool = s.at.distance_to(at) < (150.0 if whale else SIM_RANGE)
+		if int(s.get("gone", 0)) > Game.p.days: continue
 		if near and s.node == null:
 			var nd: Node3D = School.new() if Data.species[s.id].kind == "school" else (Emperor.new() if s.id == "giant_squid" else Creature.new())
 			add_child(nd); nd.setup(self, s.id, s.at, s.seed); s.node = nd; active.append(nd)

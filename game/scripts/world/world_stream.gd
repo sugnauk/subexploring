@@ -7,6 +7,8 @@ const KEEP := 60.0
 const SWAY := {"kelp": 1.15, "tree": .35, "orb_": .30, "lume": .4, "weed": .55, "grass": .28, "fan_": .22, "moss": .10}
 const FAR_Z := -150.0
 
+static var _shared := {}
+var tank := false             # no foreground dressing behind glass
 var index: Dictionary
 var pack: PackedByteArray
 var solid: Image
@@ -20,9 +22,10 @@ var _pending := {}
 var _h := 0.5
 
 func _ready() -> void:
-	index = JSON.parse_string(FileAccess.get_file_as_string("res://world/world.json"))
-	pack = FileAccess.get_file_as_bytes("res://world/world.pack")
-	solid = Image.new(); solid.load_png_from_buffer(FileAccess.get_file_as_bytes("res://world/solid.png"))
+	if _shared.is_empty():        # aquarium tanks open further views of the same sea
+		var im := Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://world/solid.png"))
+		_shared = {"index": JSON.parse_string(FileAccess.get_file_as_string("res://world/world.json")), "pack": FileAccess.get_file_as_bytes("res://world/world.pack"), "solid": im}
+	index = _shared.index; pack = _shared.pack; solid = _shared.solid
 	var b: Array = index.bounds
 	bounds = Rect2(b[0], b[1], b[2] - b[0], b[3] - b[1])
 	_h = index.h
@@ -33,7 +36,7 @@ func _ready() -> void:
 	_build_surface()
 	for l in index.layers: _add_layer(l)
 	_add_props(index.hero, self, Transform3D.IDENTITY, 0.0)
-	_build_foreground()
+	if not tank: _build_foreground()
 
 static var _cut_tex: Texture2D
 static func _cut() -> Texture2D:
