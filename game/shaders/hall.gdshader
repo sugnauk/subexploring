@@ -30,7 +30,12 @@ void vertex() {
 	vec4 q = MODEL_MATRIX * vec4(v, 1.0); wp = q.xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	q.y -= max(q.z, 0.0) * .36; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * q;
 }
-vec3 pane(int i, vec2 uv) { return i == 0 ? texture(tank0, uv).rgb : (i == 1 ? texture(tank1, uv).rgb : (i == 2 ? texture(tank2, uv).rgb : texture(tank3, uv).rgb)); }
+vec3 pane_raw(int i, vec2 uv) { return i == 0 ? texture(tank0, uv).rgb : (i == 1 ? texture(tank1, uv).rgb : (i == 2 ? texture(tank2, uv).rgb : texture(tank3, uv).rgb)); }
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+vec3 pane(int i, vec2 uv) { return pow(pane_raw(i, uv), vec3(2.2)); }   // tanks arrive as screen values here
+#else
+vec3 pane(int i, vec2 uv) { return pane_raw(i, uv); }
+#endif
 float rr(vec2 p, vec2 h, float r) { vec2 d = abs(p) - h + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
 vec3 lit(vec3 p, vec3 n, float seam) {      // light arriving at a point
 	vec3 c = vec3(.44, .58, .80) * (.40 + .16 * n.y);

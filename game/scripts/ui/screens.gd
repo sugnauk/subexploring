@@ -40,7 +40,8 @@ func _title() -> void:
 	var gap := Control.new(); gap.custom_minimum_size.y = 24; v.add_child(gap)
 	if Game.has_save(): v.add_child(Style.button("Continue", func(): if Game.load_save(): main.begin()))
 	v.add_child(Style.button("New expedition company", func(): if Game.has_save(): open("confirm") else: Game.reset(); main.begin()))
-	v.add_child(Style.button("Options", func(): _from = "title"; open("options"))); v.add_child(Style.button("Quit", func(): get_tree().quit()))
+	v.add_child(Style.button("Options", func(): _from = "title"; open("options")))
+	if not OS.has_feature("web"): v.add_child(Style.button("Quit", func(): get_tree().quit()))
 
 func _confirm() -> void:
 	var v := panel(Vector2(760, 0)); v.add_child(Style.label("Start over?", 33)); v.add_child(Style.label("Your current company, journal and money will be replaced the next time the game saves.", 22, Style.DIM, 700))
