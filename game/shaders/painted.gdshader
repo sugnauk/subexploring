@@ -15,7 +15,10 @@ uniform vec2 gaze = vec2(0.0);    // painting pixels
 uniform float pupil = 1.0;
 uniform float lid_up[17]; uniform float lid_dn[17];
 uniform vec2 page = vec2(1.0);    // picture size in painting pixels
-uniform float day = .05;          // sunlight in this water by day
+uniform float day = .05;          // sunlight in this water by day; 0 where the sun never comes
+uniform float ember = 0.0;        // how hard the painted lava glows
+uniform float shine = 0.0;        // asks to be touched
+uniform float hide_tint = .30;
 varying vec3 wp; varying vec3 wn; varying vec2 sp; varying float v_sunk;
 void vertex() {
 	vec3 v = VERTEX, n = NORMAL; vec4 q;
@@ -29,6 +32,7 @@ void vertex() {
 	} else {
 		q = MODEL_MATRIX * vec4(v, 1.0); wn = safe_n(mat3(MODEL_MATRIX) * n);
 		if (rig == 1) { float k = smoothstep(-131.0, -119.0, q.y); q.y += sin(g_time * .62 + q.x * .05) * .11 * k; q.x += sin(g_time * .62 + 1.2) * .05 * k; }
+		if (rig == 2) { vec2 p = UV * page + vec2(776.0, 116.0); float side = (p.x - 978.0) / 100.0; q.x += sin(g_time * 1.9 + sign(side) * .8 + p.y * .03) * .16 * smoothstep(345.0, 440.0, p.y) * smoothstep(1.35, .95, abs(side)) * smoothstep(.2, .5, abs(side)); }      // the mouth is never still
 	}
 	wp = q.xyz; VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = safe_n(mat3(VIEW_MATRIX) * wn);
 	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
@@ -55,9 +59,10 @@ void fragment() {
 	vec3 c = t.rgb; c *= 1.0 - crease * .7;
 	float organ = smoothstep(.16, .36, c.b - c.r) * smoothstep(.50, .74, c.b) * (1.0 - eye);
 	c = mix(c, vec3(.30, .30, .22) * (.5 + .7 * c.g), organ * (1.0 - wake)); 
-	c = mix(c, vec3(.70, .26, .14) * (.25 + dot(c, vec3(.45))), flush * .30 * (1.0 - eye) * (1.0 - organ));
+	c = mix(c, vec3(.70, .26, .14) * (.25 + dot(c, vec3(.45))), flush * hide_tint * (1.0 - eye) * (1.0 - organ));
 	float pulse = organ * wake * (.10 + .10 * sin(g_time * 1.4 - wp.x * .4) + flush * .7) + eye * flush * .25;
-	float hour = mix(.55, 1.0, clamp(g_env.x / day, 0.0, 1.0)); vec3 lin = to_lin(c);
+	pulse += smoothstep(.55, .85, c.r) * smoothstep(.28, .42, c.r - c.b) * smoothstep(.24, .36, c.g) * ember * (.75 + .25 * sin(g_time * 2.1 + wp.x * .6 + wp.y * .9)) + shine * (.18 + .16 * sin(g_time * 4.0));
+	float hour = day > 0.0 ? mix(.55, 1.0, clamp(g_env.x / max(day, .001), 0.0, 1.0)) : 1.0; vec3 lin = to_lin(c);
 	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - .03) * 3.0, 0.0, .5));
 	ALBEDO = lin * .35 * veil; EMISSION = mix(water_at(sp), lin * (hour + pulse * 1.6), veil) + sonar_echo(wp, wn) * .6;
 	NORMAL = safe_n(mat3(VIEW_MATRIX) * wn); ROUGHNESS = 1.0;

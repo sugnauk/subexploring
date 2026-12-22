@@ -9,7 +9,7 @@ const PAGES := ["Places", "Bosses", "Animals", "Events", "Vessel", "World"]
 ## name, species, where the boat waits, what to do on arrival
 const BOSSES := [
 	["City Octopus, asleep", "ruin_octopus", Vector2(1039, -120), ""], ["City Octopus, waking", "ruin_octopus", Vector2(1039, -120), "wake"], ["City Octopus, angry", "ruin_octopus", Vector2(1036, -121), "rage"],
-	["Giant Squid, in its court", "giant_squid", Vector2(1538, -351), ""], ["Anvil Crab, at work", "anvil_crab", Vector2(1112, -372), ""], ["Anvil Crab, warning", "anvil_crab", Vector2(1112, -372), "warn"],
+	["Giant Squid, in its court", "giant_squid", Vector2(1538, -351), ""], ["Anvil Crab, at work", "anvil_crab", Vector2(1121, -370), "work"], ["Anvil Crab, holding still", "anvil_crab", Vector2(1121, -370), "show"], ["Anvil Crab, angry", "anvil_crab", Vector2(1121, -370), "fight"],
 	["The Old Whale, coming close", "old_whale", Vector2(877, -268), "come"], ["Cathedral Jelly", "lantern_jelly", Vector2(1322, -455), ""]]
 const EVENTS := {"drop": "Supply drop", "poachers": "Netted turtle and drones", "run": "Buoy run", "hunt": "Buried strongbox", "photo": "Picture wanted"}
 const STOCK := [["reef", "angelfish", 7], ["reef", "anthias", 9], ["reef", "blue_tang", 4], ["reef", "octopus", 1], ["reef", "parrotfish", 1], ["midnight", "moon_jelly", 4], ["midnight", "crown_jelly", 4], ["midnight", "lanternfish", 6], ["kelp", "sardine", 14], ["kelp", "garibaldi", 4], ["kelp", "rockfish", 1], ["lumen", "lumen_jelly", 6], ["lumen", "lumen_tetra", 10]]
@@ -69,7 +69,7 @@ func boss(q: Array) -> void:
 		match q[3]:
 			"wake": g._enter("stirring")
 			"rage": g._enter("stirring"); _skip(g, 6.4); g._rage()
-			"warn": g._enter("warning")
+			"work", "show", "fight": g.soil(); g._enter({"work": "digging", "show": "showing", "fight": "warning"}[q[3]])
 			"come": g._enter("coming"); _skip(g, 6.0)
 
 func _skip(g: Giant, sec: float) -> void:

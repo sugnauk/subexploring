@@ -20,9 +20,12 @@ var hint := ""
 var _given := 0
 
 func setup(e: Ecosystem, sid: String, at: Vector2, sd: int) -> void:
-	eco = e; id = sid; def = Data.species[sid]; home = at; rng.seed = sd; size_k = 1.0; variant = 0; pos = Vector3(at.x, at.y, -8.0); var s: Node3D = (load("res://models/%s.glb" % model()) as PackedScene).instantiate()
-	for c in s.find_children("*", "MeshInstance3D", true, false): parts[String(c.name)] = c.mesh
-	s.free(); mat = skin({}); build(); step_body(0.0)
+	eco = e; id = sid; def = Data.species[sid]; home = at; rng.seed = sd; size_k = 1.0; variant = 0; pos = Vector3(at.x, at.y, -8.0); mat = skin({})
+	if model() != "":
+		var s: Node3D = (load("res://models/%s.glb" % model()) as PackedScene).instantiate()
+		for c in s.find_children("*", "MeshInstance3D", true, false): parts[String(c.name)] = c.mesh
+		s.free()
+	build(); step_body(0.0)
 
 func model() -> String: return id
 func build() -> void: pass

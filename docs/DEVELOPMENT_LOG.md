@@ -1,5 +1,12 @@
 # Development log
 
+## Anvil Crab rebuilt from the painting
+- `art/paint/crab.py` cuts `art/paintings/anvil_crab.jpg` into 48 pieces (animal, cones, lava field, rocks, tubeworms) and writes `game/art/crab/` with `rig.json` (place, pivot, depth). Outlines are traced by hand and refined by GrabCut (needs `opencv-python-headless`). One far leg is cut off by the edge of the painting and one is hidden by steam; both are the left ones mirrored.
+- `life/anvil_crab.gd` works in painting pixels. Legs and the great claw are solved with FABRIK from the painted pose, so at rest every piece is where it was painted.
+- Behaviour: quarrying -> holds still for a quiet visitor, or warns and fights a noisy one (snap, slam, ash from the cones), then rests. Three barnacle crusts can be scraped off while it holds still or rests (`flags.crust`, bit mask). Clean, it never minds visitors again. It cannot reach beneath its belly.
+- The floor of Anvil Flats was lowered and its two modelled cones removed; the water there is darker, matched to samples from the painting.
+- Playtests: `giant_crab`, `giant_crab_fight`; views `giant_view` with `at=crab|crab_snap|crab_slam|crab_ash|crab_spent|crab_show|crab_clean`.
+
 ## Dev mode
 - `scripts/dev/dev_mode.gd`, from the title screen. A separate save and photo folder, everything unlocked. T opens a panel (places, bosses, animals, events, vessels, world); G steps through every sight. Playtest: `dev` presses every button.
 - Building it showed that the camera would not follow the boat into the caverns dug below the sea floor (Silent Fleet, Anvil Flats, Cathedral Deep). Earlier screenshots placed the camera by hand and hid this. Fixed in `main._camera`; `dev` now checks the boat is on screen at every sight.

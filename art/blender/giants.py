@@ -45,53 +45,6 @@ def shell(m, stations, col, seg=22, seed=0, rough=.10, flat=1.0, rig=(0, 0)):
 def crimson(p, up, t, bone=.0):
     a, b = vn(p, 1.6, 11), vn(p, 4.5, 12); c = mix(CRIM2, CRIM, smooth(.3, .65, a)); c = mix(c, H("d8704a"), smooth(.62, .8, b) * .6); c = mix(c, SLATE2, smooth(.45, .9, up + (b - .5) * .8) * .55); c = mix(c, BONE, smooth(-.35, -.85, up + (a - .5) * .5) * .75)
     return mix(c, BONE, bone)
-def crab_leg(L, r0, r1, seed, foot=False):
-    m = Mesh(); q = [(0, 0, r0 * .75, r0 * .75), (.25, 0, r0 * 1.12, r0), (L * .3, .04 * L, r0, r0 * .85), (L * .8, .02 * L, r1 * 1.05, r1 * .9), (L * .93, 0, r1 * 1.3, r1 * 1.1), (L, 0, r1 * .9, r1 * .8)] if not foot else [(0, 0, r0 * .8, r0 * .8), (.3, 0, r0 * 1.1, r0), (L * .5, .06 * L, r0 * .62, r0 * .55), (L * .85, .03 * L, r0 * .26, r0 * .24), (L, -.02 * L, .03, .03)]
-    shell(m, q, lambda p, u, t: mix(crimson(p, u, t), mix(BONE, ORANGE, .35), smooth(.45, .95, t) * .85 if foot else 0), 16, seed)
-    for i in range(3 if not foot else 1): x = L * (.25 + .28 * i); m.tube([[x, r0 * .85, 0], [x + .22, r0 * 1.45, .05]], [.16, .02], BONE * .9, 6)
-    if not foot: barnacles(m, [([L * .88, r1 * 1.0, r1 * .6], [0, .8, .6], .22)], seed)
-    return m
-def crab_palm():
-    """Claw hand with its fixed lower finger. Hinge for the thumb at (4.6, 1.5)."""
-    m = Mesh(); shell(m, [(0, 0, .9, .8), (.6, .1, 1.45, 1.1), (2.2, .3, 2.35, 1.5), (4.0, .1, 2.45, 1.5), (5.2, -.6, 1.75, 1.25), (6.6, -1.55, 1.05, .85), (8.4, -1.75, .72, .6), (10.2, -1.15, .34, .3), (11.0, -.55, .04, .04)], lambda p, u, t: mix(mix(crimson(p, u, t), SLATE, smooth(.0, .7, u + (vn(p, 1.2, 4) - .5)) * smooth(.62, .3, t) * .9), BONE, max(smooth(.62, .98, t) * .85, smooth(.55, 1.0, u) * smooth(.45, .6, t) * .8)), 26, 21, .12)
-    for i in range(11): x = 5.9 + i * .43; y = ip(x, [(5.2, .9), (6.6, -.55), (8.4, -1.06), (10.2, -.82), (11, -.5)]); s = .34 + .22 * (i % 3 == 0) - .012 * i; m.tube([[x, y - .2, .05], [x + .06, y + s * 1.5, .1]], [s * .62, .03], lambda t, a: mix(H("b89a80"), H("f4e4cc"), t), 7)
-    for i in range(6): x = .8 + i * .62; m.tube([[x, 1.5 + .28 * i ** .7, 0], [x - .15, 2.5 + .28 * i ** .7, .1]], [.34, .02], SLATE, 6, sm=False)
-    barnacles(m, [([3.4, 2.1, 1.0], [0, .8, .7], .42), ([4.6, -1.3, 1.1], [0, -.2, 1], .36), ([1.4, .9, 1.1], [0, .5, 1], .3)], 3); return m.bake_ao(1.6, .5, 12)
-def crab_thumb():
-    m = Mesh(); shell(m, [(-.6, 0, .9, .8), (.2, .2, 1.4, 1.1), (2.0, .75, 1.35, 1.0), (4.0, .75, 1.0, .75), (5.8, -.05, .58, .5), (7.0, -1.05, .20, .2), (7.5, -1.6, .03, .03)], lambda p, u, t: mix(mix(crimson(p, u, t), SLATE, smooth(.2, .8, u) * smooth(.5, .2, t) * .8), BONE, max(smooth(.55, .97, t) * .85, smooth(-.4, -.9, u) * .8)), 22, 31, .12)
-    for i in range(9): x = .9 + i * .62; y = ip(x, [(0, -1.1), (2, -.6), (4, -.25), (5.8, -.6), (7, -1.2)]); s = .36 + .2 * (i % 3 == 1) - .02 * i; m.tube([[x, y + .2, .05], [x + .05, y - s * 1.4, .1]], [s * .6, .03], lambda t, a: mix(H("b89a80"), H("f4e4cc"), t), 7)
-    for i in range(4): x = .2 + i * .8; m.tube([[x, 1.5, 0], [x + .2, 2.3 - .1 * i, .1]], [.3, .02], SLATE, 6, sm=False)
-    return m.bake_ao(1.4, .45, 12)
-def crab_body():
-    """Carapace seen three quarters on, 19 m across. Limb sockets sit under the brow line."""
-    m = Mesh(); n, q = 84, 40
-    top = [(-9.6, .2), (-8, 1.8), (-5, 2.9), (-1, 4.0), (3, 4.7), (6, 4.2), (9, 2.6), (10.6, .3)]; bot = [(-9.6, -.2), (-8, -1.6), (-5.5, -2.9), (0, -3.3), (5, -2.9), (8.6, -1.5), (10.6, -.1)]
-    def pt(i, j):
-        x = -9.6 + 20.2 * i / n; a = math.pi * 1.1 * j / q - .15; T, B = ip(x, top), ip(x, bot); w = math.sqrt(max(0, 1 - ((x - .5) / 10.25) ** 2))
-        y = (B if a < math.pi / 2 else T) * abs(math.cos(a)) ** .8; z = 5.4 * w * max(math.sin(a), -.25)
-        if a > math.pi / 2: z *= 1.12; y += .55 * math.exp(-((a - math.pi / 2) / .16) ** 2)      # overhanging rim
-        r = vn((x, y * 1.5, z), .9, 41); y += (round(r * 5) / 5 - .5) * .9 * (a > math.pi / 2); z += (vn((x, y, z), 1.9, 42) - .5) * .5
-        return [x, y, z]
-    def col(i, j, p):
-        a = math.pi * 1.1 * j / q - .15; r = vn(p, 1.3, 43)
-        if a > math.pi / 2 + .05: return mix(mix(SLATE2, SLATE, smooth(.25, .7, r)), H("7c80a0"), smooth(.66, .82, vn(p, 3.0, 44)) * .7)
-        c = mix(H("5a3a34"), H("8a5a3e"), r); return mix(mix(c, CRIM, smooth(-2.0, -.2, p[1]) * .5), H("241820"), smooth(-1.2, -2.6, p[1]) * .5)
-    m.grid([[pt(i, j) for j in range(q + 1)] for i in range(n + 1)], col); g = np.random.default_rng(8)
-    for i in range(30):     # spines along the crest and rim
-        x = -9.0 + i * .65; yy = ip(x, top); s = g.uniform(.5, 1.0) * (1.5 if i % 4 == 0 else 1); z = 1.0 if i % 2 else 3.4; hh = yy * (1 if i % 2 else .78); m.tube([[x, hh - .4, z], [x + .15, hh + s * 1.25, z + .1]], [s * .55, .03], lambda t, a: mix(SLATE2, H("8a8ca8"), t), 6, sm=False)
-    CX, CY = 3.4, 4.2; A = np.linspace(0, TAU, 26, endpoint=False)       # it carries its own small volcano
-    m.grid([[[CX + r * math.cos(a) * (1 + .10 * math.sin(a * 5)), CY + h + .22 * math.sin(a * 7 + r), r * .85 * math.sin(a)] for a in A] for r, h in ((4.3, -1.7), (3.2, .2), (2.4, 1.9), (1.75, 3.0), (1.3, 3.1), (.9, 2.3))], lambda i, j, p: H("ff7a22") if i > 4 else mix(SLATE2, SLATE, vn(p, 1.8, 47)) * (1 - .1 * (j % 2)), close_v=True, sm=False)
-    m.ellipsoid([CX, CY + 2.75, 0], [1.25, .2, 1.05], H("ffa840"), 5, 16, emit=.95)
-    for i in range(6): a = -.9 + i * .62; m.tube([[CX + 1.4 * math.sin(a), CY + 3.0, 1.15 * math.cos(a)], [CX + 1.7 * math.sin(a), CY + 1.6, 2.0 * math.cos(a)], [CX + 2.7 * math.sin(a), CY - .1, 3.0 * math.cos(a) + .1]], [.16, .13, .04], H("ff8a2a"), 5, emit=.8)
-    for x, z, s in ((-7.4, 1.6, 1.0), (-6.4, 2.6, 1.5), (-5.3, 1.4, 1.9), (-4.4, 2.8, 1.2), (8.0, 1.6, 1.1), (7.1, 2.6, 1.3)): h = ip(x, top) * .85; m.tube([[x, h - .5, z], [x - .1 * s, h + 1.0 * s, z + .1], [x - .32 * s, h + 2.0 * s, z]], [.44 * s ** .5, .36 * s ** .5, .02], lambda t, a: mix(H("1c1a34"), H("7a78c8"), t * .6 + .3 * (a % 1.3)), 5, sm=False)
-    for i in range(18): x = -8.6 + i * 1.02; w = math.sqrt(max(0, 1 - ((x - .5) / 10.25) ** 2)); m.tube([[x, .35, 5.7 * w], [x - .1 + .02 * i, -.35, 6.4 * w + .4]], [.42, .03], lambda t, a: mix(SLATE, BONE, t), 6, sm=False)
-    for i in range(16): x = -2.6 + i * .27; m.tube([[x, -.4, 5.6], [x * .8 - .1, -1.5 - .3 * math.sin(i * .2 * math.pi), 6.0], [x * .5 - .35, -2.3, 5.8]], [.13, .11, .03], lambda t, a: mix(CRIM, BONE, t * .8), 5)          # mouth
-    for s in (-1, 1): m.tube([[s * 1.9 - .5, -1.0, 5.6], [s * 2.6 - .5, -1.7, 6.2], [s * 1.9 - .5, -3.0, 6.3]], [.42, .40, .10], lambda t, a: mix(CRIM, BONE, t), 8)
-    barnacles(m, [([-6.5, 2.0, 3.2], [-.2, .8, .6], .38), ([5.6, 2.8, 3.6], [.1, .7, .7], .5), ([7.4, 2.0, 2.8], [.2, .8, .5], .4), ([-3.6, -2.4, 3.9], [0, -.6, .8], .35), ([2.4, 4.3, 1.8], [0, 1, .3], .4)], 6); return m.bake_ao(2, .5, 12)
-def crab_eye():
-    m = Mesh(); m.tube([[0, 0, 0], [-.10, .7, .1], [-.18, 1.5, .1]], [.26, .20, .24], lambda t, a: mix(CRIM, ORANGE, t), 9); m.ellipsoid([-.2, 1.85, .1], [.47, .50, .47], lambda p: mix(H("8a5c10"), H("f8c83c"), smooth(1.45, 2.2, p[1])), 12, 16, emit=.12); m.ellipsoid([-.34, 2.06, .48], [.15, .12, .08], H("fffadc"), 5, 8, emit=.7); m.ellipsoid([-.24, 1.78, .52], [.14, .20, .06], H("160c08"), 6, 8); return m
-
-
 # ==================================================================== the old whale
 WB, WB2, WD, WL = H("5476a8"), H("7c9cc8"), H("24406e"), H("c8b8a4")
 WT = [(0, .5), (.012, 2.2), (.04, 3.5), (.10, 4.3), (.2, 4.7), (.32, 4.75), (.42, 4.6), (.55, 4.1), (.68, 3.1), (.8, 2.0), (.9, 1.1), (1, .5)]
@@ -205,7 +158,6 @@ def ribs():
 
 
 JOBS = {"grave_mast": lambda: mast(), "grave_bow": lambda: bow(), "grave_ribs": lambda: ribs(),
-        "anvil_crab": lambda: {"Body": crab_body(), "Eye": crab_eye(), "Upper": crab_leg(5.6, 1.25, 1.15, 71), "Palm": crab_palm(), "Thumb": crab_thumb(), "Femur": crab_leg(7.2, 1.0, .82, 72), "Shin": crab_leg(5.6, .84, .66, 73), "Foot": crab_leg(6.6, .72, .1, 74, True)},
         "old_whale": lambda: {"Body": whale_body(), "Jaw": whale_jaw(), "Fin": whale_fin(), "Eye": whale_eye()},
         "lantern_jelly": lambda: {"Bell": bell(), "Core": core(), "FrillA": frill(17, 1.75, 1), "FrillB": frill(13, 1.35, 2), "FrillC": frill(21, 1.2, 3), "Collar": frill(5.0, 1.5, 4, 1.3), "Thread": threads()}}
 if __name__ == "__main__":

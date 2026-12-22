@@ -20,7 +20,7 @@ Bosses, one at a time (shared base `life/giant.gd`):
 | Boss | Place | State |
 |---|---|---|
 | City Octopus | The Sleeping City, 280 m | Built from the painting itself (`art/paint/octopus.py`): body, arms, arch, column, stones and set are cut from it and move; three-anchor encounter, calm route, findings, contract |
-| Anvil Crab | Anvil Flats, 3,800 m | Draft: model, walking, warning, one attack. Needs its own full pass |
+| Anvil Crab | Anvil Flats, 3,800 m | Done: cut from the painting, jointed, three attacks, three crusts to scrape off |
 | The Old Whale | The Silent Fleet, 1,300 m | Draft: visits, answers sonar. Needs detail and scenery |
 | Cathedral Jelly | Cathedral Deep, 9,600 m | Draft: thread waves, charging light. Core still too bright |
 

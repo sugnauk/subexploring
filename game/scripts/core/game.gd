@@ -146,7 +146,7 @@ func accept(c: String) -> void:
 
 const TALES := {
 	"ruin_octopus": {"_acts": ["resting", "stirring", "investigating", "offering", "defending territory"], "wake": ["The hill opens its eye", 2200], "gift": ["What it hands to a patient visitor", 3000], "anchors": ["Three anchors, drawn", 4500], "portrait": ["A clear portrait, quality 50+", 2000]},
-	"anvil_crab": {"_acts": ["feeding", "roaming", "displaying", "defending territory", "resting"], "quarry": ["How it quarries basalt", 3600], "belly": ["The safe place beneath it", 3200], "bout": ["Four blows, and it yields", 4200], "portrait": ["A clear portrait, quality 50+", 3600]},
+	"anvil_crab": {"_acts": ["feeding", "roaming", "displaying", "defending territory", "resting"], "quarry": ["How it quarries basalt", 3600], "belly": ["The safe place beneath it", 3200], "bout": ["Winded, its claws at rest", 4200], "crust": ["Scraped clean, and grateful", 4800], "portrait": ["A clear portrait, quality 50+", 3600]},
 	"old_whale": {"_acts": ["migrating", "investigating"], "gaze": ["Eye to window", 3200], "song": ["She answers sonar with her own", 2800], "portrait": ["A clear portrait, quality 50+", 2600]},
 	"lantern_jelly": {"_acts": ["drifting", "defending territory"], "lantern": ["The light under the bell gives charge", 5200], "curtain": ["A way through the threads, unstung", 6000], "portrait": ["A clear portrait, quality 50+", 5000]}}
 func findings(of: String) -> Array: return p.emperor.aims if of == "emperor" else p.tales.get(of, [])
