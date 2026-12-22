@@ -15,7 +15,7 @@ uniform vec2 gaze = vec2(0.0);    // painting pixels
 uniform float pupil = 1.0;
 uniform float lid_up[17]; uniform float lid_dn[17];
 uniform vec2 page = vec2(1.0);    // picture size in painting pixels
-uniform float day = .20;          // sunlight in this water by day
+uniform float day = .05;          // sunlight in this water by day
 varying vec3 wp; varying vec3 wn; varying vec2 sp; varying float v_sunk;
 void vertex() {
 	vec3 v = VERTEX, n = NORMAL; vec4 q;
