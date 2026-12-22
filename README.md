@@ -1,5 +1,7 @@
 # Abyssal Atlas
 
+**Play in the browser:** https://sugnauk.github.io/subexploring/ (desktop browser with a keyboard; about a 110 MB download the first time). Every push is tested, built and published by `.github/workflows/web.yml`.
+
 A 2.5D submarine exploration RPG: photograph the sea, map it by sonar, salvage what it kept, sell what you bring home, go deeper.
 
 Built with Godot 4.7 (Forward+), GDScript and Blender. Open `game/project.godot` in Godot 4.7, let it import, press F5.
