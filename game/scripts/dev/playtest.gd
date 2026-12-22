@@ -11,7 +11,7 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; var o := {}
 	for x in OS.get_cmdline_user_args(): o[x.get_slice("=", 0)] = x.get_slice("=", 1)
 	dir = o.get("dir", "."); vis = DisplayServer.get_name() != "headless"
-	Game.save_path = "user://test_profile.json"; Game.photo_dir = "user://test_photos/"; Game.reset(); Game.p.seed = 4242
+	Game.save_path = "user://test_profile_%d.json" % OS.get_process_id(); Game.photo_dir = "user://test_photos_%d/" % OS.get_process_id(); Game.reset(); Game.p.seed = 4242
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
 	main = load("res://scenes/main.tscn").instantiate(); add_child(main); render(false)
 	await call(o.get("scenario", "logic")); print("PLAYTEST %s" % ("OK" if fails == 0 else "FAILED %d" % fails)); get_tree().quit(1 if fails else 0)
