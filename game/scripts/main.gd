@@ -53,6 +53,7 @@ func _place_sub(at: Vector2) -> void:
 	if sub: sub.queue_free()
 	sub = Submarine.new(); sub.setup(Game.p.sub, Game.sub_def()); sub.battery = sub.def.battery; sub.position = Vector3(at.x, at.y, 0); world_root.add_child(sub); eco.sub = sub; _last = at
 	sub.bumped.connect(func(a): _kick = maxf(_kick, .25 + a * .03); Sfx.play("thud", clampf(.35 + a * .05, 0, 1)); if a > 0: hud.hit())
+	sub.dashed.connect(func(d): _kick = maxf(_kick, .22); Sfx.play("boost", .6, 1.35); Fx.keep._burst(sub.planar() - d * sub.rig.length * .4, 26, .8, Color(.8, .97, 1, .9), Vector2(.25, .7), 5.0, 0))
 	sub.died.connect(_on_death)
 
 func refit() -> void:
@@ -60,6 +61,10 @@ func refit() -> void:
 
 func apply_perks() -> void:
 	var d := Game.sub_def(); var add: float = maxf(d.battery - float(sub.def.battery), 0); sub.def = d; sub.battery += add; salvage.bags = maxi(salvage.bags, 0)
+
+## A beat of stillness when something breaks.
+var _still := 0
+func freeze(ms: int) -> void: if not quiet: Engine.time_scale = .06; _still = Time.get_ticks_msec() + ms
 
 func _build_harbour() -> void:
 	var s: Node3D = (load("res://models/harbour.glb") as PackedScene).instantiate(); s.position = Vector3(HARBOUR.x, HARBOUR.y, 0); world_root.add_child(s)
@@ -75,20 +80,34 @@ func begin() -> void: _load_world(); mood.hour = Game.p.hour; dock(true)
 
 func dock(first := false) -> void:
 	if first: _place_sub(HARBOUR)
-	calls.clear(); calls.wait = 7.0; seeds.chain = 0; playing = false; cam_tool.on = false; sub.docked = true; sub.control = false; sub.silent = false; sub.hull = 100.0
+	calls.clear(); calls.wait = 4.0; seeds.chain = 0; playing = false; cam_tool.on = false; sub.docked = true; sub.control = false; sub.silent = false; sub.hull = 100.0
 	salvage.drop()
 	if Game.p.hold.size():
 		var got: Array = Game.p.hold.duplicate(); Game.p.hold.clear(); Game.land(got); Game.toast.emit("%d item%s landed at the warehouse" % [got.size(), "" if got.size() == 1 else "s"], "good"); screens._tab = "Market"
 	if Game.p.livewell.size(): var k: int = Game.p.livewell.size(); Game.p.nursery.append_array(Game.p.livewell); Game.p.livewell.clear(); Game.toast.emit("%d specimen%s moved to the aquarium nursery" % [k, "" if k == 1 else "s"], "good")
 	Game.p.hour = mood.hour; Aquarium.settle(); var till := Aquarium.collect(); if till > 0: Game.toast.emit("Aquarium takings %s" % Style.money(till), "good")
 	if Aquarium.maybe_rescue(): Game.toast.emit("An injured turtle has come to the aquarium. Your notes will see it right", "good")
-	chart.pack(); Game.p.hour = mood.hour; Game.save(); screens.open("harbour"); Sfx.play("creak", .4)
+	var paid := _payday(first); chart.pack(); Game.p.hour = mood.hour; Game.save(); screens.open("report" if paid else "harbour"); Sfx.play("creak", .4)
+
+## Home: the haul is banked, and pictures, cargo and finished contracts are settled in one go.
+var report := {}
+func _payday(first: bool) -> bool:
+	var m: float = Game.p.mult; var raw: int = Game.p.haul; var before: int = Game.p.money; var got := Game.bank()
+	if first or quiet: return false
+	var l: Array = []
+	if raw: l.append(["Haul  %d x %.1f" % [raw, m], got])
+	var n := Game.unpublished().size(); if n: l.append(["%d photograph%s" % [n, "" if n == 1 else "s"], Game.publish_all()])
+	n = Game.p.landed.size(); if n: l.append(["%d item%s sold" % [n, "" if n == 1 else "s"], Game.sell()])
+	n = Game.p.active.filter(func(c): return Game.is_ready(c)).size(); if n: l.append(["%d contract%s" % [n, "" if n == 1 else "s"], Game.turn_in()])
+	var fresh: Array = []; while Game.p.active.size() < 3 and Game.available().size(): var c: String = Game.available()[0]; Game.accept(c); fresh.append(Data.contracts[c].title)       # never short of something to do
+	var t: int = Game.p.money - before; report = {"fresh": fresh, "lines": l, "total": t, "best": t > int(Game.p.best) and int(Game.p.best) > 0, "shown": false, "lost": _lost}; _lost = 0; Game.p.best = maxi(int(Game.p.best), t); return true
+var _lost := 0
 
 func cast_off() -> void:
 	screens.close(); salvage.bags = int(sub.def.bags); sub.docked = false; sub.control = true; playing = true; Game.p.stats.expeditions += 1; hud.announce("Emerald Reef"); nav.refresh(); nav.plan()
 	_near = "harbour"; unpub = Game.unpublished().size()
 	if Game.p.stats.expeditions == 1:
-		Game.toast.emit("%s%s%s%s to steer, %s to boost" % [Settings.key_name("move_up"), Settings.key_name("move_left"), Settings.key_name("move_down"), Settings.key_name("move_right"), Settings.key_name("boost")], "info"); Game.toast.emit("%s raises the camera, %s sends a sonar pulse" % [Settings.key_name("camera"), Settings.key_name("sonar")], "info"); Game.toast.emit("Follow the lights to your contract. %s changes course, %s opens the chart" % [Settings.key_name("course"), Settings.key_name("map")], "good")
+		Game.toast.emit("%s%s%s%s to steer, tap %s to dash, hold it to boost" % [Settings.key_name("move_up"), Settings.key_name("move_left"), Settings.key_name("move_down"), Settings.key_name("move_right"), Settings.key_name("boost")], "info"); Game.toast.emit("%s raises the camera, %s sends a sonar pulse" % [Settings.key_name("camera"), Settings.key_name("sonar")], "info"); Game.toast.emit("What you gather is yours once you are home. Stay out longer and it multiplies", "good")
 
 func enter_hall() -> void: screens.close(); view.visible = false; view.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; hall.enter(); Sfx.play("creak", .3, 1.4)
 func leave_hall() -> void: hall.leave(); view.visible = true; view.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; Game.p.hour = mood.hour; Game.save(); screens._tab = "Aquarium"; screens.open("harbour")
@@ -99,19 +118,21 @@ func resume() -> void:
 	if not playing and sub.docked: screens.open("harbour")
 	else: screens.close()
 func quit_to_title() -> void: get_tree().paused = false; chart.pack(); Game.p.hour = mood.hour; Game.save(); _place_sub(Vector2(99.5, -11.0)); to_title()
-func tow_home() -> void: get_tree().paused = false; screens.close(); _recover("Towed home", .10)
+func tow_home() -> void: get_tree().paused = false; screens.close(); _recover("Towed home", .0)
 func _on_death(cause: String) -> void:
 	_recover.call_deferred({"pressure": "Pressure hull lost. The rescue float brought you up", "oxygen": "Air exhausted. The rescue float brought you up", "heat": "Hull seams softened. The rescue float brought you up"}.get(cause, "Hull breached. The rescue float brought you up"), .20)
 
 ## Failure costs money, never knowledge: photographs and the journal always survive.
 func _recover(msg: String, k: float) -> void:
 	var lost: int = Game.p.hold.size() if k > .15 else 0
-	Game.p.livewell.clear()
+	Game.p.livewell.clear(); calls.heat_t = 0; _lost = Game.haul_worth() if k > .15 else Game.haul_worth() - int(Game.haul_worth() * .5); if k > .15: Game.p.haul = 0
+	else: Game.p.haul = int(Game.p.haul * .5)
 	if lost: Game.p.hold.clear(); Game.toast.emit("%d item%s went back to the sea. You know where" % [lost, "" if lost == 1 else "s"], "warn")
-	var fee := int(Game.p.money * k); Game.p.money -= fee; mood.hour = fmod(mood.hour + 3.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("%s. Recovery fee %s" % [msg, Style.money(fee)], "warn")
+	var fee := int(Game.p.money * k); Game.p.money -= fee; mood.hour = fmod(mood.hour + 3.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit(msg + (". Recovery fee %s" % Style.money(fee) if fee else ""), "warn")
 
 func _on_photo(shot: Dictionary, img: Image, news: Dictionary) -> void:
-	hud.show_shot(shot, img); unpub += 1; Game.gain(25 if news.first else 5); calls.photographed(shot)
+	hud.show_shot(shot, img); unpub += 1; Game.gain(25 if news.first else 5); if news.first: Game.heat(.25)
+	calls.photographed(shot)
 	if shot.variant > 0 and news.variant or news.first and Data.species[shot.species].rarity in ["epic", "legendary"]: Sfx.play("rare", .9)
 	elif news.first: Sfx.play("discover", .8)
 
@@ -141,7 +162,6 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("lights"): sub.lights = not sub.lights; Sfx.play("ui", .5, .8)
 	elif e.is_action_pressed("silent"): sub.silent = not sub.silent; Sfx.play("ui", .5, .6)
 	elif e.is_action_pressed("sonar"): sonar.ping()
-	elif e.is_action_pressed("boost") and not sub.silent: Sfx.play("boost", .5)
 	elif cam_tool.on and e.is_action_pressed("primary"): cam_tool.shoot()
 	elif e.is_action_pressed("equipment"): salvage.cycle()
 	elif e.is_action_pressed("inventory"): pause_with("hold")
@@ -158,6 +178,7 @@ func _physics_process(dt: float) -> void:
 	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
 
 func _process(dt: float) -> void:
+	if Engine.time_scale < 1.0 and Time.get_ticks_msec() > _still: Engine.time_scale = 1.0
 	dt = minf(dt, .1); var paused := get_tree().paused
 	if not paused: _t += dt; RenderingServer.global_shader_parameter_set("g_time", _t)
 	if hall.on: mood.hour = fmod(mood.hour + dt / 50.0, 24.0); hall.step(dt); Sfx.scene("harbour"); return
@@ -183,7 +204,7 @@ func _dive(dt: float, pos: Vector2) -> void:
 	elif Input.is_action_just_pressed("zoom_in"): _want_size = maxf(_want_size - 2, 16.5)
 	elif Input.is_action_just_pressed("zoom_out"): _want_size = minf(_want_size + 2, 32.5)
 	chart.see(pos, 13.0); Game.p.stats.distance += pos.distance_to(_last); _last = pos; Game.p.stats.deepest = maxf(Game.p.stats.deepest, sub.depth())
-	prompt = "%s  Dock at Lantern Harbour" % (Settings.key_name("interact") if not Settings.using_pad else "B") if pos.distance_to(HARBOUR) < 7.5 else ""
+	prompt = "%s  Dock at Lantern Harbour%s" % [Settings.key_name("interact") if not Settings.using_pad else "B", "   bank %s" % Style.money(Game.haul_worth()) if Game.p.haul else ""] if pos.distance_to(HARBOUR) < 7.5 else ""
 	act = dock if prompt != "" else Callable()
 	if salvage.towing: prompt = salvage.prompt(); act = salvage.bag if salvage.can_bag() else Callable()
 	elif prompt == "" and pos.y > -2.6: prompt = "%s  Signal the tender for a lift home" % (Settings.key_name("interact") if not Settings.using_pad else "B"); act = _tender

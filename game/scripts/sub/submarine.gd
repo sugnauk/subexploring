@@ -46,6 +46,17 @@ var _head_y := 0.0
 var _boost_cd := 0.0
 var cruise := 0.0             # 0..1: builds while boosting steadily through open water
 
+signal dashed(dir: Vector2)
+const DASH := 27.0
+var dashes := 3.0
+var dash_t := 0.0              # the shove itself
+var safe := 0.0                # nothing touches the hull while this lasts
+
+func _dash(inp: Vector2) -> void:
+	var d := inp.normalized() if inp.length() > .1 else Vector2(face_dir, 0); var v := d * maxf(DASH, velocity().dot(d) + 9.0)
+	dashes -= 1.0; dash_t = .22; safe = .42; battery -= 1.2; linear_velocity = Vector3(v.x, v.y, 0); if absf(d.x) > .3: face_dir = int(signf(d.x))
+	dashed.emit(d)
+
 func setup(sub_id: String, d: Dictionary) -> void:
 	id = sub_id; def = d
 	rig = JSON.parse_string(FileAccess.get_file_as_string("res://models/%s.rig.json" % id))
@@ -117,6 +128,8 @@ func _physics_process(dt: float) -> void:
 		inp = Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_down", "move_up")).limit_length()
 		trim = clampf(trim + Input.get_axis("rotate_left", "rotate_right") * dt * -.9, -.5, .5)
 		if is_zero_approx(Input.get_axis("rotate_left", "rotate_right")): trim = move_toward(trim, 0, dt * .25)
+	dash_t -= dt; safe -= dt; dashes = minf(dashes + dt * .55, float(def.get("dash", 3)))
+	if control and not docked and not silent and battery > 4 and dashes >= 1.0 and Input.is_action_just_pressed("boost"): _dash(inp)
 	boosting = control and not docked and Input.is_action_pressed("boost") and inp.length() > .1 and battery > 4 and not silent
 	cruise = move_toward(cruise, 1.0 if boosting and v0.length() > 13.0 else 0.0, dt * (.5 if boosting and v0.length() > 13.0 else 2.0))
 	braking = control and Input.is_action_pressed("brake")
@@ -132,6 +145,7 @@ func _physics_process(dt: float) -> void:
 	# anisotropic hull drag: slips along its axis, resists sideways; brake flares it
 	var along := ax * rel.dot(ax); var side := rel - along
 	var br := 4.6 if braking else 1.0
+	if dash_t > 0: br = .2
 	f -= (along * (def.drag_lin + def.drag_quad * along.length()) + side * (def.drag_lin * 1.7 + def.drag_quad * 1.5 * side.length())) * br
 	f.y += sin(_t * .9) * mass * .06    # breathing buoyancy
 	if position.y > -1.6: f.y -= (position.y + 1.6) * mass * 14.0 + maxf(v.y, 0) * mass * 2.0
@@ -156,7 +170,7 @@ func _systems(dt: float, inp: Vector2) -> void:
 	if battery <= 0 and not docked: apply_central_force(Vector3(0, mass * 2.2, 0))   # automatic ballast blow
 
 func hurt(a: float, cause: String, quiet := false) -> void:
-	if hull <= 0: return
+	if hull <= 0 or cause == "collision" and safe > 0: return
 	a *= float(def.get("tough", 1.0)); hull = maxf(hull - a, 0)
 	if not quiet: bumped.emit(a)
 	if hull <= 0: died.emit(cause)

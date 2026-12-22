@@ -18,7 +18,7 @@ func _ready() -> void: reset()
 
 func reset() -> void:
 	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
-		"active": ["first_light", "arch", "harrow"], "xp": 0, "rank": 1, "picks": 0, "perks": {}, "seeds": {}, "tallies": {}, "progress": {}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+		"active": ["first_light", "arch", "harrow"], "haul": 0, "mult": 1.0, "best": 0, "xp": 0, "rank": 1, "picks": 0, "perks": {}, "seeds": {}, "tallies": {}, "progress": {}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
 
 func has_save() -> bool: return FileAccess.file_exists(save_path)
 
@@ -42,14 +42,22 @@ func load_save() -> bool:
 # ------------------------------------------------------------ vessel
 func sub_def() -> Dictionary:
 	var d: Dictionary = Data.subs[p.sub].duplicate()
-	d.zoom = 1.0; d.sonar = 1.0; d.hydro = false; d.reach = 1.0; d.tow = 1.0; d.cut = 1.0; d.bags = 1; d.well = 0; d.heat = d.max_depth > 2000
+	d.zoom = 1.0; d.sonar = 1.0; d.hydro = false; d.reach = 1.0; d.tow = 1.0; d.cut = 1.0; d.bags = 1; d.well = 0; d.dash = 3; d.twin = false; d.heat = d.max_depth > 2000
 	for u in p.upgrades:
 		var s: Dictionary = Data.upgrades[u].stat
 		d.max_depth += float(s.get("max_depth_add", 0)); d.battery *= float(s.get("battery_mul", 1)); d.thrust *= float(s.get("thrust_mul", 1))
 		d.noise *= float(s.get("noise_mul", 1)); d.zoom *= float(s.get("zoom_mul", 1)); d.sonar *= float(s.get("sonar_mul", 1)); d.hydro = d.hydro or s.has("hydro")
-		d.cargo += float(s.get("cargo_add", 0)); d.reach *= float(s.get("reach_mul", 1)); d.tow *= float(s.get("tow_mul", 1)); d.cut *= float(s.get("cut_mul", 1)); d.bags += int(s.get("bags_add", 0)); d.well += (4 if s.has("bell") else 0) + int(s.get("well_add", 0)); d.heat = d.heat or s.has("heat")
+		d.cargo += float(s.get("cargo_add", 0)); d.reach *= float(s.get("reach_mul", 1)); d.tow *= float(s.get("tow_mul", 1)); d.cut *= float(s.get("cut_mul", 1)); d.bags += int(s.get("bags_add", 0)); d.well += (4 if s.has("bell") else 0) + int(s.get("well_add", 0)); d.heat = d.heat or s.has("heat"); d.dash += int(s.get("dash_add", 0)); d.twin = d.twin or s.has("twin")
 	d.thrust *= 1.0 + .10 * perk("motor"); d.battery *= 1.0 + .20 * perk("cells"); d.max_depth += 20.0 * perk("keel"); d.cargo += 2 * perk("hold"); d.sonar *= 1.0 + .2 * perk("echo"); d.reach *= 1.0 + .2 * perk("arms"); d.tough = 1.0 / (1.0 + .25 * perk("plate"))
 	return d
+
+# ------------------------------------------------------------ the haul
+## Everything made on a dive is only promised until the boat is home. The multiplier climbs with each good thing done, and so does the attention it draws.
+const MULT_MAX := 5.0
+func earn(n: int) -> void: p.haul += n
+func heat(k: float) -> void: p.mult = snappedf(minf(float(p.mult) + k, MULT_MAX), .01)
+func haul_worth() -> int: return int(p.haul * float(p.mult))
+func bank() -> int: var t := haul_worth(); p.money += t; p.haul = 0; p.mult = 1.0; return t
 
 # ------------------------------------------------------------ rank
 const PERKS := {"motor": ["Hotter motors", "Thrust up 10%"], "cells": ["Deep cells", "Battery up 20%"], "plate": ["Double plating", "Hull takes a fifth less damage"], "magnet": ["Seed lure", "Sunseeds come from further away"], "rich": ["Good buyers", "Sunseeds pay 30% more"], "arc": ["Hot arc", "Arc bolts hit half as hard again"], "echo": ["Loud sonar", "Pulses reach further and stun for longer"], "ram": ["Ram bow", "Ramming hits harder"], "keel": ["Stiffened keel", "Rated 20 m deeper"], "hold": ["Extra racks", "Two more cargo spaces"], "arms": ["Long claw", "Claw reach up 20%"], "lens": ["Front pages", "Photographs pay 20% more"]}

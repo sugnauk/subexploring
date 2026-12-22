@@ -7,11 +7,12 @@ const NAMES := {"drop": "Supply drop", "poachers": "Harrow drones", "run": "Buoy
 const REACH := 24.0
 var main: Node
 var on := {}                    # the live call: {kind, at, t, ...}
-var wait := 7.0
+var wait := 4.0
 var last := ""
 var drones: Array[Drone] = []
 var shots: Array = []           # {at, vel, foe, t, node}
 var _gun := 0.0
+var heat_t := 0.0               # how long a rich boat has been left alone
 var _nodes: Array[Node3D] = []
 var _t := 0.0
 
@@ -96,10 +97,10 @@ func _pick() -> String:
 # ------------------------------------------------------------ running
 func win(say := "") -> void:
 	var r := reward(); if on.kind == "run": r = int(r * (1.0 + clampf(on.left / 12.0, 0, 1)))
-	Game.p.money += r; Game.gain(40); Game.tally(on.kind); Sfx.play("discover", .8); Sfx.play("coin", .6); main.hud.pop(on.at + Vector2(0, 2), "+%s" % Style.money(r)); Game.toast.emit("%s  +%s" % [say if say != "" else NAMES[on.kind] + " done", Style.money(r)], "good"); _end()
+	Game.earn(r); Game.heat(.5); Game.gain(40); Game.tally(on.kind); Sfx.play("discover", .8); Sfx.play("coin", .6); main.hud.pop(on.at + Vector2(0, 2), "+%s" % Style.money(r)); Game.toast.emit("%s  +%s" % [say if say != "" else NAMES[on.kind] + " done", Style.money(r)], "good"); _end()
 func lose(say: String) -> void: Game.toast.emit(say, "info"); Sfx.play("deny", .4); _end()
 func _end() -> void:
-	var keep: Array[Node3D] = []; keep.assign(_nodes); _nodes.clear(); on = {}; wait = randf_range(16, 30)
+	var keep: Array[Node3D] = []; keep.assign(_nodes); _nodes.clear(); on = {}; wait = randf_range(9, 18)
 	for n in keep: if is_instance_valid(n): var t := n.create_tween(); t.tween_interval(1.2 if n.has_meta("free") else .15); t.tween_property(n, "scale", Vector3.ONE * .01, .5); t.tween_callback(n.queue_free)
 
 func step(dt: float) -> void:
@@ -107,11 +108,20 @@ func step(dt: float) -> void:
 	for d in drones: if is_instance_valid(d): d.step(dt)
 	drones = drones.filter(func(d): return is_instance_valid(d) and not d.gone)
 	if hostile(pos) and not main.cam_tool.on and Input.is_action_pressed("primary") and _gun <= 0: shoot()
+	_harrow(dt, pos)
 	if on.is_empty():
-		wait -= dt; if wait <= 0 and not main.salvage.towing and main.eco.giant_near(pos) == null and (main.eco.emperor() == null or main.eco.emperor().plan().distance_to(pos) > 90): start(_pick())
+		wait -= dt if drones.is_empty() else 0.0; if wait <= 0 and not main.salvage.towing and main.eco.giant_near(pos) == null and (main.eco.emperor() == null or main.eco.emperor().plan().distance_to(pos) > 90): start(_pick())
 		return
 	on.t += dt; if pos.distance_to(on.at) > 150.0: lose("%s left behind" % NAMES[on.kind]); return
 	call("_step_" + on.kind, dt, pos)
+
+## A fat haul gets noticed: from x2 on, Harrow sends collectors, more each time the multiplier climbs.
+func _harrow(dt: float, pos: Vector2) -> void:
+	if Game.p.mult < 2.0 or drones.size() or on.get("kind", "") in ["poachers", "run"] or main.eco.giant_near(pos) != null or pos.distance_to(main.HARBOUR) < 30: return
+	heat_t += dt; if heat_t < 42.0 - Game.p.mult * 5.0: return
+	heat_t = 0.0; var p := spot(32, 52, 1.6); if p == Vector2.INF: return
+	for i in int(Game.p.mult) + 1: var d := _drone(p + Vector2.from_angle(i * 2.1) * 1.4, Vector2.INF, i % 3 == 2); d.chase = true
+	Sfx.play("rumble", .5, 1.4); Game.toast.emit("Harrow wants your haul. Fight, or run for home", "warn")
 
 func _step_drop(dt: float, pos: Vector2) -> void:
 	on.at.y -= on.v * dt; on.node.position = Vector3(on.at.x + sin(_t * .9) * .5, on.at.y, 0); on.node.rotation.z = sin(_t * 1.1) * .10
@@ -154,7 +164,9 @@ func shoot() -> void:
 	_gun = .24; s.battery -= .35; var from := s.nose(); var d: Vector2 = (main.aim - from).normalized(); var best := .30
 	for q in drones: var e := q.at + q.vel * (q.at.distance_to(from) / 34.0) - from; if absf(d.angle_to(e)) < best and e.length() < 26: best = absf(d.angle_to(e)); d = e.normalized()      # a steady hand
 	if signf(d.x) != s.face_dir and absf(d.x) > .3 and absf(s.throttle.x) < .2: s.face_dir = int(signf(d.x))
-	fire(from, d * 34.0 + s.velocity() * .5, false); s.noise = minf(s.noise + .15, 1.3); Sfx.play("squid", .16, 2.6)
+	if s.def.get("twin", false): for k in [-.35, .35]: fire(from + d.orthogonal() * k, d * 34.0 + s.velocity() * .5, false)
+	else: fire(from, d * 34.0 + s.velocity() * .5, false)
+	s.noise = minf(s.noise + .15, 1.3); Sfx.play("squid", .16, 2.6)
 
 func fire(at: Vector2, vel: Vector2, foe: bool) -> void:
 	var h := Submarine.halo(Color(1, .30, .16) if foe else Color(.35, .95, 1.0), 1.5 if foe else 1.2); h.scale = Vector3(1.0 if foe else 1.9, 1.0 if foe else .55, 1); h.rotation.z = vel.angle(); h.position = Vector3(at.x, at.y, .8); add_child(h); shots.append({"at": at, "vel": vel, "foe": foe, "t": 0.0, "node": h}); if foe: Sfx.play("squid", .3, 1.7)
@@ -165,7 +177,10 @@ func _shots(dt: float) -> void:
 		b.t += dt; b.at += b.vel * dt; b.node.position = Vector3(b.at.x, b.at.y, .8)
 		if main.stream.clearance(b.at) < 0: b.t = 9; Game.puff.emit(b.at, .25)
 		elif b.foe:
-			var q: Vector2 = (b.at - pos).rotated(-s.rotation.z); if absf(q.x) < s.rig.length * .5 and absf(q.y) < s.rig.radius: b.t = 9; s.hurt(7.0, "collision"); s.battery = maxf(s.battery - 3, 0); Sfx.play("thud", .5, 1.5)
+			var q: Vector2 = (b.at - pos).rotated(-s.rotation.z); if absf(q.x) < s.rig.length * .5 and absf(q.y) < s.rig.radius: 
+				b.t = 9
+				if s.safe > 0: Game.heat(.05); main.hud.pop(pos + Vector2(0, 2), "Slipped it"); Sfx.play("coin", .4, 1.8)
+				else: s.hurt(7.0, "collision"); s.battery = maxf(s.battery - 3, 0); Sfx.play("thud", .5, 1.5)
 		else:
 			for d in drones: if not d.gone and d.at.distance_to(b.at) < 1.35: b.t = 9; d.hit(1.0 + .5 * Game.perk("arc"), b.vel * .12); break
 		if b.t > (2.4 if b.foe else 1.0): b.node.queue_free()

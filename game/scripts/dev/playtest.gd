@@ -422,14 +422,14 @@ func _calm() -> void: main.calls.clear(); main.calls.wait = 9999.0; Game.p.picks
 func play() -> void:
 	main.begin(); main.cast_off(); await run(.3); var c: Calls = main.calls; var sd: Seeds = main.seeds; _calm(); seed(5)
 	var total: int = sd.strings.reduce(func(a, q): return a + q.pts.size(), 0); ok(sd.strings.size() > 200, "sunseeds strung through the sea (%d strings, %d seeds)" % [sd.strings.size(), total]); ok(sd.strings.all(func(q): return q.pts.all(func(p): return main.stream.clearance(p) > .8)), "none of them inside rock")
-	var m0: int = Game.p.money; press("move_right"); await run(4.0); _let_go(); ok(Game.p.money > m0 and sd.chain > 2, "sailing out of harbour collects the first string (+%d, chain %d)" % [Game.p.money - m0, sd.chain])
+	var m0: int = Game.p.haul; press("move_right"); await run(4.0); _let_go(); ok(Game.p.haul > m0 and sd.chain > 2, "sailing out of harbour collects the first string (+%d, chain %d)" % [Game.p.haul - m0, sd.chain])
 	# supply drop
 	await put(Vector2(100, -12)); _calm(); var got := false
 	for i in 8: if c.start("drop"): got = true; break
 	ok(got, "a supply drop comes"); if got:
-		m0 = Game.p.money; var y0: float = c.on.at.y; await run(1.0); ok(c.on.at.y < y0, "it sinks"); var t := 0.0
+		m0 = Game.p.haul; var y0: float = c.on.at.y; await run(1.0); ok(c.on.at.y < y0, "it sinks"); var t := 0.0
 		while not c.on.is_empty() and t < 40: var rt: PackedVector2Array = main.nav.route(main.sub.planar(), c.on.at); _steer(rt[mini(2, rt.size() - 1)]); await run(.1); t += .1
-		_let_go(); ok(Game.p.tallies.get("drop", 0) == 1 and Game.p.money > m0 + 80, "caught before it lands (+%d in %.0f s)" % [Game.p.money - m0, t])
+		_let_go(); ok(Game.p.tallies.get("drop", 0) == 1 and Game.p.haul > m0 + 80, "caught before it lands (+%d in %.0f s)" % [Game.p.haul - m0, t])
 	# drones
 	_calm(); await put(Vector2(100, -12)); got = false
 	for i in 8: if c.start("poachers"): got = true; break
@@ -462,7 +462,22 @@ func play() -> void:
 	OS.delay_msec(400); var k: String = Game.offer()[0]; main.screens.root.find_children("*", "Button", true, false)[0].pressed.emit(); await run(.1); ok(Game.perk(k) == 1 and main.playing and main.screens.current == "", "perk taken: %s" % k)
 	var th: float = Game.sub_def().thrust; Game.p.perks.motor = 2; ok(Game.sub_def().thrust > th * 1.15, "perks change the vessel")
 	# calls arrive on their own
-	_calm(); c.wait = .1; await run(12); ok(not c.on.is_empty() or c.wait < 30, "calls arrive on their own (%s)" % c.on.get("kind", "-")); main.dock(); await run(.1); ok(c.on.is_empty() and c.drones.is_empty(), "and stop in harbour"); Game.save(); ok(Game.load_save() and Game.perk("motor") == 2 and Game.p.seeds.size() > 0, "all of it is saved")
+	_calm(); c.wait = .1; await run(12); ok(not c.on.is_empty() or c.wait < 30, "calls arrive on their own (%s)" % c.on.get("kind", "-")); main.dock(); await run(.1); ok(main.screens.current == "report", "docking opens the dive report"); ok(c.on.is_empty() and c.drones.is_empty(), "and stop in harbour"); Game.save(); ok(Game.load_save() and Game.perk("motor") == 2 and Game.p.seeds.size() > 0, "all of it is saved")
+
+## The loop itself: dash, haul, multiplier, trouble, home, payday, out again.
+func play_loop() -> void:
+	main.begin(); main.cast_off(); await run(.3); var c: Calls = main.calls; _calm(); var s: Submarine = main.sub
+	await put(Vector2(60, -7)); s.face_dir = 1; await tap_hold("boost"); ok(s.velocity().x > 20 and s.dashes < 2.2, "a tap dashes (%.0f m/s, %.1f left)" % [s.velocity().x, s.dashes]); s.hurt(30, "collision"); ok(s.hull == 100, "nothing lands mid dash")
+	for i in 6: await tap_hold("boost")
+	ok(s.dashes < 1.0, "dashes run out"); await run(3); ok(s.dashes > 1.0, "and come back")
+	await put(Vector2(100, -12)); var d := c._drone(s.planar() + Vector2(6, 0), Vector2.INF, false); s.dashes = 3; s.face_dir = 1; var h0: int = Game.p.haul; await tap_hold("boost"); await run(.5); ok(not is_instance_valid(d) or d.gone, "a dash goes clean through a drone"); ok(s.dashes > 2.5 and Game.p.haul > h0, "and gives the dash back")
+	_calm(); s.safe = .4; Game.p.mult = 1.0; c.fire(s.planar() + Vector2(1.5, 0), Vector2(-15, 0), true); await run(.15); ok(Game.p.mult > 1.0 and s.hull == 100, "darts can be slipped")
+	_calm(); Game.p.mult = 2.4; c.heat_t = 40; for i in 40: if c.drones.is_empty(): c.heat_t = 40; await run(.1)
+	ok(c.drones.size() == 3 and c.drones.all(func(q): return q.chase), "a rich boat is hunted (%d)" % c.drones.size())
+	_calm(); Game.p.haul = 200; Game.p.mult = 2.0; var m0: int = Game.p.money; main.dock(); await run(.1); ok(main.screens.current == "report" and Game.p.money >= m0 + 400 and Game.p.haul == 0 and Game.p.mult == 1.0, "home banks the haul with its multiplier")
+	Game.p.money = 2000; main.screens.open("report"); await run(.1); var bs: Array = main.screens.root.find_children("*", "Button", true, false); bs[0].pressed.emit(); await run(.1); ok("dash" in Game.p.upgrades and main.sub.def.dash == 4 and main.screens.current == "report", "bought from the report"); main.screens.root.find_children("*", "Button", true, false).filter(func(q): return q.text == "Dive again")[0].pressed.emit(); await run(.2); ok(main.playing, "and straight out again")
+	Game.p.haul = 300; Game.p.mult = 1.0; m0 = Game.p.money; main.sub.hurt(500, "breach"); await run(.3); ok(Game.p.haul == 0 and Game.p.money < m0 and main.report.lost == 300, "a lost boat loses the haul"); ok(Engine.time_scale > .9, "time runs normally again")
+func tap_hold(a: String) -> void: press(a); await run(.05); press(a, false); await run(.02)
 
 func play_view() -> void:
 	var k := "drop"
@@ -470,6 +485,9 @@ func play_view() -> void:
 	seed(3); main.begin(); main.cast_off(); main.hud.toasts.clear(); Game.p.tallies.drop = 1
 	if k == "seeds": await run(1.2); main.hud.toasts.clear(); press("move_right"); await run(1.6); main.hud._place_life = 0; await shot("pv_seeds"); return
 	if k == "rank": Game.gain(60); main.pause_with("rank"); await shot("pv_rank"); return
+	if k == "report": Game.p.haul = 412; Game.p.mult = 2.3; Game.p.best = 300; Game.land([{"uid": "a", "item": "mail"}]); main.dock(); await run(2.5); await shot("pv_report"); return
+	if k == "dash": await put(Vector2(100, -12)); main.hud.toasts.clear(); Game.p.haul = 240; Game.p.mult = 2.4; for i in 4: var q: Drone = main.calls._drone(main.sub.planar() + Vector2(7 + i * 3, 2.0 * (i % 3) - 1), Vector2.INF, i == 2); q.chase = true
+	if k == "dash": main.sub.face_dir = 1; await tap_hold("boost"); main.sub.safe = .7; await shot("pv_dash"); return
 	await put(Vector2(100, -12)); for i in 30: if main.calls.start(k): break
 	var c: Calls = main.calls; if c.on.is_empty(): print("FAIL no call"); return
 	await put((c.on.at if k != "drop" else c.on.at - Vector2(0, 3)) + Vector2(-8, 1)); main.hud.toasts.clear(); main.sub.hull = 100; main.hud._place_life = 0

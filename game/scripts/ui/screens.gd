@@ -64,7 +64,7 @@ func _confirm() -> void:
 func _pause() -> void:
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
 	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
-	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow costs 10% of your credits.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
+	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow loses half of this dive's haul.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
 
 ## A new rank: one of three, now.
 func _rank() -> void:
@@ -78,6 +78,25 @@ func _rank() -> void:
 		var c := VBoxContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.offset_left = 22; c.offset_right = -22; c.offset_top = 20; c.offset_bottom = -18; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_theme_constant_override("separation", 14); b.add_child(c)
 		var tl := Style.label(q[0], 33, Style.CYAN); var tx := Style.label(q[1], 22, Style.TEXT, 316); tx.size_flags_vertical = Control.SIZE_EXPAND_FILL; var pips := Style.label("Level %d of %d" % [n + 1, Game.PERK_MAX], 22, Style.AMBER)
 		for l in [tl, tx, pips]: l.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(l)
+
+## Payday: what the dive made, what it buys, and straight back out.
+func _report() -> void:
+	var r: Dictionary = main.report; var v := panel(Vector2(1000, 0), Vector2(.62, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Dive report", 44, Style.AMBER); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label("Rank %d" % Game.p.rank, 33, Style.DIM))
+	var rows: Array = []
+	for q in r.lines: rows.append(_line(v, q[0], "+" + Style.money(q[1]), Style.TEXT, 22))
+	if r.lost: rows.append(_line(v, "Lost on the way", "-" + Style.money(r.lost), Style.RED, 22))
+	if r.lines.is_empty() and not r.lost: v.add_child(Style.label("Nothing brought home this time.", 22, Style.DIM))
+	rows.append(_line(v, "Best dive yet" if r.best else "This dive", "+" + Style.money(r.total), Style.AMBER, 33)); rows.append(_line(v, "In the bank", Style.money(Game.p.money), Style.CYAN, 33))
+	if r.fresh.size(): rows.append(_line(v, "New contract%s: %s" % ["" if r.fresh.size() == 1 else "s", ", ".join(r.fresh)], "", Style.TEAL, 22))
+	if not r.shown:         # count it out, one line at a time
+		r.shown = true; var tw := create_tween()
+		for q in rows: q.modulate.a = 0; tw.tween_interval(.22); tw.tween_callback(func(): Sfx.play("coin", .5, 1.0 + .12 * rows.find(q))); tw.tween_property(q, "modulate:a", 1.0, .08)
+	var l: Array = Data.upgrades.keys().filter(func(u): return not u in Game.p.upgrades and (not Data.upgrades[u].has("needs") or Data.upgrades[u].needs in Game.p.upgrades)); l.sort_custom(func(a, b): return Data.upgrades[a].price < Data.upgrades[b].price)
+	for u in l.slice(0, 3): var d: Dictionary = Data.upgrades[u]; _card(v, d.name, d.desc, "" if Game.p.money >= d.price else "%s to go" % Style.money(int(d.price) - int(Game.p.money)), Style.money(d.price), func(): if Game.buy_upgrade(u): Sfx.play("discover", .6); main.refit(); Game.save(); open("report"), Game.p.money < d.price)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); v.add_child(h); var go := Style.button("Dive again", main.cast_off); go.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); h.add_child(go); h.add_child(Style.button("Into the harbour", func(): open("harbour"))); _first = go
+
+func _line(v: Control, a: String, b: String, col: Color, sz: int) -> Control:
+	var h := HBoxContainer.new(); v.add_child(h); var q := Style.label(a, sz, col); q.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(q); h.add_child(Style.label(b, sz, col)); return h
 
 func _options() -> void:
 	var v := panel(Vector2(1120, 0)); v.add_child(Style.label("Options", 33)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 40); v.add_child(h)

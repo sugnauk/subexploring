@@ -51,9 +51,10 @@ func _depth(sub: Submarine) -> void:
 	draw_rect(Rect2(a.x - 4, a.y, 9, 20), c); draw_colored_polygon(PackedVector2Array([a + Vector2(-14, 17), a + Vector2(15, 17), a + Vector2(.5, 34)]), c)
 	txt(Vector2(92, 70), s, 44, Style.TEXT if not over else (Style.RED if fmod(Time.get_ticks_msec() / 400.0, 2) < 1 else Style.TEXT))
 	_cells(Vector2(36, 96), sub.battery / float(sub.def.battery), Style.TEAL if sub.battery > sub.def.battery * .2 else Style.AMBER)
-	var y := 132.0; var rk := "Rank %d" % Game.p.rank; plate(Rect2(28, y - 4, 240, 62)); txt(Vector2(38, y + 18), rk, 22, Style.TEXT); _bar(Vector2(50 + width(rk, 22), y + 4), float(Game.p.xp) / Game.need(), Style.AMBER); y += 28
-	txt(Vector2(38, y + 18), Style.money(Game.p.money), 22, Style.AMBER); if main.seeds.chain > 2: txt(Vector2(256 - width("x%d" % main.seeds.chain, 22), y + 18), "x%d" % main.seeds.chain, 22, Color("ffe58a"))
-	y += 38
+	var y := 132.0; var rk := "Rank %d" % Game.p.rank; plate(Rect2(28, y - 4, 240, 82)); txt(Vector2(38, y + 18), rk, 22, Style.TEXT); _bar(Vector2(50 + width(rk, 22), y + 4), float(Game.p.xp) / Game.need(), Style.AMBER); y += 28
+	var hot: float = Game.p.mult; var mc := Style.TEXT if hot < 2 else (Style.AMBER if hot < 3.5 else Style.RED); txt(Vector2(38, y + 18), "+" + Style.money(Game.p.haul), 22, Style.AMBER); if hot > 1.0: var ms := "x%.1f" % hot; txt(Vector2(256 - width(ms, 33), y + 22), ms, 33, mc)
+	for i in int(sub.def.dash): var k := clampf(sub.dashes - i, 0, 1); var q := Rect2(38 + i * 34, y + 32, 28, 9); draw_rect(q, Color(.03, .12, .20, .9)); draw_rect(Rect2(q.position, Vector2(28 * k, 9)), Style.CYAN if k >= 1 else Color(Style.CYAN, .4))
+	y += 58
 	if sub.oxygen < 60: txt(Vector2(38, y + 16), "O2", 22, Style.DIM); _bar(Vector2(74, y + 2), sub.oxygen / 100, Style.CYAN if sub.oxygen > 25 else Style.RED); y += 28
 	if sub.hull < 99.5 or _hull_show > 0: txt(Vector2(38, y + 16), "HULL", 22, Style.DIM); _bar(Vector2(98, y + 2), sub.hull / 100, Style.AMBER if sub.hull > 30 else Style.RED); y += 28
 	if sub.silent: txt(Vector2(38, y + 18), "SILENT RUNNING", 22, Style.CYAN); y += 28
@@ -99,6 +100,9 @@ func _radar(sub: Submarine, c: Vector2) -> void:
 ## What can be taken twinkles; gains float up from where they were made.
 func _glints(sub: Submarine) -> void:
 	var v: PixelView = main.view; var t := Time.get_ticks_msec() * .001
+	if sub.safe > 0:       # a dash leaves the water torn behind it
+		var d := sub.velocity().normalized(); var k := clampf(sub.safe / .42, 0, 1); var tail: Vector2 = sub.planar() - d * sub.rig.length * .45
+		for i in 7: var o := d.orthogonal() * (i - 3) * .42; var a := v.world_to_screen(tail + o - d * absf(i - 3) * .3); var b := v.world_to_screen(tail + o - d * (7.5 - absf(i - 3) * 1.1) * k); var n := (b - a).orthogonal().normalized() * (5.5 - absf(i - 3) * .9); draw_colored_polygon(PackedVector2Array([a + n, a - n, b]), Color(.85, .98, 1.0, .7 * k))
 	for l: Loot in main.salvage.live.values():
 		if l.bagged or l.held or l.plan().distance_to(sub.planar()) > 30: continue
 		var k := pow(maxf(sin(t * 2.2 + l.position.x), 0), 6.0); if k < .05: continue

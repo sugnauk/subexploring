@@ -14,6 +14,7 @@ var lunge := 0.0
 var ram := false                # this one charges instead of shooting
 var post := Vector2.INF         # what it guards
 var gone := false
+var chase := false              # sent after the haul: never loses the scent
 var _t := 0.0
 var _side := 1.0
 var _face := 1.0
@@ -37,13 +38,15 @@ func hit(d: float, push: Vector2) -> void:
 func shock(sec: float) -> void: stun = maxf(stun, sec); wind = -1.0; lunge = 0.0
 
 func _break() -> void:
-	gone = true; Game.puff.emit(at, 1.2); Game.thump.emit(.35); Sfx.play("thud", .8, .8); Sfx.play("jet", .3, 1.4); main.seeds.burst(at, 5 + (3 if ram else 0)); Game.gain(8); Game.tally("drone")
+	gone = true; Game.puff.emit(at, 1.2); Game.thump.emit(.35); Sfx.play("thud", .8, .8); Sfx.play("jet", .3, 1.4); main.seeds.burst(at, 5 + (3 if ram else 0)); Game.gain(8); Game.earn(12 + int(s_depth() * .1)); Game.heat(.1); main.sub.dashes += 1.0; main.freeze(70); Game.tally("drone")
 	_halo.visible = false; _eye.set_shader_parameter("glow", 0.0); var t := create_tween().set_parallel(); t.tween_property(self, "position", position + Vector3(vel.x * .3, -9, -1), 2.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD); t.tween_property(self, "rotation:z", 2.4 * _side, 2.6); t.chain().tween_callback(queue_free)
+
+func s_depth() -> float: return Data.depth_of(at.y)
 
 func step(dt: float) -> void:
 	if gone: return
 	_t += dt; stun -= dt; cool -= dt; var s: Submarine = main.sub; var pos := s.planar(); var to := pos - at; var d := to.length(); var dir := to / maxf(d, .01); var want := Vector2.ZERO; var speed := 6.5
-	var angry := d < 26.0 and not s.docked and (post == Vector2.INF or pos.distance_to(post) < 40.0)
+	var angry := (chase or d < 26.0) and not s.docked and (post == Vector2.INF or pos.distance_to(post) < 40.0)
 	if stun > 0: want = Vector2(0, -.12)
 	elif lunge > 0: lunge -= dt; want = vel.normalized(); speed = 19.0
 	elif wind >= 0:
@@ -67,7 +70,7 @@ func step(dt: float) -> void:
 	# hulls meeting: at speed you win, otherwise it does
 	if d < s.rig.length * .5 + .9:
 		var rel := (s.velocity() - vel).dot(-dir)
-		if s.velocity().length() > 11.0 and lunge <= 0: hit(3.0 + Game.perk("ram"), s.velocity() * .8); s.linear_velocity *= .7; Game.thump.emit(.3)
+		if s.safe > 0 or s.velocity().length() > 11.0 and lunge <= 0: hit(3.0 + 2.0 * Game.perk("ram"), s.velocity() * .8); s.linear_velocity *= 1.0 if s.safe > 0 else .7; Game.thump.emit(.3)
 		elif cool_hit <= 0 and (lunge > 0 or rel > 6): cool_hit = 1.0; lunge = 0.0; s.hurt(12.0, "collision"); s.linear_velocity += Vector3(dir.x, dir.y, 0) * 7.0; vel = -dir * 6.0
 	cool_hit -= dt; _pose(dt, dir if angry else vel.normalized())
 var cool_hit := 0.0

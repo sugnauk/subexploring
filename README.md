@@ -8,7 +8,7 @@ Built with Godot 4.7 (Forward+), GDScript and Blender. Open `game/project.godot`
 
 | | Keyboard and mouse | Pad |
 |---|---|---|
-| Move / boost / brake | WASD / Shift / Space | Left stick / RT / LT |
+| Move / dash (tap) and boost (hold) / brake | WASD / Shift / Space | Left stick / RT / LT |
 | Aim | Mouse | Right stick |
 | Trim | Q, E | LB, RB |
 | Camera / shoot / hold focus | C / LMB / RMB | D-pad up / A / X |
@@ -22,7 +22,7 @@ Built with Godot 4.7 (Forward+), GDScript and Blender. Open `game/project.godot`
 | In the aquarium: walk / run / use desk or door | A D / Shift / F | Left stick / RT / B |
 | Chart / journal / pause | M / J / Esc | Back / pause menu / Start |
 
-On every dive: gather sunseeds, and answer the calls that come in (supply drops, distress calls, buoy runs, buried strongboxes, pictures wanted). Everything earns rank, and each rank gives a permanent perk.
+On every dive: gather sunseeds, and answer the calls that come in (supply drops, distress calls, buoy runs, buried strongboxes, pictures wanted). What you gather is a haul: it is banked, with its multiplier, only when you get home. From x2 Harrow comes after it. Everything earns rank, and each rank gives a permanent perk.
 
 The aquarium is a tab at the harbour. Buy the Specimen Bell in the Workshop to stock it.
 

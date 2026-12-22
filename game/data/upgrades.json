@@ -1,4 +1,20 @@
 {
+ "dash": {
+  "name": "Spare Dash Cell",
+  "desc": "One more dash before the cells need a breath.",
+  "price": 350,
+  "stat": {
+   "dash_add": 1
+  }
+ },
+ "twin": {
+  "name": "Twin Arc Coil",
+  "desc": "Two bolts for every one, side by side.",
+  "price": 600,
+  "stat": {
+   "twin": 1
+  }
+ },
  "plating_1": {
   "name": "Pressure Plating I",
   "desc": "Rated depth +80 m. Opens the upper Drop.",

@@ -1,5 +1,13 @@
 # Development log
 
+## One loop, worth repeating
+Feedback: plenty to do, still hard to make fun. So no new activities; the loop under them changed.
+- Dash (`Submarine._dash`): tap boost. Untouchable for .42 s, breaks drones, slips darts. Drones and seeds give dashes back, so good flying keeps it going.
+- Haul (`Game.earn`, `heat`, `bank`): dive earnings are promised, not paid. The multiplier (to x5) climbs with every success. From x2 `Calls._harrow` sends drones that chase. Lost with the boat, halved by a tow.
+- Payday (`Screens._report`): banks, publishes, sells and reports in one go, offers the three cheapest upgrades, then "Dive again". Contracts are topped up to three.
+- Playtest: `play_loop`. `main.quiet` scenarios still dock straight into the harbour tabs.
+- Not verified: whether it is fun. That needs people playing it.
+
 ## Something to do on every dive
 - `scripts/play/seeds.gd`: sunseeds. About 370 strings laid along walls and tunnels and through open water from the world seed, drawn in one MultiMesh. They pay credits and battery, more in a chain, and regrow after two days.
 - `scripts/play/calls.gd`: live events, one at a time, placed only where the boat can sail at its rated depth (`Nav.route`). Supply drop, distress call, buoy run, buried strongbox, picture wanted. Contracts with goal type `tally` count them. No calls start near a boss.

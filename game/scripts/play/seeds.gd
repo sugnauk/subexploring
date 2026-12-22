@@ -52,7 +52,7 @@ func burst(at: Vector2, n: int) -> void:
 func worth(y: float) -> int: return int(ceil((4.0 + Data.depth_of(y) * .035) * (1.0 + mini(chain, 20) * .08) * (1.0 + .3 * Game.perk("rich"))))
 
 func _take(at: Vector2) -> void:
-	chain += 1; chain_t = 3.2; var v := worth(at.y); Game.p.money += v; main.sub.battery = minf(main.sub.battery + .8, main.sub.def.battery); Game.gain(1); main.hud.pop(at, "+%d" % v)
+	chain += 1; chain_t = 3.2; var v := worth(at.y); Game.earn(v); main.sub.dashes += .25; main.sub.battery = minf(main.sub.battery + .8, main.sub.def.battery); Game.gain(1); main.hud.pop(at, "+%d" % v)
 	Sfx.play("coin", .28, minf(1.0 + chain * .045, 2.1))
 
 func step(dt: float) -> void:
@@ -66,7 +66,7 @@ func step(dt: float) -> void:
 			if d < pull: p = p.move_toward(pos, dt * (6.0 + (pull - d) * 7.0)); q.pts[i] = p
 			if d < 1.8:
 				q.got[i] = true; _take(p)
-				if q.got.size() == q.pts.size(): q.off = true; Game.p.seeds[q.id] = Game.p.days; var bonus := int(worth(p.y) * 4); Game.p.money += bonus; Game.gain(5); main.hud.pop(p + Vector2(0, 1.4), "Whole string +%d" % bonus); Sfx.play("discover", .35, 1.3)
+				if q.got.size() == q.pts.size(): q.off = true; Game.p.seeds[q.id] = Game.p.days; var bonus := int(worth(p.y) * 4); Game.earn(bonus); Game.heat(.1); Game.gain(5); main.hud.pop(p + Vector2(0, 1.4), "Whole string +%d" % bonus); Sfx.play("discover", .35, 1.3)
 				continue
 			n = _put(n, p, i)
 	for q in loose:
