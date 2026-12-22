@@ -92,7 +92,7 @@ func step(dt: float) -> void:
 	t += dt; cool -= dt; var sub := eco.sub; var sp := sub.planar(); var inside := ARENA.has_point(sp) and not sub.docked
 	murk = move_toward(murk, 0.0, dt / 15.0); _heart(dt, sp)
 	var lit := sub.lights and sub.battery > 0; var flash := lit and not _was_lit; _was_lit = lit
-	var ping: bool = eco.pinged; eco.pinged = false
+	var ping: bool = eco.pinged
 	var quiet := sub.noise < .34
 	if state in ["reveal", "inspect", "display"]:
 		var d := plan() - sp; var glare := lit and d.x * sub.face_dir > 0 and d.length() < 20.0 and absf(d.y) < 2.0 + absf(d.x) * .34

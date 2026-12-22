@@ -95,7 +95,9 @@ FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)
 PLACES = {"vents": (1312, -383.9), "orchard": (1338, -480.5), "cavern": (715, -59), "vault": (1141.3, -233.3), "liner": (625, -149.2), "boiler": (672, -157.5), "hold": (718, -158.2), "trees": (806, -25.9), "kelp": (645, -16.4), "reef": (100, -12.6)}
 CINDER = (1272, 1402, -331, -215)          # Mount Cinder: the painted mountain and its smoke, in open water (life/young_volcano.gd)
 def cinder(x, y, m=0.0): return (x > CINDER[0] - m) & (x < CINDER[1] + m) & (y > CINDER[2] - m) & (y < CINDER[3] + m)
-def rooms(x, y): return U(halls(x, y), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for k, (cx, cy) in PLACES.items() if k != "cavern"])
+CHAMBER = (1384, -382)          # the magma chamber: a painting three screens wide (life/magma_chamber.gd)
+def chamber(x, y, m=0.0): return (np.abs(x - CHAMBER[0]) < 35 + m) & (np.abs(y - CHAMBER[1]) < 20 + m)
+def rooms(x, y): return U(halls(x, y), box(x, y, 1351, -400.6, 1417, -364, 3), cap(x, y, [(1366, -342), (1368, -353), (1373, -368)], [4.8, 4.8, 5.4]), cap(x, y, [(1412, -378), (1428, -377), (1446, -379)], [5.4, 5, 5.6]), *[box(x, y, cx - 19, cy - 10.5, cx + 18.7, cy + 10.3, 1.6) for k, (cx, cy) in PLACES.items() if k != "cavern"])
 def halls(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
     return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459.6 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
@@ -136,6 +138,7 @@ def sealed(x, y):
     bore = np.clip((3 - tunnels(x, y)) / 4, 0, 1) * np.clip(rooms(x, y) / 9, 0, 1) * s(600, 612, x)
     out = np.maximum.reduce([cave, hall, tube, pit, moon, court, narrows, bore])
     for cx, cy in PLACES.values(): out = out * np.clip(np.maximum(np.abs(x - cx) - 20, np.abs(y - cy) - 12) / 3, 0, 1)          # a painting is its own rear wall
+    out = out * np.clip(np.maximum(np.abs(x - CHAMBER[0]) - 34, np.abs(y - CHAMBER[1]) - 19) / 3, 0, 1)
     return out
 
 
@@ -187,7 +190,7 @@ def back(x, y):
     for cx, cy, rx, ry in ((213, -20, 36, 16), (334, -76, 30, 34), (OX - 16.5, OY - 7.2, 3.4, 2.4), (715, -62, 50, 20), (800, -72, 44, 24), (640, -62, 46, 24), (910, -68, 100, 14), (1166, -226, 58, 22), (1340, -338, 60, 9)):
         b = np.maximum(b, .42 - .32 * np.clip(ell(x, y, cx, cy, rx, ry) / 5, 0, 1))
     for cx, cy in PLACES.values(): b = np.where((np.abs(x - cx) < 23) & (np.abs(y - cy) < 14), -.55, b)          # walls draw back behind a painting
-    b = np.where(cinder(x, y, 2), -.55, b)
+    b = np.where(cinder(x, y, 2) | chamber(x, y, 1.5), -.55, b)
     return b
 
 
@@ -228,6 +231,7 @@ LANDMARKS = [
     dict(id="boiler_room", name="The Boiler Room", x=672, y=-157, r=18),
     dict(id="engine_hold", name="The Engine Hold", x=718, y=-158, r=18),
     dict(id="young_cone", name="The Lava Arch", x=1298, y=-280, r=14),
+    dict(id="magma", name="The Magma Chamber", x=1384, y=-380, r=22),
     dict(id="orchard", name="The Glass Orchard", x=1338, y=-480, r=19),
     dict(id="vents", name="The Lantern Vents", x=1312, y=-384, r=19),
     dict(id="ribbon", name="Ribbon Deep", x=1130, y=-452, r=32),
@@ -240,6 +244,7 @@ def zone(x, y):
     if 590 < x < 1100 and y < -164 and not (x > 1062 and y > -232): return "fleet" if y > -306 else "anvil"
     if 1030 < x < 1236 and y < -330: return "anvil" if y > -388 else "nave"
     if 1286 < x < 1338 and -400 < y < -368: return "midnight"
+    if 1342 < x < 1428 and -404 < y < -355: return "volcano"
     if 1230 <= x < 1434 and y < -390: return "nave"
     if 600 < x < 1002:
         if y < -38: return "cavern"
@@ -266,6 +271,7 @@ def clear(kind, x, y, z):
     for cx, cy in PLACES.values():
         if abs(x - cx) < 21.5 + max(z, 0) and abs(y - cy) < 13 + max(z, 0) * 2: return True
         if kind[:4] in ("kelp", "tree") and abs(x - cx) < 23 and cy - 32 < y < cy + 13: return True         # nothing tall grows up into one from below
+    if chamber(x, y, 1) or 1358 < x < 1382 and -368 < y < -346 and z > .5: return True          # the shaft down to it stays in plain sight
     if cinder(x, y, 1) and not (x < 1300 and z > -2.4 and z < 1.5): return True          # only the ledges under the arch are planted
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
@@ -319,7 +325,7 @@ HERO = [
 ]
 
 
-DRESS.update(Q.DRESS); HERO = [p for p in HERO + Q.PLACE if not any(abs(p[1] - cx) < 21 and abs(p[2] - cy) < 13 for cx, cy in PLACES.values()) and not (cinder(p[1], p[2]) or p[1] in (1262, 1284, 1282))]
+DRESS.update(Q.DRESS); HERO = [p for p in HERO + Q.PLACE if not any(abs(p[1] - cx) < 21 and abs(p[2] - cy) < 13 for cx, cy in PLACES.values()) and not (cinder(p[1], p[2]) or chamber(p[1], p[2], 1) or p[1] in (1262, 1284, 1282))]
 
 
 def arch_a(x, y):   # hanging double arch, reference 1 left background (traced from the painting)

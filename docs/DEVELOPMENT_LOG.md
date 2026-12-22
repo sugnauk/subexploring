@@ -1,5 +1,12 @@
 # Development log
 
+## The magma chamber
+
+- A hollow under Mount Cinder, 66 m by 37 m, reached down a shaft from the lava tubes or through a passage from Midnight Canyon. `art/paint/chamber.py` lays it from the lobes, ledges, fire and crystals of the painted volcano; no new painting was needed.
+- `life/magma_chamber.gd`: rest 15 s, a 4 s warning, an 11 s tide. Two columns of fire stand on the rising melt, the first where the boat was when the warning began, and small flames mark both spots beforehand. The melt throws a boat upward rather than holding it.
+- Each vent opened lowers the next tide by about a quarter. With all three open the lake sleeps for good and the heart can be taken. All of it is saved.
+- Fixed on the way: the Emperor cleared the sonar flag as he read it, so anything updated after him near Midnight Canyon never heard a ping.
+
 ## Mount Cinder
 
 - The painted volcano was one screen in a small cave, next to a plain modelled cone. They are now one place: 17 painting pixels to the metre instead of 43, in open water.

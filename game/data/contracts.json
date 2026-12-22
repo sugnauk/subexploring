@@ -513,5 +513,19 @@
   "needs": "banks",
   "at": "coral_trees",
   "do": "Learn about the eagle ray"
+ },
+ "magma_heart": {
+  "title": "What the Mountain Is For",
+  "who": "Dr. Sena Okafor, volcanologist",
+  "text": "There is a room under the mountain. My instruments say three of its vents are plugged, which is why it keeps throwing things. Open them and it should settle. My instruments also say there is something in the middle with a heartbeat. I have had them recalibrated twice.",
+  "goal": {
+   "type": "research",
+   "of": "magma_heart",
+   "count": 3
+  },
+  "reward": 17000,
+  "needs": "young_cone",
+  "at": "magma",
+  "do": "Learn about the Heart of Cinder"
  }
 }

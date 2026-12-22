@@ -2065,5 +2065,48 @@
    645,
    -16.4
   ]
+ },
+ "magma_heart": {
+  "name": "The Heart of Cinder",
+  "sci": "Cor montis",
+  "family": "Not an animal",
+  "desc": "A crystal the height of a man, standing in the melt beneath the mountain, glowing with a pulse of eleven seconds. The society has given up arguing and simply opened a page.",
+  "y": [
+   -383,
+   -381
+  ],
+  "x": [
+   1383,
+   1385
+  ],
+  "rarity": "epic",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 190,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Pressure",
+  "tips": "Straight down from the lava tubes under Mount Cinder. The melt rises and falls. Rise with it, and let the pressure out through the three plugged vents.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   1384,
+   -382
+  ]
  }
 }

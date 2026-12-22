@@ -15,6 +15,9 @@ const BOOK := {
 		"seams": {"gem": {"at": Vector2(1540, 505), "secs": 3.2, "items": ["amethyst", "amethyst"], "text": "Free the amethyst", "tale": "geode"}}, "grid": {"shoal": [24, 12]}},
 	"young_cone": {"art": "volcano", "at": Vector2(1321.2, -276.3), "act": "resting", "own": true,
 		"seams": {"crys_a": {"at": Vector2(170, 560), "secs": 2.4, "items": ["obsidian"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_b": {"at": Vector2(455, 770), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}, "crys_c": {"at": Vector2(215, 680), "secs": 2.4, "items": ["amethyst"], "text": "Work the crystal loose", "tale": "crystal"}}},
+	"magma_heart": {"art": "chamber", "at": Vector2(1384, -382), "act": "resting", "own": true,
+		"seams": {"plug_a": {"at": Vector2(250, 600), "secs": 5.0, "items": ["obsidian"], "text": "Lever the plug out of the vent", "tale": "vent"}, "plug_b": {"at": Vector2(1440, 520), "secs": 5.0, "items": ["obsidian"], "text": "Lever the plug out of the vent", "tale": "vent"}, "plug_c": {"at": Vector2(1090, 700), "secs": 6.0, "items": ["obsidian"], "text": "Lever the plug out of the vent", "tale": "vent"},
+			"heart": {"at": Vector2(836, 700), "secs": 4.0, "items": ["cinder_heart"], "text": "Lift the heart free", "tale": "heart"}}},
 	"doorkeeper": {"art": "vault", "at": Vector2(1141.3, -233.3), "act": "roaming",
 		"res": {"bits": ["shoal"], "face": 1, "beside": Vector2(70, -100), "speed": 260.0, "roam": [130.0, 30.0, .2], "glow": .0, "bends": [[Vector2(552, 284), Vector2(1, -.2), 90.0, .08, 1.1, 0.0], [Vector2(552, 284), Vector2(-1, .2), 90.0, .08, 1.1, 1.4]]}, "grid": {"shoal": [16, 8]}},
 	"deck_mackerel": {"art": "liner", "at": Vector2(625, -149.2), "act": "roaming", "drift": {"whale": [90.0, 14.0, .06]},
@@ -49,11 +52,12 @@ const REEF := Vector2(100, -12.6)             # the painted home reef (life/home
 const DEN := Vector2(85.55, -20.0)
 const DEN_Z := -3.2
 const CINDER := Rect2(1274, -330, 126, 104)          # the painted mountain
+const CHAMBER := Rect2(1348, -404, 72, 44)           # and the room beneath it
 static func den(p: Vector2) -> bool: return p.is_equal_approx(DEN)
 static func cast(id: String, p: Vector2) -> bool: return Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p) and (id == "octopus" and den(p) or id == "angelfish" and p.is_equal_approx(Vector2(106.0, -13.6)) or id == "turtle" and p.is_equal_approx(Vector2(110.5, -10.8)))
 static func owns(p: Vector2) -> bool:
 	if Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
-	if CINDER.has_point(p): return true
+	if CINDER.has_point(p) or CHAMBER.has_point(p): return true
 	for k in BOOK: if Rect2(BOOK[k].at - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
 	return false
 func names() -> Dictionary: return {"calm": book.get("act", "roaming"), "visiting": "investigating", "away": "fleeing"}

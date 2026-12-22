@@ -117,6 +117,7 @@ func _new_animal(id: String) -> Creature:
 		"purser": return EngineHold.new()
 		"ghost_ray", "cave_shoal", "deck_mackerel", "garden_ray", "kelp_dancer": return PaintedScene.new()
 		"young_cone": return YoungVolcano.new()
+		"magma_heart": return MagmaChamber.new()
 		"doorkeeper": return TideDoor.new()
 		"breaker": return Breaker.new()
 		"old_whale": return OldWhale.new()
