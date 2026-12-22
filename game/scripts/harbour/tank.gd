@@ -31,6 +31,13 @@ func setup(tid: String, pixels: Vector2i) -> void:
 	var snow := Fx.flakes(); snow.position = Vector3(at.x, at.y, 0); world.add_child(snow)
 	if id == "reef": eco.reef = HomeReef.new(); eco.add_child(eco.reef); eco.reef.raise(eco)          # the first tank is the painting too
 	stream.update_view(at, h, true)
+	if id == "midnight": _backdrop()
+
+## The midnight tank's cliffs as painted (art/paint/midnight.py). The real rock stays, unseen, so that the animals still know where they can go.
+func _backdrop() -> void:
+	stream.visible = false; var h := half(); var m := MeshInstance3D.new(); var q := QuadMesh.new(); var tex: Texture2D = load("res://art/animals/midnight_tank.png"); var k := maxf(h.x * 2.0 / tex.get_width(), h.y * 2.0 / tex.get_height()) * 1.01; var z := -11.0; var s := 45.0 / (45.0 - z - 2.5)          # undoes the way the sea draws distant things smaller and higher (world_warp)
+	q.size = Vector2(tex.get_width(), tex.get_height()) * k / s; m.mesh = q; m.position = Vector3(at.x, at.y - 1.5 * (1.0 - exp(z * .16)) / s, z); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/painted.gdshader"); mt.set_shader_parameter("art", tex); mt.set_shader_parameter("page", Vector2(tex.get_width(), tex.get_height())); mt.set_shader_parameter("day", 0.0); mt.set_shader_parameter("near", 1.0); m.material_override = mt; world.add_child(m)
 
 func half() -> Vector2: return Vector2(size * px.x / px.y, size) * .5
 func _exit_tree() -> void: if is_instance_valid(eco) and is_instance_valid(eco.sub): eco.sub.free()

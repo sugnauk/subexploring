@@ -43,6 +43,8 @@ One screen each, the size of the painting, cut into layers (`art/paint/place.py`
 | Kelp forest | 32 m | Done: two sea lions play round the boat, five starfish to find |
 | Home reef | 24 m | Done: painted Overlook; turtle, octopus and angelfish everywhere are cut from the painting |
 
+The giant squid, all eight submarines (`art/paint/squid.py`, `fleet.py`) and both painted aquarium tanks (`reef.py`, `midnight.py`) are cut from the paintings too, so everything painted so far is in the game.
+
 All seven painted animals are in. Not yet known: whether each encounter is fun and fairly pitched, which needs people playing.
 
 Built: course keeping (`sub/nav.gd`): a route through open water to the current contract, home or any point on the chart.

@@ -1,5 +1,12 @@
 # Development log
 
+## Painted squid, submarines and midnight tank
+
+- The squid keeps its behaviour. Its body is one cut-out that ripples, and ten arms are strips of painted arm drawn along the simulated curves. The painting ends at the frame, so the tail was extended.
+- The submarines are cut from the two line-ups. The modelled boats stay, unseen, as the frame that lamps, claw and cargo hang from. The pilot no longer turns their head: they are part of the picture.
+- A flat cut-out never turns fully edge on. It flips past its thinnest third.
+- Moon and violet crown jellyfish wear the painted jellyfish everywhere, not only in the tank.
+
 ## Painted places
 
 **The three sunlit paintings (coral trees, kelp, home reef).** They stand in open water, so `place.py` gained `sea`: the picture's sides break into grains instead of ending in a line. The home reef is scenery (`home_reef.gd`), not a resident, so the first contracts keep their real animals; `PaintedSkin` gives the turtle, octopus and angelfish cut-outs from the painting wherever they live, aquarium included. The octopus sits in the painted den, which has no collision of its own. Checked: logic, nav, places, aquarium, play_loop, dev, play, place_vents, and views in both renderers. Not checked: frame rate on a real graphics card.

@@ -3,6 +3,12 @@
 from cutter import *
 RND = np.random.default_rng(7)
 def tele(img, hole, r=5): return cv2.inpaint((np.clip(img, 0, 1) * 255).astype(np.uint8), nd.binary_dilation(hole, iterations=2).astype(np.uint8), r, cv2.INPAINT_TELEA).astype(np.float32) / 255
+def sprite(id, rgb, a, turn=False, pivot=None, bends=(), ppm=43.0, pad=4):
+    """One animal, facing right, for the living creatures (life/painted_skin.gd)."""
+    ys, xs = np.where(a > .5); y0, y1, x0, x1 = max(ys.min() - pad, 0), min(ys.max() + pad, H), max(xs.min() - pad, 0), min(xs.max() + pad, W); t = np.dstack([np.clip(bleed(rgb, a), 0, 1), np.clip(a, 0, 1)])[y0:y1, x0:x1]; px = pivot or ((x0 + x1) / 2, (y0 + y1) / 2); q = [px[0] - x0, px[1] - y0]; bb = [[b[0] - x0, b[1] - y0] + list(b[2:]) for b in bends]
+    if turn: t = t[:, ::-1]; w = x1 - x0; q[0] = w - q[0]; bb = [[w - b[0], b[1], -b[2]] + b[3:5] + [-b[5]] + b[6:] for b in bb]
+    d = os.path.join(ROOT, "game/art/animals"); os.makedirs(d, exist_ok=True); Image.fromarray((t * 255).astype(np.uint8)).save(os.path.join(d, id + ".png")); f = os.path.join(d, "animals.json"); import json; j = json.load(open(f)) if os.path.exists(f) else {}; j[id] = {"size": [int(x1 - x0), int(y1 - y0)], "pivot": [float(v) for v in q], "bends": [[float(v) for v in b] for b in bb]}; json.dump(j, open(f, "w"), indent=1)
+
 def smooth(img, hole, grain=.008, avoid=None):
     """Open water behind something removed: the surrounding colour drawn across the gap (pyramid fill)."""
     ok = ~nd.binary_dilation(hole, iterations=3); ok = (ok if avoid is None else ok & ~avoid).astype(np.float32); lv = [(img * ok[..., None], ok)]
