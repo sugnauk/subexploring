@@ -8,7 +8,8 @@ var cam: Camera3D
 var rect: ColorRect
 var size := 22.5              # metres visible vertically
 var pos := Vector2.ZERO       # unsnapped camera centre
-var internal_h := 360
+var internal_h := 540.0         # texels down the screen, set so each is a whole number of screen pixels
+var want_h := 540
 var _mat: ShaderMaterial
 
 func _init() -> void:
@@ -19,30 +20,40 @@ func _init() -> void:
 	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 260.0; cam.position.z = 60
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	vp.add_child(cam)
-	finish(cam)
+	_post = finish(cam, 1.0)
 	rect = ColorRect.new(); rect.set_anchors_preset(Control.PRESET_FULL_RECT); rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new(); _mat.shader = load("res://shaders/upscale.gdshader"); rect.material = _mat; add_child(rect)
 
 ## The full-screen pass every underwater camera carries.
-static func finish(c: Camera3D) -> void:
+static func finish(c: Camera3D, contour := 0.0) -> ShaderMaterial:
 	var q := MeshInstance3D.new(); var qm := QuadMesh.new(); q.mesh = qm; q.extra_cull_margin = 16384
-	var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/post3d.gdshader"); pm.render_priority = -100; q.material_override = pm
-	q.position.z = -30; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(q)
+	var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/post3d.gdshader"); pm.render_priority = -100; pm.set_shader_parameter("contour", contour)
+	if contour > 0.0: var i := Image.new(); i.load_png_from_buffer(FileAccess.get_file_as_bytes("res://world/solid.png")); pm.set_shader_parameter("rock", ImageTexture.create_from_image(i))
+	q.material_override = pm
+	q.position.z = -30; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(q); return pm
+
+## How strongly the sailing plane is picked out; painted set pieces keep their own light.
+var _post: ShaderMaterial
+var contour := 1.0
+func pick_out(k: float) -> void: contour = k; _post.set_shader_parameter("contour", k)
 
 func _ready() -> void:
 	_mat.set_shader_parameter("world", vp.get_texture())
-	_mat.set_shader_parameter("margin", Vector2(M, M))
 	get_viewport().size_changed.connect(_resize)
 	_resize()
 
 func _resize() -> void:
-	var w := get_viewport().get_visible_rect().size
-	vp.size = Vector2i(int(ceil(internal_h * w.x / w.y / 2.0)) * 2 + M * 2, internal_h + M * 2)
+	var q := fit(get_tree().root.size, want_h); internal_h = q.rows; vp.size = q.size; q.apply.call(_mat)
+
+## Buffer size and scale for a picture about `rows` texels high on a screen of this many real pixels.
+static func fit(win: Vector2i, rows: int) -> Dictionary:
+	var w := Vector2(maxi(win.x, 64), maxi(win.y, 64)); var k := maxf(roundf(w.y / rows), 1.0)
+	return {"rows": w.y / k, "size": Vector2i(int(ceil(w.x / k / 2.0)) * 2 + M * 2, int(ceil(w.y / k / 2.0)) * 2 + M * 2), "apply": func(m: ShaderMaterial): m.set_shader_parameter("screen", w); m.set_shader_parameter("zoom", k)}
 
 func set_internal_height(h: int) -> void:
-	internal_h = h; if is_inside_tree(): _resize()
+	want_h = h; if is_inside_tree(): _resize()
 
-func aspect() -> float: return float(vp.size.x - M * 2) / float(vp.size.y - M * 2)
+func aspect() -> float: return float(maxi(get_tree().root.size.x, 1)) / maxi(get_tree().root.size.y, 1)
 func half() -> Vector2: return Vector2(size * aspect(), size) * .5
 
 func place(center: Vector2, view_size: float) -> void:
@@ -50,7 +61,7 @@ func place(center: Vector2, view_size: float) -> void:
 	var texel := size / internal_h
 	var s := (center / texel).floor() * texel
 	cam.position = Vector3(s.x, s.y, 60)
-	cam.size = size + texel * M * 2
+	cam.size = texel * vp.size.y
 	var rem := (center - s) / texel
 	_mat.set_shader_parameter("scroll", Vector2(rem.x, -rem.y))
 	RenderingServer.global_shader_parameter_set("g_cam", cam.position)

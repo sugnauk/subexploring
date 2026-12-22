@@ -25,7 +25,7 @@ float cut_shade(vec3 w) {
 }
 void fragment() {
 	vec3 n = safe_n(FRONT_FACING ? wn : -wn);
-	vec3 p = (floor(wp * 14.0) + .5) / 14.0;
+	vec3 p = (floor(wp * 28.0) + .5) / 28.0;
 	vec3 c = COLOR.rgb;
 	float fine = noise3(p * 3.0 + 7.0);
 	if (stone > .5) {

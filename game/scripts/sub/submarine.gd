@@ -44,6 +44,7 @@ var _hit_cd := 0.0
 var _t := 0.0
 var _head_y := 0.0
 var _boost_cd := 0.0
+var cruise := 0.0             # 0..1: builds while boosting steadily through open water
 
 func setup(sub_id: String, d: Dictionary) -> void:
 	id = sub_id; def = d
@@ -110,26 +111,27 @@ func nose() -> Vector2: return to2(model.global_transform * Vector3(rig.bow, -.2
 static func to2(v: Vector3) -> Vector2: return Vector2(v.x, v.y)
 
 func _physics_process(dt: float) -> void:
-	_t += dt; _hit_cd -= dt; _boost_cd -= dt
+	var v0 := velocity(); _t += dt; _hit_cd -= dt; _boost_cd -= dt
 	var inp := Vector2.ZERO
 	if control and not docked and battery > 0.0:
 		inp = Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_down", "move_up")).limit_length()
 		trim = clampf(trim + Input.get_axis("rotate_left", "rotate_right") * dt * -.9, -.5, .5)
 		if is_zero_approx(Input.get_axis("rotate_left", "rotate_right")): trim = move_toward(trim, 0, dt * .25)
 	boosting = control and not docked and Input.is_action_pressed("boost") and inp.length() > .1 and battery > 4 and not silent
+	cruise = move_toward(cruise, 1.0 if boosting and v0.length() > 13.0 else 0.0, dt * (.5 if boosting and v0.length() > 13.0 else 2.0))
 	braking = control and Input.is_action_pressed("brake")
 	# motors spool: weight you can feel, but response starts on the first frame
-	throttle.x = move_toward(throttle.x, inp.x, dt * (3.6 if absf(inp.x) > absf(throttle.x) or inp.x * throttle.x < 0 else 2.4))
-	throttle.y = move_toward(throttle.y, inp.y, dt * 2.8)
+	throttle.x = move_toward(throttle.x, inp.x, dt * (5.0 if absf(inp.x) > absf(throttle.x) or inp.x * throttle.x < 0 else 2.4))
+	throttle.y = move_toward(throttle.y, inp.y, dt * 4.4)
 	if absf(inp.x) > .15: face_dir = 1 if inp.x > 0 else -1
 	facing = move_toward(facing, face_dir, dt * float(def.turn))
 	var v := velocity(); var rel := v - current
-	var power: float = def.thrust * (def.boost if boosting else 1.0) * (.42 if silent else 1.0)
+	var power: float = def.thrust * (def.boost * (1.0 + cruise * .7) if boosting else 1.0) * (.42 if silent else 1.0)
 	var ax := Vector2.RIGHT.rotated(rotation.z)
 	var f := ax * throttle.x * power + Vector2.UP * -1.0 * throttle.y * power * float(def.vertical)
 	# anisotropic hull drag: slips along its axis, resists sideways; brake flares it
 	var along := ax * rel.dot(ax); var side := rel - along
-	var br := 3.2 if braking else 1.0
+	var br := 4.6 if braking else 1.0
 	f -= (along * (def.drag_lin + def.drag_quad * along.length()) + side * (def.drag_lin * 1.7 + def.drag_quad * 1.5 * side.length())) * br
 	f.y += sin(_t * .9) * mass * .06    # breathing buoyancy
 	if position.y > -1.6: f.y -= (position.y + 1.6) * mass * 14.0 + maxf(v.y, 0) * mass * 2.0
@@ -141,7 +143,7 @@ func _physics_process(dt: float) -> void:
 	_systems(dt, inp)
 
 func _systems(dt: float, inp: Vector2) -> void:
-	var use := .05 + inp.length() * (.16 if silent else .30) + (1.6 if boosting else 0.0) + (.16 if lights else 0.0)
+	var use := .05 + inp.length() * (.16 if silent else .30) + (.75 if boosting else 0.0) + (.16 if lights else 0.0)
 	if docked: battery = minf(battery + dt * 25, def.battery); oxygen = minf(oxygen + dt * 30, 100)
 	else:
 		battery = maxf(battery - use * dt, 0); oxygen = maxf(oxygen - dt * float(def.o2_use), 0)
@@ -166,7 +168,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		if imp > 2.4:
 			_hit_cd = .35
 			Game.puff.emit(to2(st.get_contact_collider_position(i)), clampf(imp / 6.0, .3, 1.5))
-			if imp > 5.0: hurt.call_deferred((imp - 5.0) * 2.2, "collision")
+			if imp > 9.0: hurt.call_deferred((imp - 9.0) * 1.3, "collision")
 			else: bumped.emit.call_deferred(0.0)
 			break
 

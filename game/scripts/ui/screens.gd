@@ -71,8 +71,8 @@ func _options() -> void:
 	var l := VBoxContainer.new(); l.custom_minimum_size.x = 460; h.add_child(l)
 	for o in [["master", "Volume"], ["music", "Music"], ["sfx", "Effects"], ["shake", "Camera shake"]]:
 		l.add_child(Style.label(o[1], 22, Style.DIM)); var s := HSlider.new(); s.max_value = 1; s.step = .05; s.value = Settings.v[o[0]]; s.custom_minimum_size.y = 24; s.value_changed.connect(func(x): Settings.set_opt(o[0], x)); l.add_child(s)
-	var res := {360: "Pixel detail: authentic (360)", 540: "Pixel detail: fine (540)", 720: "Pixel detail: ultra (720)"}
-	l.add_child(Style.button(res[int(Settings.v.res)], func(): var k := res.keys(); Settings.set_opt("res", k[(k.find(int(Settings.v.res)) + 1) % 3]); open("options")))
+	var res := {360: "Pixels: chunky (fastest)", 540: "Pixels: fine", 720: "Pixels: finest"}
+	l.add_child(Style.button(res[int(Settings.v.px)], func(): var k := res.keys(); Settings.set_opt("px", k[(k.find(int(Settings.v.px)) + 1) % 3]); open("options")))
 	for o in [["fullscreen", "Fullscreen"], ["shadows", "Sun shadows"], ["vsync", "VSync"], ["guide", "Course lights"]]: l.add_child(Style.button("%s: %s" % [o[1], "on" if Settings.v[o[0]] else "off"], func(): Settings.set_opt(o[0], not Settings.v[o[0]]); open("options")))
 	var r := VBoxContainer.new(); h.add_child(r); r.add_child(Style.label("Controls (select, then press a key)", 22, Style.DIM)); var g := scroller(r, Vector2(560, 540))
 	for a in Settings.ACTIONS:

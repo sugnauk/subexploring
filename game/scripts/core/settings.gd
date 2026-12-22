@@ -11,7 +11,7 @@ const ACTIONS := {
 	"equipment": ["Next tool", KEY_TAB, JOY_BUTTON_DPAD_RIGHT, null, 0], "inventory": ["Cargo hold", KEY_I, null, null, 0],
 	"camera": ["Camera", KEY_C, JOY_BUTTON_DPAD_UP, null, 0], "lights": ["Headlights", KEY_L, JOY_BUTTON_DPAD_LEFT, null, 0], "silent": ["Silent running", KEY_X, JOY_BUTTON_DPAD_DOWN, null, 0], "course": ["Next course", KEY_N, null, null, 0], "map": ["Chart", KEY_M, JOY_BUTTON_BACK, null, 0], "journal": ["Research journal", KEY_J, null, null, 0],
 	"zoom_in": ["Zoom in", -MOUSE_BUTTON_WHEEL_UP, JOY_BUTTON_RIGHT_STICK, null, 0], "zoom_out": ["Zoom out", -MOUSE_BUTTON_WHEEL_DOWN, JOY_BUTTON_LEFT_STICK, null, 0], "pause": ["Pause", KEY_ESCAPE, JOY_BUTTON_START, null, 0]}
-var v := {"master": .9, "music": .6, "sfx": .9, "res": 360, "shake": .6, "fullscreen": false, "shadows": true, "vsync": true, "guide": true}
+var v := {"master": .9, "music": .6, "sfx": .9, "px": 540, "shake": .6, "fullscreen": false, "shadows": true, "vsync": true, "guide": true}
 var keys := {}
 var using_pad := false
 

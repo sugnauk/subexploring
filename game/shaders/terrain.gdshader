@@ -18,7 +18,7 @@ float cut_shade(vec3 w) {
 }
 void fragment() {
 	vec3 n = safe_n(wn);
-	vec3 p = (floor(wp * 14.0) + .5) / 14.0;            // texture lives on a world-space pixel grid
+	vec3 p = (floor(wp * 28.0) + .5) / 28.0;            // texture lives on a world-space pixel grid
 	float ao = COLOR.r, rk = smoothstep(.35, .6, COLOR.g);
 	// --- stone: jointed blocks, each with its own tone, chiselled patches and lit chips
 	vec3 q = p + vec3(noise3(p * .22), noise3(p * .22 + 9.0), noise3(p * .22 + 19.0)) * 1.4;

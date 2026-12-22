@@ -372,7 +372,7 @@ func hall_view() -> void:
 	get_viewport().get_texture().get_image().save_png("%s/hv_%s.png" % [dir, v])
 
 func one() -> void:
-	main.begin(); main.cast_off(); await put(Vector2(93, -11)); await run(1.5); await shot("res"); Settings.v.res = 720; main._apply_settings(); await shot("res720")
+	main.begin(); main.cast_off(); await put(Vector2(93, -11)); await run(1.5); await shot("res"); Settings.v.px = 720; main._apply_settings(); await shot("res720")
 
 func shops() -> void:
 	main.begin(); Game.p.money = 1240; Game.p.visited = ["gate", "kelp", "albatross", "trench"]; Game.land([{"uid": "a", "item": "mail"}, {"uid": "b", "item": "pearl"}, {"uid": "c", "item": "pearl"}, {"uid": "d", "item": "safe"}])
@@ -409,6 +409,12 @@ func nav() -> void:
 func nav_view() -> void:
 	main.begin(); await shot("nv_harbour"); main.cast_off(); await run(1.2); await shot("nv_start"); Game.toast.emit("x", "info"); main.hud.toasts.clear(); main.hud._place_life = 0; await put(Vector2(140, -13)); main.nav.follow("arch"); await run(1.0); await shot("nv_dive")
 	main.pause_with("map"); await run(.2); await shot("nv_map"); main.resume(); Game.p.visited = main.stream.index.landmarks.map(func(l): return l.id); Game.p.active = ["first_light", "voice", "hill", "marigold"]; main.nav.follow("voice"); main.pause_with("map"); await shot("nv_map_late"); main.resume(); await run(.4); await shot("nv_deep"); main.pause_with("pause"); await shot("nv_pause"); main.resume(); main.dock(); main.screens._tab = "Moorings"; main.screens.open("harbour"); await shot("nv_moor")
+
+## One quick picture of any spot: at=x,y
+func look() -> void:
+	var at := "140,-13"
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): at = x.substr(3)
+	var q := at.split(","); main.begin(); main.cast_off(); main.sub.def.max_depth = 99999.0; main.hud.toasts.clear(); await put(Vector2(float(q[0]), float(q[1]))); await run(.8); main.hud._place_life = 0; await shot("look_" + at.replace(",", "_"))
 
 func night() -> void:
 	main.begin(); main.cast_off(); main.mood.hour = 18.2; await put(Vector2(96, -12)); await run(1.5); await shot("14_dusk"); main.mood.hour = 23.0; await run(1); await shot("15_night")

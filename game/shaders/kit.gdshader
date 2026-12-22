@@ -15,7 +15,7 @@ void vertex() {
 	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
 }
 void fragment() {
-	vec3 n = safe_n(FRONT_FACING ? wn : -wn); vec3 p = (floor(lp * 14.0) + .5) / 14.0; vec3 c = COLOR.rgb; float em = 1.0 - COLOR.a, up = n.y, spec = 0.0;
+	vec3 n = safe_n(FRONT_FACING ? wn : -wn); vec3 p = (floor(lp * 28.0) + .5) / 28.0; vec3 c = COLOR.rgb; float em = 1.0 - COLOR.a, up = n.y, spec = 0.0;
 	float a = noise3(p * 1.5), b = noise3(p * 4.6 + 11.0), h = hash31(floor(p * 7.0));
 	int m = int(mid + .5);
 	if (m == 1) {

@@ -39,7 +39,7 @@ func _ready() -> void:
 	_load_world(); _place_sub(Vector2(99.5, -11.0)); to_title()
 
 func _apply_settings() -> void:
-	if view.internal_h != int(Settings.v.res): view.set_internal_height(int(Settings.v.res))
+	if view.want_h != int(Settings.v.px): view.set_internal_height(int(Settings.v.px))
 	mood.sun.shadow_enabled = Settings.v.shadows
 
 func _load_world() -> void:
@@ -221,15 +221,18 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 	elif cam_tool.on: want = cam_tool.center; size = cam_tool.size
 	else:
 		var v := sub.velocity(); var peek := (aim - pos).limit_length(14.0) * Vector2(.22, .16)
-		_look = _look.lerp(Vector2(sub.face_dir * 3.6 + v.x * .42, v.y * .5) + peek, clampf(dt * 1.5, 0, 1)); want = pos + _look
+		_look = _look.lerp(Vector2(sub.face_dir * 3.6 + clampf(v.x * .42, -8, 8), clampf(v.y * .45, -4, 4)) + peek, clampf(dt * 1.5, 0, 1)); want = pos + _look
 		var e := eco.emperor()
 		if e and e.veil < .97 and e.state != "flee" and pos.distance_to(e.plan()) < 62.0:
 			var low: bool = e.state == "lair"; size = maxf(size, 24.0 if low else 33.5); var h := size * view.aspect() * .5; want = pos + Vector2(clampf((e.pos.x - pos.x) * .54, -h + 9.0, h - 9.0), clampf((e.pos.y - pos.y) * .3, -6, 6)) + _look * .3
+		size += clampf((v.length() - 13.0) * .5, 0, 7)       # room to see ahead at speed
 		var gi := eco.giant_near(pos)
 		if gi and gi.veil < .9: size = maxf(size, gi.view_size); var h := size * view.aspect() * .5; var o := Vector2(gi.pos.x, gi.pos.y) + gi.frame - pos; want = pos + Vector2(clampf(o.x * gi.pin, -h + 9.0, h - 9.0), clampf(o.y * gi.pin, -size * .5 + 6.0, size * .5 - 6.0)) + _look * .25
+		view.pick_out(move_toward(view.contour, .001 if gi and gi.veil < .9 else 1.0, dt * .7))
 		for a in eco.active:       # pull back for giants
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
-	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
+	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); if absf(_size - size) < .12: _size = move_toward(_size, size, dt * .3)
+	if not paused: _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
 	var half := Vector2(_size * view.aspect(), _size) * .5; _cam.y = minf(_cam.y, .7 - half.y)
 	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); _cam.y = maxf(_cam.y, minf(stream.floor_y(_cam.x) + half.y - 5.0, .7 - half.y))
 	_kick = move_toward(_kick, 0, dt * 1.6); var sh: float = _kick * float(Settings.v.shake) * .5

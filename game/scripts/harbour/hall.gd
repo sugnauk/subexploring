@@ -37,7 +37,7 @@ var _wait: Array = []         # tanks still to be filled, out of sight
 func _init() -> void:
 	layer = 1; visible = false
 	vp = SubViewport.new(); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(vp)
-	rect = ColorRect.new(); rect.set_anchors_preset(Control.PRESET_FULL_RECT); rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/upscale.gdshader"); m.set_shader_parameter("margin", Vector2(2, 2)); m.set_shader_parameter("levels", 40.0); rect.material = m; add_child(rect)
+	rect = ColorRect.new(); rect.set_anchors_preset(Control.PRESET_FULL_RECT); rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/upscale.gdshader"); m.set_shader_parameter("levels", 40.0); m.set_shader_parameter("crisp", .25); rect.material = m; add_child(rect)
 
 func _ready() -> void:
 	(rect.material as ShaderMaterial).set_shader_parameter("world", vp.get_texture()); var im := Image.create(4, 4, false, Image.FORMAT_RGB8); _blank = ImageTexture.create_from_image(im)
@@ -95,10 +95,11 @@ func leave() -> void:
 	for t: Tank in tanks.values(): t.queue_free()          # a tank is a whole sea: only kept while someone is looking
 	tanks.clear()
 
-func pixels() -> int: return maxi(int(Settings.v.res), 540)
+var _rows := 540.0
+func pixels() -> float: return _rows
 func _resize() -> void:
-	var w := get_viewport().get_visible_rect().size; vp.size = Vector2i(int(ceil(pixels() * w.x / w.y / 2.0)) * 2 + 4, pixels() + 4)
-func aspect() -> float: return float(vp.size.x - 4) / float(vp.size.y - 4)
+	var q := PixelView.fit(get_tree().root.size, maxi(int(Settings.v.px), 540)); _rows = q.rows; vp.size = q.size; q.apply.call(rect.material)
+func aspect() -> float: return float(maxi(get_tree().root.size.x, 1)) / maxi(get_tree().root.size.y, 1)
 
 ## Brings the room in line with the book after any change.
 func refresh(only := "") -> void:

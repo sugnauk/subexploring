@@ -92,7 +92,7 @@ func _radar(sub: Submarine, c: Vector2) -> void:
 func _trail(sub: Submarine) -> void:
 	var n: Nav = main.nav; var v: PixelView = main.view
 	if n.goal.is_empty() or n.path.size() < 2: return
-	var end := v.world_to_screen(n.goal.at); var c := Style.RED if n.too_deep else Color("ffe58a"); var px := size.y / float(Settings.v.res)
+	var end := v.world_to_screen(n.goal.at); var c := Style.RED if n.too_deep else Color("ffe58a"); var px := size.y / 500.0
 	if not n.arrived and n.left < 60:
 		var r := 20.0 + 4 * sin(Time.get_ticks_msec() * .004); draw_arc(end, r, 0, TAU, 28, Color(0, .05, .12, .6), 9); draw_arc(end, r, 0, TAU, 28, c, 4); draw_rect(Rect2(end - Vector2(4, 4), Vector2(8, 8)), Color(c, .9))
 	if n.arrived: return

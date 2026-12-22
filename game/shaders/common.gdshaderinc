@@ -70,7 +70,7 @@ vec3 water_at(vec2 warped) {
 	vec3 c = mix(g_water_low.rgb, g_water_mid.rgb, smoothstep(-.32, .02, v));
 	return mix(c, g_water_top.rgb, smoothstep(.12, .52, v));
 }
-float fog_amount(float z) { return 1.0 - exp(-max(-z - 3.0, 0.0) * g_env.w); }
+float fog_amount(float z) { return max(1.0 - exp(-max(-z - 3.0, 0.0) * g_env.w), .40 * smoothstep(-3.2, -6.0, z)); } // a clear step back just behind the water you sail in
 float sun_at(float y) { return g_env.x * exp(min(y, 0.0) * .018); }
 // near silhouettes framing the shot
 float front_dark(float z) { return smoothstep(6.2, 8.5, z); }

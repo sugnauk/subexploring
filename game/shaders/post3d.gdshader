@@ -12,6 +12,9 @@ uniform sampler2D nrm : hint_normal_roughness_texture, filter_nearest;
 uniform float cam_far = 260.0;
 uniform float cam_near = 1.0;
 uniform float shafts = 1.0;
+uniform sampler2D rock : filter_linear, repeat_disable;   // open water around each point of the sailing plane
+uniform vec4 world_rect = vec4(0.0, -504.0, 1600.0, 512.0);
+uniform float contour = 0.0;
 uniform vec4 shaft_color : source_color = vec4(.60, 1., .72, 1.);
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
 float wz(vec2 uv) { return g_cam.z - (cam_near + (1.0 - textureLod(dep, uv, 0.0).r) * (cam_far - cam_near)); } // world z
@@ -28,7 +31,7 @@ void fragment() {
 	float z = wz(uv);
 	if (z < -190.0) c = water_at(g_cam.xy + vec2((uv.x - .5) * VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, .5 - uv.y) * g_size); // empty water shares the fog gradient
 	float zu = wz(uv + vec2(0, -px.y)), zd = wz(uv + vec2(0, px.y)), zl = wz(uv - vec2(px.x, 0)), zr = wz(uv + vec2(px.x, 0));
-	float nearfade = smoothstep(-34.0, -6.0, z) * (1.0 - front_dark(z));
+	float nearfade = smoothstep(-13.0, -4.0, z) * (1.0 - front_dark(z));
 	float edge = max(max(z - zd, z - zu), max(z - zl, z - zr));
 	float top = z - zu;
 	float ol = smoothstep(.5, 1.4, edge) * nearfade;
@@ -46,6 +49,18 @@ void fragment() {
 	float cv = dot(n - nn(uv + vec2(px.x, 0)), vec3(1, 0, 0)) + dot(n - nn(uv + vec2(0, -px.y)), vec3(0, -1, 0));
 	c *= 1.0 + clamp(cv, -1.0, 1.0) * -.10 * nearfade;
 #endif
+	// --- the wall you would touch: a drawn edge exactly where the rock is solid, lit where light falls on it
+	if (contour > 0.0) {
+		float per = 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y; vec2 w = g_cam.xy + (uv - .5) * vec2(1.0, -1.0) * VIEWPORT_SIZE * per; vec2 ru = (w - world_rect.xy) / world_rect.zw; ru.y = 1.0 - ru.y; vec2 h = vec2(.5) / world_rect.zw;
+		float cl = (texture(rock, ru).r * 255.0 - 128.0) / 40.0; vec2 g = vec2(texture(rock, ru + vec2(h.x, 0.0)).r - texture(rock, ru - vec2(h.x, 0.0)).r, texture(rock, ru - vec2(0.0, h.y)).r - texture(rock, ru + vec2(0.0, h.y)).r);
+		if (w.y < -.3 && z > -9.0 && z < 6.2) {
+			float edge_ = step(cl, 0.02) * step(-per * 2.0, cl); vec3 rim = mix(g_water_top.rgb * .55 + .03, vec3(1.0, .93, .70) * (.25 + .6 * g_env.x), step(.0, g.y));
+			float deep = smoothstep(-.5, -3.0, cl) * contour, lu = dot(c, vec3(.3, .59, .11));
+			c = mix(c, mix(vec3(lu), g_shade.rgb * (.25 + lu), .55), deep * .55) * (1.0 - .62 * deep);          // the heart of the rock falls into shade
+			float back = smoothstep(.1, .5, cl) * smoothstep(-2.4, -4.0, z) * contour; c = mix(c, mix(g_water_mid.rgb, g_water_top.rgb, .35) * .8 + .01, back * .42); // the wall behind open water is seen through it
+			c = mix(c, max(c * 1.3, rim), edge_ * .6 * contour);
+		}
+	}
 	// --- sun shafts fan out from a point above the frame
 	float asp = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
 	vec2 q = vec2((uv.x - .72) * asp, uv.y + .75);

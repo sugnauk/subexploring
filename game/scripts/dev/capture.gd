@@ -6,7 +6,7 @@ var opt := {"out": "o.png", "pos": "100,-11.3,22.5", "sub": "93.0,-11.0", "h": "
 
 func _ready() -> void:
 	for x in OS.get_cmdline_user_args(): opt[x.get_slice("=", 0)] = x.get_slice("=", 1)
-	view = PixelView.new(); view.internal_h = int(opt.h); add_child(view)
+	view = PixelView.new(); view.want_h = int(opt.h); add_child(view)
 	mood = WaterMood.new(); view.vp.add_child(mood); mood.hour = float(opt.hour)
 	var q: PackedStringArray = opt.pos.split(","); var p := Vector2(float(q[0]), float(q[1])); var s := float(q[2]) if q.size() > 2 else 22.5
 	view.place(p, s); mood.apply(p)
