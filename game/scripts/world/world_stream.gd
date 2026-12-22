@@ -84,13 +84,10 @@ func update_view(center: Vector2, half: Vector2, blocking := false) -> void:
 			if chunks.has(k) or _pending.has(k): continue
 			var e = index.chunks.get("%d,%d" % [cx, cy])
 			if e == null: chunks[k] = null; continue
-			var job := {"data": null}; _pending[k] = {"job": job, "task": WorkerThreadPool.add_task(_decode.bind(job, e))}          # once started, the job is the worker's alone: writing to it from here crashed about one run in twelve
-	for k in _pending.keys():
-		var t: Dictionary = _pending[k]
-		if blocking or WorkerThreadPool.is_task_completed(t.task):
-			WorkerThreadPool.wait_for_task_completion(t.task)
-			_finish(k, t.job.data); _pending.erase(k)
-			if not blocking: break    # at most one upload per frame
+			_pending[k] = e
+	for k in _pending.keys():          # a millisecond each. Worker threads did this once, and brought the engine down about one run in twelve
+		_finish(k, _decode(_pending[k])); _pending.erase(k)
+		if not blocking: break         # at most one a frame
 	for k in chunks.keys():
 		var c := o + (Vector2(k) + Vector2(.5, .5)) * cs
 		var d := (c - center).abs() - half - Vector2(cs, cs) * .5
@@ -99,11 +96,6 @@ func update_view(center: Vector2, half: Vector2, blocking := false) -> void:
 			chunks.erase(k)
 	for l in layer_nodes:
 		l[0].visible = absf(l[1] - center.x) < half.x * 2.6 + l[2]
-
-## Workers read this node's tables: let them finish before it goes.
-func _exit_tree() -> void:
-	for t in _pending.values(): WorkerThreadPool.wait_for_task_completion(t.task)
-	_pending.clear()
 
 func _blob(a: Array) -> PackedByteArray:
 	return pack.slice(a[0], a[0] + a[1]).decompress(a[2], FileAccess.COMPRESSION_ZSTD)
@@ -116,14 +108,13 @@ func _mesh_arrays(e: Dictionary) -> Array:
 	a[Mesh.ARRAY_INDEX] = _blob(e.i).to_int32_array()
 	return a
 
-## Runs on a worker: touches only its own job, never the shared tables.
-func _decode(job: Dictionary, e: Dictionary) -> void:
+func _decode(e: Dictionary) -> Dictionary:
 	var seg := _blob(e.seg).to_float32_array() if int(e.seg[2]) > 0 else PackedFloat32Array()
 	var faces := PackedVector3Array()
 	for i in range(0, seg.size(), 4):
 		var a := Vector3(seg[i], seg[i + 1], -3); var b := Vector3(seg[i + 2], seg[i + 3], -3); var z := Vector3(0, 0, 6)
 		faces.append_array([a, b, b + z, a, b + z, a + z])
-	job.data = {"mesh": _mesh_arrays(e), "faces": faces, "props": e.props}
+	return {"mesh": _mesh_arrays(e), "faces": faces, "props": e.props}
 
 func _finish(k: Vector2i, d) -> void:
 	var n := Node3D.new(); add_child(n); chunks[k] = n

@@ -36,6 +36,7 @@ func width(s: String, sz: int) -> float: return f.get_string_size(s, HORIZONTAL_
 func _draw() -> void:
 	if main == null or main.sub == null or not main.playing or main.screens.current != "": return
 	var sub: Submarine = main.sub
+	if main.trench.on: main.trench.draw(self); _messages(sub); main.trench.veil(self); return
 	if Settings.v.guide and not main.cam_tool.on: _trail(sub)
 	if not main.cam_tool.on: _glints(sub)
 	_reel(); _call(sub); _depth(sub); _radar(sub, Vector2(size.x - 118, 118))

@@ -53,3 +53,7 @@ Built: course keeping (`sub/nav.gd`): a route through open water to the current 
 Built: things to do on every dive (`scripts/play`): sunseeds, five kinds of live call, Harrow drones, rank and perks. Next here: more kinds of call per region, and drones that suit the deep.
 
 Next candidates: the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.
+
+## Trench dives (now the main direction)
+
+Playable: one run of five rooms with four machines, fifteen gifts and the sawfish. Next, once the feel of the fighting is agreed: a zone and a staged fight for each of the other six great animals, rooms of their own, more machines and gifts, lasting unlocks between dives.

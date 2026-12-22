@@ -70,7 +70,41 @@ def drop():
     lamp = K(); lamp.ellipsoid([0, 3.2, 0], .12, H("9affd8"), 6, 8, emit=.95); lamp.box([-.35, -.35, .63], [.35, .05, .66], H("9affd8"), emit=.55); return {"Drop": m, "Lamp": lamp}
 
 
-PLAY = {"play_sunseed": sunseed, "play_gate": gate, "play_drone": drone, "play_net": net, "play_drop": drop}
+def bulwark():
+    """Harrow bulwark: a squat boiler pot pushing a battered dozer shield. The back is all pipes, and that is where it is soft."""
+    m = K().on(ALLOY); m.lathe([(-1.15, .12), (-1.1, .55), (-.8, .86), (-.1, .95), (.45, .86), (.62, .5)], lambda i, j, p: HULL2 if p[1] > .1 else HULL, ax=0, n=16)
+    m.on(BRASS)
+    for x in (-.75, -.1, .4): m.torus([x, 0, 0], .93 if x == -.1 else .85, .06, H("6d4a26"), 0, 20, 5)
+    m.on(RUST)
+    for z in (-1, 1): m.tube([[-.4, .7, z * .45], [-1.2, .95, z * .5], [-1.5, .3, z * .4], [-1.2, -.4, z * .4]], .13, STEEL, 7); m.tube([[.3, z * .5, .5], [1.1, z * .62, .35]], .11, STEEL, 6)
+    m.lathe([(-1.75, .36), (-1.65, .46), (-1.2, .46), (-1.1, .36)], lambda i, j, p: WARN if int((math.atan2(p[1], p[2]) + 3.2) * 2.4) % 2 else H("6a3340"), ax=0, n=16)
+    m = m.bake_ao(.35, .5, 10); eye = K(); eye.ellipsoid([-.2, 1.0, 0], [.2, .2, .2], H("ff5a3a"), 8, 10, emit=.95); eye.ellipsoid([-1.55, 0, 0], [.14, .3, .3], H("ffd27a"), 8, 10, emit=.95)
+    sh = K().on(ALLOY)
+    for i in range(9):
+        a, b = [(-1.15 + 2.3 * k / 9) for k in (i, i + 1)]; c = (a + b) / 2; x = lambda t: 1.62 - .52 * abs(math.sin(t)) ** 1.6
+        sh.beam([x(a), 1.75 * math.sin(a), 0], [x(b), 1.75 * math.sin(b), 0], .2, 1.5, WARN if i % 2 else H("4b4f5c"))
+    for t in (-.9, -.45, 0, .45, .9): sh.on(BRASS).riv([1.76 - .5 * abs(math.sin(t)) ** 1.6, 1.75 * math.sin(t), .5], .07, GOLD)
+    return {"Body": m, "Eye": eye, "Shield": sh.bake_ao(.35, .5, 10)}
+
+
+def layer():
+    """Harrow minelayer: a fat bell on two fans with its next mine showing in the hatch."""
+    m = K().on(ALLOY); m.lathe([(-.55, .55), (-.45, .82), (.05, .86), (.5, .62), (.75, .28), (.82, .05)], lambda i, j, p: HULL2 if p[1] > .1 else (WARN if int((math.atan2(p[2], p[0]) + 3.2) * 2.2) % 2 else DARK), n=18)
+    m.on(BRASS).torus([0, -.52, 0], .62, .08, GOLD, 1, 18, 6)
+    for s in (-1, 1): m.on(RUST).tube([[s * .7, .1, 0], [s * 1.15, .3, 0]], .09, STEEL, 6); m.lathe([(.05, .36), (.1, .42), (.5, .42), (.55, .36), (.5, .34), (.1, .34)], lambda i, j, p: H("6a3340"), c=(s * 1.35, 0, 0), n=14)
+    m.tube([[0, .8, 0], [-.05, 1.3, 0]], [.035, .015], DARK, 5); m = m.bake_ao(.35, .5, 10)
+    eye = K(); eye.ellipsoid([.6, .2, .3], [.2, .2, .16], H("ffb03a"), 8, 10, emit=.95); eye.ellipsoid([-.05, 1.33, 0], .08, H("ff4a30"), 6, 7, emit=.95); eye.ellipsoid([0, -.55, 0], [.34, .22, .34], H("ff5a30"), 8, 10, emit=.7); return {"Body": m, "Eye": eye}
+
+
+def mine():
+    """A mine: iron ball, brass horns, a lamp that hurries when it is about to go."""
+    m = K().on(RUST); m.ellipsoid([0, 0, 0], .62, lambda p: H("3b3f4d") if abs(p[1]) > .12 else H("8c3440"), 11, 16)
+    for a in np.linspace(0, 6.2832, 9)[:-1]:
+        d = np.array([math.cos(a), math.sin(a), 0]); m.on(BRASS).tube([d * .55, d * .92], [.10, .06], GOLD, 6)
+    m = m.bake_ao(.35, .5, 10); eye = K(); eye.ellipsoid([0, 0, .55], [.22, .22, .14], H("ff5a30"), 8, 10, emit=.95); return {"Body": m, "Eye": eye}
+
+
+PLAY = {"play_sunseed": sunseed, "play_gate": gate, "play_drone": drone, "play_net": net, "play_drop": drop, "play_bulwark": bulwark, "play_layer": layer, "play_mine": mine}
 if __name__ == "__main__":
     want = sys.argv[1:]
     for k in PLAY:

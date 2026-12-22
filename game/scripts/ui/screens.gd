@@ -54,6 +54,7 @@ func _title() -> void:
 	var gap := Control.new(); gap.custom_minimum_size.y = 24; v.add_child(gap)
 	if Game.has_save(): v.add_child(Style.button("Continue", func(): if Game.load_save(): main.begin()))
 	v.add_child(Style.button("New expedition company", func(): if Game.has_save(): open("confirm") else: Game.reset(); main.begin()))
+	v.add_child(Style.button("Trench dive: fight to the bottom", main.trench.from_title))
 	v.add_child(Style.button("Options", func(): _from = "title"; open("options")))
 	v.add_child(Style.button("Dev mode: see everything", main.dev.enter))
 	if not OS.has_feature("web"): v.add_child(Style.button("Quit", func(): get_tree().quit()))
@@ -63,6 +64,8 @@ func _confirm() -> void:
 	var h := HBoxContainer.new(); v.add_child(h); h.add_child(Style.button("Keep my company", func(): open("title"))); h.add_child(Style.button("Start over", func(): Game.reset(); main.begin()))
 
 func _pause() -> void:
+	if main.trench.on:
+		var w := panel(Vector2(460, 0)); w.add_child(Style.label("Trench dive", 33)); _first = Style.button("Resume", main.resume); w.add_child(_first); w.add_child(Style.button("Options", func(): _from = "pause"; open("options"))); w.add_child(Style.button("Give up the dive", func(): get_tree().paused = false; main.trench.finish(false))); return
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
 	v.add_child(Style.button("Resume", main.resume)); if main.dev.on: v.add_child(Style.button("Dev panel", func(): open("dev")))
 	v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); if Game.p.story.open: v.add_child(Style.button("The Atlas", func(): open("atlas"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
@@ -82,6 +85,20 @@ func _rank() -> void:
 		var c := VBoxContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.offset_left = 22; c.offset_right = -22; c.offset_top = 20; c.offset_bottom = -18; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_theme_constant_override("separation", 14); b.add_child(c)
 		var tl := Style.label(q[0], 33, Style.CYAN); var tx := Style.label(q[1], 22, Style.TEXT, 316); tx.size_flags_vertical = Control.SIZE_EXPAND_FILL; var pips := Style.label("Level %d of %d" % [n + 1, Game.PERK_MAX], 22, Style.AMBER)
 		for l in [tl, tx, pips]: l.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(l)
+
+## After a fight in the trench: one of three, for this dive only.
+func _boon() -> void:
+	var v := panel(Vector2(1180, 0)); v.add_child(Style.label("Choose one", 44, Style.AMBER)); v.add_child(Style.label("It lasts until this dive ends.", 22, Style.DIM)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); v.add_child(h); var born := Time.get_ticks_msec()
+	for k in main.trench.offer:
+		var q: Array = Trench.GIFTS[k]; var b := Style.button("", func(): if Time.get_ticks_msec() - born > 350: main.trench.take(k)); b.custom_minimum_size = Vector2(360, 230); h.add_child(b)
+		var c := VBoxContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.offset_left = 22; c.offset_right = -22; c.offset_top = 20; c.offset_bottom = -18; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c)
+		for l in [Style.label(q[0], 22, Trench.DOORS.get(q[0], Style.DIM)), Style.label(q[1], 33, Style.TEXT), Style.label(q[2], 22, Style.DIM, 316)]: l.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(l)
+
+func _trench() -> void:
+	var r: Dictionary = main.trench.result; var v := panel(Vector2(1000, 0), Vector2(.62, .5)); v.add_child(Style.label("The sawfish lets you pass" if r.won else "The trench keeps this one", 44, Style.AMBER if r.won else Style.RED))
+	_line(v, "Reached room", "%d of %d" % [r.room, Trench.COUNT], Style.TEXT, 22); _line(v, "Machines broken", str(r.broken), Style.TEXT, 22); _line(v, "Time fighting", "%d:%02d" % [r.secs / 60, r.secs % 60], Style.TEXT, 22); _line(v, "Salvage money", "+" + Style.money(r.pay), Style.AMBER, 33)
+	if r.gifts.size(): v.add_child(Style.label("Carried: " + ", ".join(r.gifts.map(func(k): return Trench.GIFTS[k][1])), 22, Style.DIM, 900))
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); v.add_child(h); _first = Style.button("Dive again", main.trench.start); _first.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); h.add_child(_first); h.add_child(Style.button("Into the harbour", func(): open("harbour")))
 
 ## Payday: what the dive made, what it buys, and straight back out.
 func _report() -> void:
@@ -200,13 +217,13 @@ const TABS := ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorin
 func turn_tab(d: int) -> void: _tab = TABS[posmod(TABS.find(_tab) + d, TABS.size())]; Sfx.play("ui", .7); open("harbour")
 
 func _harbour() -> void:
-	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour   Rank %d" % Game.p.rank, 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.button("Chart", func(): open("map"))); top.add_child(Style.button("Journal", func(): open("journal"))); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER)); var off := Style.button("Cast off", main.cast_off); off.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); top.add_child(off)
+	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour   Rank %d" % Game.p.rank, 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER)); top.add_child(Style.button("Trench dive", main.trench.start)); var off := Style.button("Cast off", main.cast_off); off.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); top.add_child(off)
 	var tabs := HBoxContainer.new(); tabs.add_theme_constant_override("separation", 6); v.add_child(tabs)
 	for n in TABS:
 		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3)); _first = b
 		tabs.add_child(b)
 	var l := scroller(v, Vector2(1120, 660)); call("_h_" + _tab.to_lower(), l)
-	v.add_child(Style.label("%s and %s change page" % ([Settings.key_name("rotate_left"), Settings.key_name("rotate_right")] if not Settings.using_pad else ["LB", "RB"]), 22, Style.DIM))
+	var foot := HBoxContainer.new(); v.add_child(foot); var tip := Style.label("%s and %s change page" % ([Settings.key_name("rotate_left"), Settings.key_name("rotate_right")] if not Settings.using_pad else ["LB", "RB"]), 22, Style.DIM); tip.size_flags_horizontal = SIZE_EXPAND_FILL; foot.add_child(tip); foot.add_child(Style.button("Chart", func(): open("map"))); foot.add_child(Style.button("Journal", func(): open("journal")))
 
 func _card(l: Control, title: String, body: String, note: String, btn: String, cb: Callable, dis := false, col := Style.TEXT) -> void:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(.04, .15, .26, .9), Color("174a66"), 3, 20)); l.add_child(p); var h := HBoxContainer.new(); p.add_child(h); var v := VBoxContainer.new(); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 6); h.add_child(v)

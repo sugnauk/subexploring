@@ -18,11 +18,13 @@ func _ready() -> void: reset()
 
 func reset() -> void:
 	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
-		"active": ["first_light", "arch", "harrow"], "haul": 0, "mult": 1.0, "best": 0, "xp": 0, "rank": 1, "picks": 0, "perks": {}, "seeds": {}, "tallies": {}, "progress": {}, "story": {"open": false, "step": 0, "paid": 0, "told": 0, "done": false}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+		"active": ["first_light", "arch", "harrow"], "haul": 0, "mult": 1.0, "best": 0, "xp": 0, "rank": 1, "picks": 0, "perks": {}, "seeds": {}, "tallies": {}, "progress": {}, "story": {"open": false, "step": 0, "paid": 0, "told": 0, "done": false}, "trench": {"dives": 0, "wins": 0, "best": 0}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
 
 func has_save() -> bool: return FileAccess.file_exists(save_path)
 
+var trial := false            # a trench dive: a copy of the company is out, nothing is written
 func save() -> void:
+	if trial: return
 	# write-then-rename so a crash never leaves a half-written profile
 	var tmp := save_path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -168,6 +170,7 @@ func _research(c: String) -> void:
 	var g: Dictionary = Data.contracts[c].goal; if g.type == "research" and not is_ready(c): _mark(c, {}, findings(g.of).size() >= g.count)
 ## A finding about one of the great animals. Paid once.
 func tale(of: String, k: String) -> bool:
+	if trial: return false
 	if not p.tales.has(of): p.tales[of] = []
 	if k in p.tales[of]: return false
 	gain(60); p.tales[of].append(k); var q: Array = TALES[of][k]; p.money += int(q[1]); Sfx.play("discover", .8); toast.emit("Finding: %s. Grant %s" % [q[0], Style.money(q[1])], "good"); for c in p.active: _research(c)

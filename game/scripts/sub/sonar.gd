@@ -19,7 +19,8 @@ func ping() -> void:
 	var s: Submarine = main.sub
 	if cool > 0 or s.battery < 3: Sfx.play("deny", .6); return
 	cool = 2.6; s.battery -= 2.5; main.eco.pinged = true; reach = 46.0 * float(s.def.sonar); pulse_at = s.planar(); pulse_r = 0.0; Sfx.play("ping", .8); s.noise = minf(s.noise + .35, 1.4)
-	main.calls.pinged(pulse_at); _rays.clear(); _bio.clear()
+	main.calls.pinged(pulse_at); if main.trench.on: main.trench.pinged(pulse_at)
+	_rays.clear(); _bio.clear()
 	for i in 96:
 		var a := TAU * i / 96.0; var d: float = main.stream.march(pulse_at, Vector2.from_angle(a), reach)
 		_rays.append([a, d])

@@ -21,7 +21,7 @@ var _hyd := 0.0
 var _title_t := 0.0
 var world_root: Node3D
 var hall: Hall
-var scenery: Scenery; var salvage: Salvage; var nav: Nav; var seeds: Seeds; var calls: Calls; var story: Story
+var scenery: Scenery; var salvage: Salvage; var nav: Nav; var seeds: Seeds; var calls: Calls; var story: Story; var trench: Trench
 var _pick_t := 0.0
 var dev: DevMode
 var quiet := false            # playtests: no live calls or rank choices unless they are what is tested
@@ -35,7 +35,7 @@ func _ready() -> void:
 	eco = Ecosystem.new(); eco.stream = stream; world_root.add_child(eco); Fx.new().attach(world_root)
 	salvage = Salvage.new(); salvage.main = self; world_root.add_child(salvage); scenery = Scenery.new(); scenery.main = self; scenery.stream = stream; world_root.add_child(scenery); scenery.build()
 	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
-	seeds = Seeds.new(); seeds.main = self; world_root.add_child(seeds); calls = Calls.new(); calls.main = self; world_root.add_child(calls); story = Story.new(); story.main = self; world_root.add_child(story); nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
+	seeds = Seeds.new(); seeds.main = self; world_root.add_child(seeds); calls = Calls.new(); calls.main = self; world_root.add_child(calls); story = Story.new(); story.main = self; world_root.add_child(story); trench = Trench.new(); trench.main = self; world_root.add_child(trench); nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
 	hall = Hall.new(); hall.main = self; add_child(hall)
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
@@ -76,7 +76,7 @@ func _build_harbour() -> void:
 		var o := OmniLight3D.new(); o.position = Vector3(q[0], q[1], .5); o.omni_range = 7; o.light_color = Color("ffc978"); o.light_energy = 1.6; s.add_child(o)
 
 # ------------------------------------------------------------ flow
-func to_title() -> void: dev.leave(); playing = false; get_tree().paused = false; sub.control = false; screens.open("title"); _title_t = 0
+func to_title() -> void: trench.finish(false); dev.leave(); playing = false; get_tree().paused = false; sub.control = false; screens.open("title"); _title_t = 0
 
 func begin() -> void: _load_world(); mood.hour = Game.p.hour; dock(true)
 
@@ -124,6 +124,7 @@ func resume() -> void:
 func quit_to_title() -> void: get_tree().paused = false; chart.pack(); Game.p.hour = mood.hour; Game.save(); _place_sub(Vector2(99.5, -11.0)); to_title()
 func tow_home() -> void: get_tree().paused = false; screens.close(); _recover("Towed home", .0)
 func _on_death(cause: String) -> void:
+	if trench.on: trench.fall.call_deferred(); return
 	_recover.call_deferred({"pressure": "Pressure hull lost. The rescue float brought you up", "oxygen": "Air exhausted. The rescue float brought you up", "heat": "Hull seams softened. The rescue float brought you up"}.get(cause, "Hull breached. The rescue float brought you up"), .20)
 
 ## Failure costs money, never knowledge: photographs and the journal always survive.
@@ -153,6 +154,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif playing and cam_tool.on: cam_tool.toggle(false)
 		elif playing and screens.current == "": pause_with("pause")
 		return
+	if trench.on:
+		if screens.current == "" and e.is_action_pressed("sonar"): sonar.ping()
+		return
 	if screens.current == "hold" and e.is_action_pressed("inventory"): resume(); return
 	if screens.current in ["journal", "map"] and (e.is_action_pressed("journal") or e.is_action_pressed("map")): resume(); return
 	if screens.current == "harbour":
@@ -177,6 +181,7 @@ func _physics_process(dt: float) -> void:
 	if get_tree().paused or hall.on: return
 	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
 	eco.torch = salvage.burning
+	if trench.on: trench.step(dt); return
 	if playing and not sub.docked: salvage.step(dt); scenery.step(dt); seeds.step(dt); story.step(dt)
 	if not quiet: calls.step(dt)
 	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
@@ -191,7 +196,8 @@ func _process(dt: float) -> void:
 		if Settings.using_pad and Input.get_connected_joypads().size(): var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), -Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); aim = pos + (j * 12.0 if j.length() > .2 else Vector2(sub.face_dir * 8.0, 0))
 		else: aim = view.screen_to_world(get_viewport().get_mouse_position())
 		sub.aim = aim if playing else pos + Vector2(sub.face_dir * 8, 1)
-		if playing: _dive(dt, pos)
+		if trench.on: sonar.step(dt); prompt = ""; act = Callable(); _last = pos
+		elif playing: _dive(dt, pos)
 		if playing or screens.current == "harbour": mood.hour = fmod(mood.hour + dt / 50.0, 24.0)       # one day = 20 minutes
 		if playing and mood.hour < Game.p.hour - 12: Game.p.days += 1
 		if playing: Game.p.hour = mood.hour
@@ -251,6 +257,7 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 	var want := pos; var size := _want_size
 	if screens.current == "title" or not playing and not sub.docked: _title_t += dt; want = Vector2(100 + sin(_title_t * .10) * 1.6, -11.3 + sin(_title_t * .13) * .25); size = 22.5
 	elif sub.docked: want = pos + Vector2(6.2, .6); size = 21.0
+	elif trench.on: want = trench.cam(pos); size = trench.cam_size(); view.pick_out(.001)
 	elif cam_tool.on: want = cam_tool.center; size = cam_tool.size
 	else:
 		var v := sub.velocity(); var peek := (aim - pos).limit_length(14.0) * Vector2(.22, .16)
@@ -264,12 +271,12 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 		view.pick_out(move_toward(view.contour, .001 if (gi and (gi.veil < .9 or gi is PaintedGiant or gi is AnvilCrab)) or (eco.reef and eco.reef.stage.grow(4).has_point(pos)) else 1.0, dt * .7))
 		for a in eco.active:       # pull back for giants
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
-	if pos.y < stream.floor_y(pos.x): var down := stream.march(pos, Vector2.DOWN * -1.0, 40.0); if down < 40.0: want.y = maxf(want.y, minf(pos.y - down - 4.0 + size * .5, pos.y + size * .5 - 5.0))      # a cavern floor is worth a strip of the picture, not half of it
+	if pos.y < stream.floor_y(pos.x) and not trench.on: var down := stream.march(pos, Vector2.DOWN * -1.0, 40.0); if down < 40.0: want.y = maxf(want.y, minf(pos.y - down - 4.0 + size * .5, pos.y + size * .5 - 5.0))      # a cavern floor is worth a strip of the picture, not half of it
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); if absf(_size - size) < .12: _size = move_toward(_size, size, dt * .3)
 	if not paused: _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
 	var half := Vector2(_size * view.aspect(), _size) * .5; _cam.y = minf(_cam.y, .7 - half.y)
 	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); var fl := stream.floor_y(_cam.x); var low := fl + half.y - 5.0
 	if pos.y < fl: low = maxf(pos.y + lerpf(half.y - 5.0, -half.y, smoothstep(0, 14, fl - pos.y)), b.position.y + half.y)       # the deep places lie under the sea bed: go down with the boat
-	_cam.y = maxf(_cam.y, minf(low, .7 - half.y))
+	if not trench.on: _cam.y = maxf(_cam.y, minf(low, .7 - half.y))
 	_kick = move_toward(_kick, 0, dt * 1.6); var sh: float = _kick * float(Settings.v.shake) * .5
 	view.place(_cam + Vector2(sin(_t * 71.0), cos(_t * 57.0)) * sh, _size)

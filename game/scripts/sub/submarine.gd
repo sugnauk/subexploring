@@ -144,7 +144,7 @@ func _physics_process(dt: float) -> void:
 		inp = Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_down", "move_up")).limit_length()
 		trim = clampf(trim + Input.get_axis("rotate_left", "rotate_right") * dt * -.9, -.5, .5)
 		if is_zero_approx(Input.get_axis("rotate_left", "rotate_right")): trim = move_toward(trim, 0, dt * .25)
-	dash_t -= dt; safe -= dt; dashes = minf(dashes + dt * .55, float(def.get("dash", 3)))
+	dash_t -= dt; safe -= dt; dashes = minf(dashes + dt * float(def.get("dash_rate", .55)), float(def.get("dash", 3)))
 	if control and not docked and not silent and battery > 4 and dashes >= 1.0 and Input.is_action_just_pressed("boost"): _dash(inp)
 	boosting = control and not docked and Input.is_action_pressed("boost") and inp.length() > .1 and battery > 4 and not silent
 	cruise = move_toward(cruise, 1.0 if boosting and v0.length() > 13.0 else 0.0, dt * (.5 if boosting and v0.length() > 13.0 else 2.0))

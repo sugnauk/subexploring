@@ -1,5 +1,14 @@
 # Development log
 
+## Trench dives: the first playable run
+
+- `play/trench.gd` runs a dive of five one-screen rooms: four painted places in a new order each time, then the great sawfish. `Game.p` is a copy while a dive lasts and nothing is saved, so only the pay comes home.
+- `play/foe.gd` holds the machines. Each asks for a different answer: collector (leave its line), ram (let it hit a wall), bulwark (pull the plate aside or get behind it), minelayer (use its mines). Every attack is drawn before it lands, and no more than two may attack at once.
+- The harpoon catches a machine and throws it; throws, returned shots and wall hits do far more than bolts. After a room: one of three gifts (15 in all), then a choice of two doors by reward.
+- The sawfish (`life/breaker.gd`, "the end of a trench dive") has three stages. It is soft only while its saw is stuck in a wreck, and it is worn down, not killed.
+- `trench` tests the rules; `trench_bot` plays whole dives with a poor pilot. The last 24 dives all ended, 5 of them won. Still to judge with people: whether it is fun.
+- Terrain is unpacked on the main thread now, a millisecond a chunk: the worker threads crashed the desktop engine now and then.
+
 ## The Atlas: a main story
 
 - `data/story.json` holds every word; `scripts/play/story.gd` runs it. A step asks for a finding that already exists, by the calm way or the brave one, then a recording turns up near the boat. What was learnt before the story began still counts.
