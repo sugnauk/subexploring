@@ -91,7 +91,7 @@ def abyss(x, y):
 FLEET, ANVIL, NAVE, CITY = (890, -268), (1140, -371), (1338, -449), (1050, -122)       # where the camera stands in each painting
 def rooms(x, y):
     """Open water dug out of deep rock: the Silent Fleet, Anvil Flats, Cathedral Deep."""
-    return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
+    return U(np.maximum(ell(x, y, 900, -276, 108, 44), -287 - y), np.maximum(ell(x, y, 1140, -374, 90, 36), -381.4 - y), box(x, y, 1108.5, -389, 1171.5, -374, 1.2), np.maximum(ell(x, y, 1338, -452, 90, 44), -459.6 - y), np.maximum(ell(x, y, 1130, -458, 74, 32), -469.6 - y))
 def tunnels(x, y):
     return U(cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
              cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -340), (1249, -310), (1249, -276)], [6, 5, 4.6, 4.8]),
@@ -100,10 +100,10 @@ def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
 def furnish(x, y):
     """Ledges, cones and boulders standing inside the great rooms, and the slab the Sleeping City lies on."""
     b = lambda *q: box(x, y, *q)
-    fleet = U(b(792, -300, 826, -250, 2), b(820, -300, 842, -266, 2), b(838, -300, 856, -277, 1.5), b(790, -254, 834, -249, 1.5), b(866, -300, 883, -281.4, 1.2), b(893, -300, 930, -280.2, 1.4), b(950, -300, 966, -274, 1.6), b(964, -300, 1010, -262, 2), b(958, -270, 976, -266, 1.2))
+    fleet = U(b(792, -300, 826, -250, 2), b(820, -300, 842, -266, 2), b(838, -300, 856, -277, 1.5), b(790, -254, 834, -249, 1.5), b(921, -300, 934, -280.2, 1.4), b(950, -300, 966, -274, 1.6), b(964, -300, 1010, -262, 2), b(958, -270, 976, -266, 1.2))
     anvil = U(b(1040, -392, 1076, -366, 2), b(1072, -392, 1090, -376, 1.6), b(1200, -392, 1240, -364, 2), b(1188, -392, 1206, -377, 1.6))          # the floor between is lower: the cones and the lava field are the painting's own, in life/anvil_crab.gd
-    nave = U(b(1240, -470, 1286, -436, 2), b(1280, -470, 1303, -450, 2), b(1300, -470, 1311, -455.6, 1.4), b(1250, -432, 1290, -427, 1.6), b(1378, -470, 1392, -454.6, 1.4), b(1388, -470, 1408, -450, 1.8), b(1402, -470, 1414, -452.5, 2), b(1392, -436, 1430, -430, 1.6),
-             cap(x, y, [(1294, -452), (1295, -441)], [2.4, .8]), cap(x, y, [(1368, -462), (1368.6, -454)], [2, .6]))
+    nave = U(b(1240, -470, 1286, -436, 2), b(1276, -470, 1296, -450, 2), b(1250, -432, 1290, -427, 1.6), b(1384, -470, 1394, -454.6, 1.4), b(1388, -470, 1408, -450, 1.8), b(1402, -470, 1414, -452.5, 2), b(1392, -436, 1430, -430, 1.6),
+             cap(x, y, [(1290, -452), (1291, -441)], [2.4, .8]))
     city = U(CUT(b(1000, -148, 1100, -133.6, 1.4), ell(x, y, 1074, -149, 17, 9)), b(1000, -136, 1019, -127, 1.2), b(1008, -128, 1022, -117.5, .8), b(1024, -135, 1030, -131.4, .6), b(1084, -136, 1100, -130.6, .8))
     city = CUT(city, ell(x, y, 1014.6, -124.5, 3.4, 4.4))
     return U(np.maximum(fleet, -300 - y), anvil, nave), city
@@ -112,7 +112,7 @@ def furnish(x, y):
 def bed(x):
     """The sea bed you see behind the action (the plateau hides the true floor)."""
     return np.where((x > 603) & (x < 1000), top(x) - .8, np.where((x >= 1000) & (x < 1100), -134.0, floor(x)))
-DEEPS = [[776, 1016, -287.5], [1036, 1240, -382], [1240, 1436, -459.5]]       # further beds, one under each great room
+DEEPS = [[776, 1016, -293], [1036, 1240, -382], [1240, 1436, -463], [1040, 1216, -476]]       # further beds, one under each great room
 
 
 def sealed(x, y):
@@ -209,7 +209,7 @@ LANDMARKS = [
     dict(id="city", name="The Sleeping City", x=1046, y=-122, r=26),
     dict(id="fleet", name="The Silent Fleet", x=890, y=-268, r=44),
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),
-    dict(id="nave", name="Cathedral Deep", x=1338, y=-446, r=46),
+    dict(id="nave", name="Cathedral Deep", x=1338, y=-441, r=46),
     dict(id="yard", name="The Breakers' Shelf", x=505, y=-88, r=26),
     dict(id="ribbon", name="Ribbon Deep", x=1130, y=-452, r=32),
 ]
@@ -231,6 +231,7 @@ def zone(x, y):
     return "reef" if y > -34 else ("slope" if y > -72 else "twilight")
 
 
+STAGES = [(503, -88), (890, -268), (1140, -370), (1338, -442), (1130, -454)]
 def clear(kind, x, y, z):
     """Keep automatic dressing out of hand-composed spots."""
     a, b = x - OX, y - OY
@@ -240,6 +241,8 @@ def clear(kind, x, y, z):
     if kind[:4] in ("kelp", "tree") and z > -1.6: return True         # keep the lane in front of the lens open
     if kind.startswith("cave_stalactite") and z > -2.4: return True  # nothing hangs between the lens and the boat
     if 1156 < x < 1174 and -235 < y < -222: return True
+    for cx, cy in STAGES:                                              # the painted animals bring their own ground
+        if abs(x - cx) < 30 and abs(y - cy) < 22: return True
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
     return False
 
@@ -352,3 +355,5 @@ LAYERS[:] = [l for l in LAYERS if not (1000 < l[1] < 1104 and l[2] > -8 and l[0]
 for _x, _t, _z, _s, _f in [(1011, -119, -16, .85, 0), (1037, -121, -30, 1.1, 1), (1062, -112, -24, 1.0, 0), (1090, -112, -34, 1.3, 1), (1022, -108, -52, 1.7, 0), (1070, -100, -58, 1.9, 1), (1108, -118, -20, 1.1, 0)]: _at("arcade", _x, _t - 7 * _s, _z, _s, _f)
 for _l in LAYERS:                       # hanging arches ride above the sea floor
     if _l[0] == "arch_a" and _l[1] != 92.8: _l[2] = 11.0 * _l[4]
+_by = bed(np.arange(X0, X1 + 1, 1.0))
+LAYERS = [l for l in LAYERS if not any(abs(l[1] - cx) < 34 + abs(l[3]) * .7 and cy - 70 < l[2] + float(_by[int(l[1] - X0)]) < cy + 22 for cx, cy in STAGES[1:])]          # nothing looms behind the paintings

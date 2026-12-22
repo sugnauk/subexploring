@@ -259,7 +259,7 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 		size += clampf((v.length() - 13.0) * .5, 0, 7)       # room to see ahead at speed
 		var gi := eco.giant_near(pos)
 		if gi and gi.veil < .9: size = maxf(size, gi.view_size); var h := size * view.aspect() * .5; var o := Vector2(gi.pos.x, gi.pos.y) + gi.frame - pos; want = pos + Vector2(clampf(o.x * gi.pin, -h + 9.0, h - 9.0), clampf(o.y * gi.pin, -size * .5 + 6.0, size * .5 - 6.0)) + _look * .25
-		view.pick_out(move_toward(view.contour, .001 if gi and gi.veil < .9 else 1.0, dt * .7))
+		view.pick_out(move_toward(view.contour, .001 if gi and (gi.veil < .9 or gi is PaintedGiant or gi is AnvilCrab) else 1.0, dt * .7))
 		for a in eco.active:       # pull back for giants
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
 	if pos.y < stream.floor_y(pos.x): var down := stream.march(pos, Vector2.DOWN * -1.0, 40.0); if down < 40.0: want.y = maxf(want.y, minf(pos.y - down - 4.0 + size * .5, pos.y + size * .5 - 5.0))      # a cavern floor is worth a strip of the picture, not half of it

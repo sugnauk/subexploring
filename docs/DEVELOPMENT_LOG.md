@@ -1,6 +1,14 @@
 # Development log
 
-## The sawfish of the Breakers' Shelf (new)
+## The whale, the oarfish and the Cathedral Jelly (new)
+All three are cut from their paintings like the sawfish, and the drafts in `art/blender` are gone.
+- **The Old Whale** (`art/paint/old_whale.py`, `life/old_whale.gd`): comes close to a boat that hangs still, and sings one, two and three calls in turn. Answer each with the same number of sonar pulses (`flags.song`). The modelled grave in front of her was removed; her own painted wreck stands there now.
+- **The Ribbon King** (`art/paint/oarfish.py`, `life/ribbon_fish.gd`): the body is one strip drawn along a moving line (`painted.gdshader` rig 4), so it lies as painted at rest and can swim any course. Quiet visitors are led: stay in its wake. Noise makes it close a charged ring; get out or dash through the body. New room Ribbon Deep, off the nave, with contract `ribbon`.
+- **The Cathedral Jelly** (`art/paint/lantern_jelly.py`, `life/lantern_jelly.gd`): opacity comes from how far each stroke stands out of the water. The wave now crosses the curtain from right to left; dash through it or shelter beneath the lantern, which charges the boat. All three findings light the bell (`flags.cathedral`). The bell runs off the top of the painting, so its crown is drawn on from the rows below. The nave was moved to the painted depth.
+- Near a painted animal the depth outline and water haze are switched off (`view.pick_out`); `giant_view` now does the same.
+- Playtests: `giant_whale`, `giant_oarfish`, `giant_oarfish_fight`, `giant_jelly`; views `whale|whale_far|oarfish|oarfish_lead|oarfish_right|oarfish_ring|jelly|jelly_live`.
+
+## The sawfish of the Breakers' Shelf
 - `art/paint/cutter.py` holds what every painted animal shares (GrabCut inside a traced band, healing, water veil, rig sheet). `art/paint/sawfish.py` cuts `art/paintings/sawfish.webp` into 15 pieces. The tail runs off the painting; its lobes are the painted dorsal fin again, turned.
 - `life/painted_giant.gd` is the matching base class: painting pixels to world, pieces on pivots, and `bends`, handles that bend a piece in the shader (`painted.gdshader` rig 3) and on the CPU, so blows land where the saw is drawn.
 - `life/breaker.gd`: charges at noise in a straight line and cannot stop. Stand in front of the mast, the anchor or the hatch, let it commit, move: the wreck opens and its cargo is loose. The third blow wedges the saw; pull it out (`flags.yard`, `flags.saw_freed`) and it never attacks again.

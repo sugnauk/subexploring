@@ -8,7 +8,7 @@ tools/test/         scripted playtest runner
 game/data/          species, submarines, upgrades, contracts, items, aquarium (JSON, no code changes needed)
 game/scripts/core/  autoloads: Data, Game (profile and saves), Settings, Sfx
 game/scripts/world/ PixelView, WorldStream, WaterMood, Chart, Fx, Scenery, Loot
-game/scripts/life/  Ecosystem, School, Creature, Emperor (the giant squid), Giant (shared boss base) with RuinOctopus, AnvilCrab, OldWhale, LanternJelly
+game/scripts/life/  Ecosystem, School, Creature, Emperor (the giant squid), Giant (shared boss base) with RuinOctopus, AnvilCrab and PaintedGiant (Breaker, OldWhale, RibbonFish, LanternJelly)
 game/scripts/harbour/ Aquarium (rules, no nodes), Tank, Hall
 game/scripts/sub/   Submarine, PhotoCamera, Sonar, Salvage
 game/scripts/ui/    Style, Hud, Screens, MapView

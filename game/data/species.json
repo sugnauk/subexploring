@@ -1542,12 +1542,55 @@
    -5
   ],
   "diet": "Giant squid",
-  "tips": "The Silent Fleet, 1,280 metres. Hang still. Ping once and she will answer.",
+  "tips": "The Silent Fleet, 1,280 metres. Hang still and she comes. She sings a few clicks, then waits: answer with as many pulses of sonar.",
   "beat": 1.0,
   "amp": 0.05,
   "home": [
    890,
    -262
+  ]
+ },
+ "oarfish": {
+  "name": "Ribbon King",
+  "sci": "Regalecus fulgur",
+  "family": "Regalecidae",
+  "desc": "A hundred metres of silver that never quite ends. Its crest burns red at the tips, and it swims as if the water were writing paper.",
+  "y": [
+   -458,
+   -450
+  ],
+  "x": [
+   1129,
+   1131
+  ],
+  "rarity": "legendary",
+  "kind": "giant",
+  "scale": 1.0,
+  "sites": 1,
+  "group": [
+   1,
+   1
+  ],
+  "speed": 1.0,
+  "radius": 9,
+  "skit": 0,
+  "curious": 0.0,
+  "light": 0.0,
+  "active": "any",
+  "size_cm": 9700,
+  "rig": 0,
+  "body": 6.0,
+  "z": [
+   -6,
+   -3
+  ],
+  "diet": "Krill, by the ton",
+  "tips": "Ribbon Deep, 9,850 metres. Wait quietly and it will ask you along: keep to its wake. If the crest goes up, be somewhere else before it closes the ring. A dash goes through anything.",
+  "beat": 1.0,
+  "amp": 0.05,
+  "home": [
+   1130,
+   -454.1
   ]
  },
  "lantern_jelly": {
@@ -1585,7 +1628,7 @@
    -5
   ],
   "diet": "Marine snow, the unwary",
-  "tips": "Cathedral Deep, 9,460 metres. The threads fire in waves. Between waves they are only light.",
+  "tips": "Cathedral Deep, 9,460 metres. The threads fire in a wave that crosses from the right. Shelter under the lantern, or dash through the front. Between waves they are only light.",
   "beat": 1.0,
   "amp": 0.05,
   "home": [

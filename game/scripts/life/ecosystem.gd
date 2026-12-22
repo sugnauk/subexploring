@@ -105,6 +105,7 @@ func _new_animal(id: String) -> Creature:
 		"giant_squid": return Emperor.new()
 		"ruin_octopus": return RuinOctopus.new()
 		"anvil_crab": return AnvilCrab.new()
+		"oarfish": return RibbonFish.new()
 		"breaker": return Breaker.new()
 		"old_whale": return OldWhale.new()
 		"lantern_jelly": return LanternJelly.new()

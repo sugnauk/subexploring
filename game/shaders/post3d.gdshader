@@ -34,7 +34,7 @@ void fragment() {
 	float nearfade = smoothstep(-13.0, -4.0, z) * (1.0 - front_dark(z));
 	float edge = max(max(z - zd, z - zu), max(z - zl, z - zr));
 	float top = z - zu;
-	float ol = smoothstep(.5, 1.4, edge) * nearfade;
+	float ol = smoothstep(.5, 1.4, edge) * nearfade; if (contour > 0.0) ol *= mix(smoothstep(-2.6, -2.0, z), 1.0, min(contour, 1.0));      // beside a painted animal only the boat and what is near it are outlined
 #ifdef HAS_NORMALS
 	vec3 n = nn(uv);
 #else

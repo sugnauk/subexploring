@@ -11,7 +11,7 @@ const BOSSES := [
 	["City Octopus, asleep", "ruin_octopus", Vector2(1039, -120), ""], ["City Octopus, waking", "ruin_octopus", Vector2(1039, -120), "wake"], ["City Octopus, angry", "ruin_octopus", Vector2(1036, -121), "rage"],
 	["Sawfish, at its rounds", "breaker", Vector2(486, -85), ""], ["Sawfish, charging", "breaker", Vector2(486, -86), "charge"], ["Sawfish, saw wedged", "breaker", Vector2(486, -89), "caught"],
 	["Giant Squid, in its court", "giant_squid", Vector2(1538, -351), ""], ["Anvil Crab, at work", "anvil_crab", Vector2(1121, -370), "work"], ["Anvil Crab, holding still", "anvil_crab", Vector2(1121, -370), "show"], ["Anvil Crab, angry", "anvil_crab", Vector2(1121, -370), "fight"],
-	["The Old Whale, coming close", "old_whale", Vector2(877, -268), "come"], ["Cathedral Jelly", "lantern_jelly", Vector2(1322, -455), ""]]
+	["The Old Whale, coming close", "old_whale", Vector2(874, -269), "come"], ["Oarfish, at rest", "oarfish", Vector2(1118, -454), ""], ["Oarfish, taking you along", "oarfish", Vector2(1118, -454), "lead"], ["Oarfish, closing the ring", "oarfish", Vector2(1118, -454), "ring"], ["Cathedral Jelly", "lantern_jelly", Vector2(1321, -448.7), ""]]
 const EVENTS := {"drop": "Supply drop", "poachers": "Netted turtle and drones", "run": "Buoy run", "hunt": "Buried strongbox", "photo": "Picture wanted"}
 const STOCK := [["reef", "angelfish", 7], ["reef", "anthias", 9], ["reef", "blue_tang", 4], ["reef", "octopus", 1], ["reef", "parrotfish", 1], ["midnight", "moon_jelly", 4], ["midnight", "crown_jelly", 4], ["midnight", "lanternfish", 6], ["kelp", "sardine", 14], ["kelp", "garibaldi", 4], ["kelp", "rockfish", 1], ["lumen", "lumen_jelly", 6], ["lumen", "lumen_tetra", 10]]
 
@@ -73,7 +73,9 @@ func boss(q: Array) -> void:
 			"work", "show", "fight": g.soil(); g._enter({"work": "digging", "show": "showing", "fight": "warning"}[q[3]])
 			"charge": g.soil(); g._enter("warning")
 			"caught": g.soil(); g.broken = 7; g._show(); g.wedge = "mast"; g._enter("caught")
-			"come": g._enter("coming"); _skip(g, 6.0)
+			"lead": g._lead()
+			"ring": g._enter("warning"); g._enter("warning"); main.sub.noise = 1.2; g._ring(g.paint_px(main.sub.planar()))
+			"come": g.soil(); g._enter("coming"); _skip(g, 6.0)
 
 func _skip(g: Giant, sec: float) -> void:
 	for i in int(sec * 60): main.eco.time += 1.0 / 60; g.step(1.0 / 60)

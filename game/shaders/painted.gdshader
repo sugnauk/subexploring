@@ -19,6 +19,11 @@ uniform float day = .05;          // sunlight in this water by day; 0 where the 
 uniform float ember = 0.0;        // how hard the painted lava glows
 uniform float shine = 0.0;        // asks to be touched
 uniform float hide_tint = .30;
+uniform vec4 rest[35]; uniform vec4 cur[35];      // rig 4, a strip along a line: x, y, heading as painted; x, y, heading, mirror now
+uniform float charge = 0.0;       // electric
+uniform float glow = 0.0;
+uniform float crisp = 0.0;        // for a piece laid over its own paint: no veiled rim
+uniform float lost = 0.0;         // 1: only water left
 uniform float gone = 0.0;         // eaten away from its faintest paint
 uniform float mpp = .033;         // rig 3: metres per painting pixel, and the handles it bends about
 uniform int bend_n = 0; uniform vec4 bend_a[8]; uniform vec4 bend_b[8];
@@ -33,6 +38,11 @@ void vertex() {
 		vec3 T = b * (6.0 * f2 - 6.0 * f) + m0 * (3.0 * f2 - 4.0 * f + 1.0) + c * (6.0 * f - 6.0 * f2) + m1 * (3.0 * f2 - 2.0 * f); T.z = 0.0; T = safe_n(T);
 		vec3 N = vec3(-T.y, T.x, 0.0); q = vec4(ctr + (N * VERTEX.y + vec3(0.0, 0.0, VERTEX.z)) * wide, 1.0); wn = safe_n(N * n.y + vec3(0.0, 0.0, abs(n.z) + .2));
 	} else {
+		if (rig == 4) {
+			vec2 o = vec2(v.x, -v.y) / mpp; int i = int(clamp(floor(v.z), 0.0, 33.0)); float f = clamp(v.z - float(i), 0.0, 1.0); vec2 sum = vec2(0.0);
+			for (int k = 0; k < 2; k++) { vec4 r = rest[i + k], c = cur[i + k]; vec2 d = o - r.xy; float cr = cos(r.z), sr = sin(r.z); d = vec2(d.x * cr + d.y * sr, (d.y * cr - d.x * sr) * c.w); float cc = cos(c.z), sc = sin(c.z); sum += (c.xy + vec2(d.x * cc - d.y * sc, d.x * sc + d.y * cc)) * (k == 0 ? 1.0 - f : f); }
+			v = vec3(sum.x * mpp, -sum.y * mpp, -v.z * .012);
+		}
 		if (rig == 3) {
 			vec2 o = vec2(v.x, -v.y) / mpp, p = o;
 			for (int i = 0; i < bend_n; i++) { vec4 a = bend_a[i], b = bend_b[i]; vec2 d = o - a.xy; float s = smoothstep(0.0, b.x, dot(d, a.zw)) * (1.0 - smoothstep(b.z * .7, b.z, abs(d.x * a.w - d.y * a.z))) * b.y; vec2 e = p - a.xy; p = a.xy + vec2(e.x * cos(s) - e.y * sin(s), e.x * sin(s) + e.y * cos(s)); }
@@ -63,15 +73,17 @@ void fragment() {
 			uv = vec2((p.x - BX) / page.x, p.y / page.y);
 		}
 	}
-	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5 + gone * .5 || (gone > 0.0 && dot(t.rgb, vec3(.34)) < gone * .75)) discard;
+	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5 + max(gone * .5, crisp) || (gone > 0.0 && dot(t.rgb, vec3(.34)) < gone * .75)) discard;
 	vec3 c = t.rgb; c *= 1.0 - crease * .7;
 	float organ = smoothstep(.16, .36, c.b - c.r) * smoothstep(.50, .74, c.b) * (1.0 - eye);
 	c = mix(c, vec3(.30, .30, .22) * (.5 + .7 * c.g), organ * (1.0 - wake)); 
 	c = mix(c, vec3(.70, .26, .14) * (.25 + dot(c, vec3(.45))), flush * hide_tint * (1.0 - eye) * (1.0 - organ));
 	float pulse = organ * wake * (.10 + .10 * sin(g_time * 1.4 - wp.x * .4) + flush * .7) + eye * flush * .25;
 	pulse += smoothstep(.55, .85, c.r) * smoothstep(.28, .42, c.r - c.b) * smoothstep(.24, .36, c.g) * ember * (.75 + .25 * sin(g_time * 2.1 + wp.x * .6 + wp.y * .9)) + shine * (.18 + .16 * sin(g_time * 4.0));
+	pulse += glow + charge * .6 * (.2 + .8 * step(.55, noise2(wp.xy * 1.3 + g_time * 9.0)) * smoothstep(.12, .5, c.b)); c = mix(c, vec3(.62, .92, 1.0) * (.35 + dot(c, vec3(.4))), clamp(charge * .35, 0.0, .6));
 	float hour = day > 0.0 ? mix(.55, 1.0, clamp(g_env.x / max(day, .001), 0.0, 1.0)) : 1.0; vec3 lin = to_lin(c);
 	float veil = clamp((t.a - .5) * 2.0, 0.0, 1.0); veil = mix(veil, 0.0, clamp((g_env.w - .03) * 3.0, 0.0, .5));
+	veil *= 1.0 - lost;
 	ALBEDO = lin * .35 * veil; EMISSION = mix(water_at(sp), lin * (hour + pulse * 1.6), veil) + sonar_echo(wp, wn) * .6;
 	NORMAL = safe_n(mat3(VIEW_MATRIX) * wn); ROUGHNESS = 1.0;
 	OUT_LIT

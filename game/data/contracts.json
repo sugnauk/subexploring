@@ -399,5 +399,19 @@
   "needs": "banks",
   "at": "yard",
   "do": "Learn about the sawfish"
+ },
+ "ribbon": {
+  "title": "A Red Light Below the Cathedral",
+  "who": "Dr. Imke Vasa, marine biologist",
+  "text": "The lander saw one red spark at 9,850 metres, then eleven, then a kilometre of cable went missing. If it is what I think it is, do not startle it. If it leads, follow.",
+  "goal": {
+   "type": "research",
+   "of": "oarfish",
+   "count": 2
+  },
+  "reward": 18000,
+  "needs": "anvil",
+  "at": "ribbon",
+  "do": "Learn about the red light"
  }
 }

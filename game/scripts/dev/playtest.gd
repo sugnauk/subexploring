@@ -333,19 +333,44 @@ func giant_sawfish_fight() -> void:
 			hits += 1 if main.sub.hull < 100 else 0
 		ok(hits >= 3 if not move else hits <= 1, "charge, %s: hit %d of 4" % ["moving" if move else "still", hits])
 	await put(Vector2(566, -90)); g.runs = 0; ok(await _hold(g, Vector2(566, -90), 12, func(): return g.state == "cruising"), "it lets you leave")
+func giant_oarfish() -> void:
+	var at := Vector2(1119.8, -454.4); var g: RibbonFish = await _meet("oarfish", at); var worst := 0.0
+	for i in RibbonFish.NODES: worst = maxf(worst, Vector2(g.cur[i].x, g.cur[i].y).distance_to(Vector2(g.rest[i].x, g.rest[i].y)))
+	ok(worst < 24.0, "it hangs where it was painted (%.0f px off)" % worst); ok(await _hold(g, at, 20, func(): return g.state == "leading", 0), "a quiet visitor is asked along"); var tight := 0.0
+	for i in 60 * 70:
+		if g.state != "leading": break
+		var c := g.world(g.on("head", Vector2(1000, 340))) + Vector2(0, -3.0); main.sub.position = Vector3(c.x, c.y, 0); main.sub.linear_velocity = Vector3.ZERO; main.sub.noise = .2; tight = maxf(tight, absf(wrapf(g.cur[4].z - g.cur[3].z, -PI, PI))); await get_tree().physics_frame
+		if i % 60 == 0: ok(main.stream.clearance(g.world(g.neck())) > .8, "open water at %v" % g.world(g.neck())) if main.stream.clearance(g.world(g.neck())) <= .8 else null
+	ok(_has(g.id, "ride"), "kept to its wake (%d%%)" % int(g.ride / RibbonFish.RIDE * 100)); ok(tight < 1.2, "it bends, it does not fold (%.2f)" % tight); ok(await _hold(g, at, 40, func(): return g.state == "hanging", 0), "and goes home"); await _hold(g, at, 3, func(): return false, 0); worst = 0
+	for i in RibbonFish.NODES: worst = maxf(worst, Vector2(g.cur[i].x, g.cur[i].y).distance_to(Vector2(g.rest[i].x, g.rest[i].y)))
+	ok(worst < 40.0, "to the same place (%.0f px off)" % worst); ok(main.sub.hull > 99, "gentle")
+func giant_oarfish_fight() -> void:
+	var at := Vector2(1119.8, -454.4); var g: RibbonFish = await _meet("oarfish", at); ok(await _hold(g, at, 12, func(): return g.state == "warning", 1.3), "noise: the crest goes up"); ok(await _hold(g, at, 6, func(): return g.state == "ringing", 1.3), "and it comes round"); main.sub.hull = 100; main.sub.battery = 100
+	ok(await _hold(g, at, 12, func(): return g.state == "settling", .5), "the ring closes"); ok(g._caught and main.sub.hull < 90, "and fires (hull %d)" % int(main.sub.hull)); ok(await _hold(g, at, 40, func(): return g.state == "hanging", 0), "then it goes home"); g.cool = 0; g._ring(g.paint_px(at)); main.sub.hull = 100
+	for i in 60 * 14:
+		if g.state != "ringing": break
+		var u := smoothstep(0, 1, (i / 60.0 - .3) / 1.6); main.sub.position = Vector3(at.x - 16.0 * u, at.y - 2.0 * u, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+	ok(_has(g.id, "ring") and main.sub.hull > 90, "leaving in time is safe (hull %d)" % int(main.sub.hull))
 func giant_whale() -> void:
-	var at := Vector2(877, -268); var g := await _meet("old_whale", at); ok(await _hold(g, at, 20, func(): return g.state == "coming", 0), "stillness calls her"); ok(await _hold(g, at, 15, func(): return g.state == "watching", 0), "she arrives"); ok(await _hold(g, at, 40, func(): return _has(g.id, "gaze"), 0), "eye to window (%.0f m)" % at.distance_to((g as OldWhale).eye_at()))
-	var c0: float = main.chart.percent(); await tap("sonar"); await run(.3); ok(_has(g.id, "song"), "she answers sonar"); ok(main.chart.percent() > c0 + .2, "and charts the graveyard"); ok(main.sub.hull > 99, "gentle"); ok(await _hold(g, at, 40, func(): return g.state == "leaving", 1.4), "noise sends her away")
+	var at := Vector2(874.3, -269); var g: OldWhale = await _meet("old_whale", at); ok(await _hold(g, at, 20, func(): return g.state == "coming", 0), "stillness calls her"); ok(await _hold(g, at, 15, func(): return g.state == "watching", 0), "she arrives"); ok(await _hold(g, at, 20, func(): return _has(g.id, "gaze"), 0), "eye to window (%.0f m)" % at.distance_to(g.eye_at()))
+	ok(await _hold(g, at, 20, func(): return g.phrase == "answer", 0), "she sings and listens"); ok(await _hold(g, at, 20, func(): return g.phrase == "", 0) and g.verse == 0, "silence is no answer")
+	for v in 3:
+		ok(await _hold(g, at, 20, func(): return g.phrase == "answer", 0), "verse %d" % (v + 1)); var c0: float = main.chart.percent()
+		for k in OldWhale.VERSES[v]: await _hold(g, at, 3, func(): return main.sonar.cool <= 0, 0); main.sonar.ping(); await _hold(g, at, .2, func(): return false, 0)
+		ok(await _hold(g, at, 4, func(): return g.verse == v + 1, 0), "answered with %d" % OldWhale.VERSES[v]); if v == 0: ok(main.chart.percent() > c0 + .2, "she charts the graveyard")
+	ok(_has(g.id, "song") and _has(g.id, "duet") and int(Game.p.flags.song) == 3, "the whole song, remembered"); ok(main.salvage.live.keys().any(func(k): return k.begins_with("old_whale")), "a trophy shaken loose"); ok(main.sub.hull > 99, "gentle"); ok(await _hold(g, at, 40, func(): return g.state == "leaving", 1.4), "noise sends her away")
 func giant_jelly() -> void:
-	var g: LanternJelly = await _meet("lantern_jelly", Vector2(1322, -455)); var lo := Vector2(1345, -453.2); ok(await _hold(g, Vector2(1322, -455), 14, func(): return g.phase() < .2, 0), "threads cycle"); main.sub.battery = 20; for i in 240: main.sub.position = Vector3(g.pos.x + 1.5, -453.2, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
-	ok(main.sub.battery > 40, "the lantern charges the boat (%d)" % int(main.sub.battery)); ok(_has(g.id, "lantern"), "recorded"); await put(Vector2(g.pos.x + 15, -453)); await run(.2); g.trust = 0
-	ok(await _hold(g, Vector2(g.pos.x + 15, -453), 14, func(): return g.phase() < .1), "wait for the wave"); for i in 330: main.sub.position = Vector3(g.pos.x + 15 - i * .091, -453, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
-	ok(_has(g.id, "curtain"), "slipped through unstung"); var h: float = main.sub.hull; ok(await _hold(g, Vector2(g.pos.x + 4, -455), 14, func(): return main.sub.hull < h), "but live threads sting")
+	var out := Vector2(1319, -448.6); var g: LanternJelly = await _meet("lantern_jelly", out); ok(await _hold(g, out, 14, func(): return g.phase() < .2, 0), "threads cycle"); var under := g.world(LanternJelly.POCKET.get_center()); ok(main.stream.clearance(under) > 1.5, "room beneath the lantern"); main.sub.battery = 55; await _hold(g, under, 12, func(): return g.phase() > 11.0)
+	ok(main.sub.battery > 90, "the lantern charges the boat (%d)" % int(main.sub.battery)); ok(_has(g.id, "lantern"), "recorded"); ok(main.sub.hull > 99, "and the wave passes over it"); var r := g.world(Vector2(1440, 700)); var l := g.world(Vector2(350, 700)); ok(await _hold(g, r, 14, func(): return g.phase() < .1), "wait for the wave")
+	for i in 330: var p := r.lerp(l, i / 329.0); main.sub.position = Vector3(p.x, p.y, 0); main.sub.linear_velocity = Vector3.ZERO; await get_tree().physics_frame
+	ok(_has(g.id, "curtain") and main.sub.hull > 99, "slipped through unstung"); var mid := g.world(Vector2(800, 700)); ok(await _hold(g, mid, 14, func(): return main.sub.hull < 99), "but the wave stings")
+	main.sub.hull = 100; ok(await _hold(g, mid, 14, func(): return g.phase() < .1), "again"); for i in 60 * 14: main.sub.position = Vector3(mid.x, mid.y, 0); main.sub.linear_velocity = Vector3.ZERO; main.sub.safe = .3 if g.live() and absf(g.front() - 800.0) < 260.0 else 0.0; await get_tree().physics_frame
+	ok(_has(g.id, "wave") and main.sub.hull > 99, "a dash goes through it"); ok(bool(Game.p.flags.get("cathedral", false)) and main.salvage.live.keys().any(func(k): return k.begins_with("lantern_jelly")), "and the bell lights")
 ## Stages for the eye. at=octopus|octopus_sleep|octopus_hit|crab|crab_hit|whale|jelly|jelly_live
 func giant_view() -> void:
 	var st := "octopus"
 	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): st = x.substr(3)
-	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "whale": ["old_whale", 878.4, -268.6, 890, -268], "jelly": ["lantern_jelly", 1326, -453.6, 1338, -449]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
+	var kind := st.get_slice("_", 0); var q: Array = {"octopus": ["ruin_octopus", 1041, -122.2, 1050, -122], "crab": ["anvil_crab", 1121.2, -370.4, 1140, -370.2], "sawfish": ["breaker", 486.3, -85.2, 503, -88], "oarfish": ["oarfish", 1119.8, -454.4, 1130, -454.1], "whale": ["old_whale", 874.3, -269, 890, -268], "jelly": ["lantern_jelly", 1321.5, -448.7, 1338, -442.2]}[kind]; var at := Vector2(q[1], q[2]); var g := await _meet(q[0], at); var sub: Submarine = main.sub; sub.face_dir = 1; sub.facing = 1; sub.lights = true
 	var skip := func(sec: float) -> void: for i in int(sec * 60): sub.position = Vector3(at.x, at.y, 0); sub.linear_velocity = Vector3.ZERO; sub.noise = .1; main.eco.time += 1.0 / 60; g.step(1.0 / 60)
 	match st:
 		"octopus": g._enter("stirring"); skip.call(4.3)
@@ -360,10 +385,15 @@ func giant_view() -> void:
 		"sawfish": skip.call(.1); g._spark = 3.0; g.act_t = 0; g._enter("caught"); g.wedge = "mast"; g.step(.001); g.bits.burst.n.visible = true
 		"sawfish_turn": g.turn = -1.0; skip.call(2.0)
 		"sawfish_rear", "sawfish_run": g._enter("charging"); g._start(g.paint_px(at)); skip.call(1.55 if st.ends_with("rear") else 1.95)
-		"whale": g._enter("coming"); skip.call(9.0); skip.call(9.0)
+		"whale": g._enter("coming"); skip.call(9.0); skip.call(6.0)
+		"oarfish": skip.call(1.0)
+		"oarfish_lead": g._lead(); g.speed = 330; skip.call(9.0)
+		"oarfish_right": g._lead(); g.speed = 330; skip.call(22.0)
+		"oarfish_ring": g._ring(g.paint_px(at)); skip.call(3.9)
+		"whale_far": g._enter("coming"); skip.call(4.0)
 		"jelly": skip.call(4.0)
-		"jelly_live": skip.call(8.2)
-	print("    state ", g.state, " pos ", g.pos); main.sub.reset_physics_interpolation(); await run(.1); render(true); await run(.3); main._cam = Vector2(q[3], q[4]); var vs := 31.4 if kind == "crab" else 30.4 if kind == "sawfish" else 22.5; main._size = vs; main.set_process(false); main.view.place(main._cam, vs); main.mood.apply(main._cam); main.scenery.show_near(main._cam, main.view.half()); main.stream.update_view(main._cam, main.view.half()); await shot("g_" + st)
+		"jelly_live": main.eco.time = 0.0; skip.call(9.9)
+	print("    state ", g.state, " pos ", g.pos); main.sub.reset_physics_interpolation(); await run(.1); render(true); await run(.3); main._cam = Vector2(q[3], q[4]); var vs := 31.4 if kind in ["crab", "jelly"] else 30.4 if kind in ["sawfish", "whale"] else 27.7 if kind == "oarfish" else 22.5; main._size = vs; main.set_process(false); main.view.pick_out(.001); main.view.place(main._cam, vs); main.mood.apply(main._cam); main.scenery.show_near(main._cam, main.view.half()); main.stream.update_view(main._cam, main.view.half()); await shot("g_" + st)
 
 func _stock(full := true) -> void:
 	Game.p.money = 200000; DevMode.stock(["reef", "midnight"] + (["kelp", "lumen"] if full else []))
