@@ -18,7 +18,7 @@ func _ready() -> void: reset()
 
 func reset() -> void:
 	p = {"version": SAVE_VERSION, "seed": randi() & 0x7fffffff, "money": START_MONEY, "sub": "minnow", "subs": ["minnow"], "upgrades": [], "species": {}, "photos": [], "next_photo": 1,
-		"active": ["first_light", "arch"], "progress": {}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
+		"active": ["first_light", "arch", "harrow"], "xp": 0, "rank": 1, "picks": 0, "perks": {}, "seeds": {}, "tallies": {}, "progress": {}, "done": [], "visited": [], "markers": [], "nav": {"mode": "contract", "id": ""}, "hour": 9.0, "days": 1, "explored": "", "hold": [], "landed": [], "salvaged": [], "harvest": {}, "flags": {}, "tales": {}, "emperor": {"aims": [], "met": 0}, "livewell": [], "nursery": [], "aquarium": {"tanks": {}, "till": 0.0, "clock": -1.0, "keeper": false, "earned": 0}, "stats": {"expeditions": 0, "distance": 0.0, "deepest": 0.0}}
 
 func has_save() -> bool: return FileAccess.file_exists(save_path)
 
@@ -48,7 +48,29 @@ func sub_def() -> Dictionary:
 		d.max_depth += float(s.get("max_depth_add", 0)); d.battery *= float(s.get("battery_mul", 1)); d.thrust *= float(s.get("thrust_mul", 1))
 		d.noise *= float(s.get("noise_mul", 1)); d.zoom *= float(s.get("zoom_mul", 1)); d.sonar *= float(s.get("sonar_mul", 1)); d.hydro = d.hydro or s.has("hydro")
 		d.cargo += float(s.get("cargo_add", 0)); d.reach *= float(s.get("reach_mul", 1)); d.tow *= float(s.get("tow_mul", 1)); d.cut *= float(s.get("cut_mul", 1)); d.bags += int(s.get("bags_add", 0)); d.well += (4 if s.has("bell") else 0) + int(s.get("well_add", 0)); d.heat = d.heat or s.has("heat")
+	d.thrust *= 1.0 + .10 * perk("motor"); d.battery *= 1.0 + .20 * perk("cells"); d.max_depth += 20.0 * perk("keel"); d.cargo += 2 * perk("hold"); d.sonar *= 1.0 + .2 * perk("echo"); d.reach *= 1.0 + .2 * perk("arms"); d.tough = 1.0 / (1.0 + .25 * perk("plate"))
 	return d
+
+# ------------------------------------------------------------ rank
+const PERKS := {"motor": ["Hotter motors", "Thrust up 10%"], "cells": ["Deep cells", "Battery up 20%"], "plate": ["Double plating", "Hull takes a fifth less damage"], "magnet": ["Seed lure", "Sunseeds come from further away"], "rich": ["Good buyers", "Sunseeds pay 30% more"], "arc": ["Hot arc", "Arc bolts hit half as hard again"], "echo": ["Loud sonar", "Pulses reach further and stun for longer"], "ram": ["Ram bow", "Ramming hits harder"], "keel": ["Stiffened keel", "Rated 20 m deeper"], "hold": ["Extra racks", "Two more cargo spaces"], "arms": ["Long claw", "Claw reach up 20%"], "lens": ["Front pages", "Photographs pay 20% more"]}
+const PERK_MAX := 4
+func perk(k: String) -> int: return int(p.perks.get(k, 0))
+func need() -> int: return 40 + int(p.rank) * 35
+func gain(n: int) -> void:
+	p.xp += n
+	while p.xp >= need(): p.xp -= need(); p.rank += 1; p.picks += 1
+## Three perks to choose from; the same three until one is taken.
+func offer() -> Array:
+	var l: Array = PERKS.keys().filter(func(k): return perk(k) < PERK_MAX); var r := RandomNumberGenerator.new(); r.seed = int(p.seed) + (int(p.rank) - int(p.picks)) * 977; var o := []
+	while o.size() < 3 and l.size(): o.append(l.pop_at(r.randi() % l.size()))
+	return o
+func take_perk(k: String) -> void: p.perks[k] = perk(k) + 1; p.picks -= 1; changed.emit()
+## Counted deeds: calls answered, drones broken.
+func tally(k: String) -> void:
+	p.tallies[k] = int(p.tallies.get(k, 0)) + 1
+	for c in p.active:
+		var g: Dictionary = Data.contracts[c].goal; if g.type != "tally" or g.kind != k or is_ready(c): continue
+		var q: Dictionary = p.progress.get(c, {}); q.n = int(q.get("n", 0)) + 1; _mark(c, q, q.n >= g.count)
 
 func buy_upgrade(u: String) -> bool:
 	var d: Dictionary = Data.upgrades[u]
@@ -86,7 +108,7 @@ func add_photo(shot: Dictionary, img: Image) -> Dictionary:
 	elif news.behaviour: v *= 2.2
 	elif shot.score <= r.best: v *= .25
 	if shot.variant > 0: v = v * (5.0 if news.variant else 2.0) + (400.0 if news.variant else 0.0)
-	shot.value = int(v); shot.id = p.next_photo; shot.file = "%04d.png" % p.next_photo; shot.day = p.days; shot.published = false; p.next_photo += 1
+	shot.value = int(v * (1.0 + .2 * perk("lens"))); shot.id = p.next_photo; shot.file = "%04d.png" % p.next_photo; shot.day = p.days; shot.published = false; p.next_photo += 1
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(photo_dir)); img.save_png(photo_dir + shot.file)
 	if shot.score > r.best: r.best = shot.score; r.best_photo = shot.file
 	p.photos.append(shot); shot.news = news
@@ -127,14 +149,14 @@ func _research(c: String) -> void:
 func tale(of: String, k: String) -> bool:
 	if not p.tales.has(of): p.tales[of] = []
 	if k in p.tales[of]: return false
-	p.tales[of].append(k); var q: Array = TALES[of][k]; p.money += int(q[1]); Sfx.play("discover", .8); toast.emit("Finding: %s. Grant %s" % [q[0], Style.money(q[1])], "good"); for c in p.active: _research(c)
+	gain(60); p.tales[of].append(k); var q: Array = TALES[of][k]; p.money += int(q[1]); Sfx.play("discover", .8); toast.emit("Finding: %s. Grant %s" % [q[0], Style.money(q[1])], "good"); for c in p.active: _research(c)
 	changed.emit(); return true
 
 const AIMS := {"signs": ["Evidence of its strength", 1200], "portrait": ["A clear portrait, quality 50+", 2500], "defence": ["Its defences, recorded or survived", 2000], "tag": ["A tracking tag attached", 2500], "sample": ["A tissue sample brought home", 1800], "court": ["Where it sleeps", 3000]}
 ## A finding about the Emperor. Each is paid once, whatever else happens on the dive.
 func aim(id: String, _survived := false) -> bool:
 	if id in p.emperor.aims: return false
-	p.emperor.aims.append(id); p.money += int(AIMS[id][1]); Sfx.play("discover", .8); toast.emit("Finding: %s. Grant %s" % [AIMS[id][0], Style.money(AIMS[id][1])], "good")
+	gain(60); p.emperor.aims.append(id); p.money += int(AIMS[id][1]); Sfx.play("discover", .8); toast.emit("Finding: %s. Grant %s" % [AIMS[id][0], Style.money(AIMS[id][1])], "good")
 	for c in p.active: _research(c)
 	changed.emit(); return true
 
@@ -142,7 +164,7 @@ func aim(id: String, _survived := false) -> bool:
 ## Cargo that reached the harbour. Only now is it gone from the sea for good.
 func land(list: Array) -> void:
 	for h in list:
-		p.landed.append(h)
+		p.landed.append(h); gain(12)
 		if Data.items[h.item].has("regrow"): p.harvest[h.uid] = p.days
 		else: p.salvaged.append(h.uid)
 		if h.item == "hydrophone": aim("signs")
@@ -166,6 +188,7 @@ func progress_text(c: String) -> String:
 	match g.type:
 		"species": return "%d of %d species photographed" % [q.get("list", []).size(), g.count]
 		"visit": return ", ".join(g.places.map(func(x): return ("%s done" if x in q.get("list", []) else "%s") % place_name(x)))
+		"tally": return "%d of %d so far" % [int(q.get("n", 0)), g.count]
 		"salvage": return "%s landed: %d of %d" % [Data.items[g.item].name, int(q.get("n", 0)), g.count]
 		"research": return "%d of %d findings: %s" % [findings(g.of).size(), g.count, ", ".join(finding_table(g.of).keys().map(func(k): return finding_table(g.of)[k][0].to_lower() + (" done" if k in findings(g.of) else "")))]
 		"behaviour": return "Photograph it " + " or ".join(g.states)
@@ -189,7 +212,7 @@ func check_contracts(shot: Dictionary) -> void:
 		_mark(c, q, ok)
 
 func visit(place: String) -> void:
-	if not place in p.visited: p.visited.append(place)
+	if not place in p.visited: p.visited.append(place); gain(20 if place != "harbour" else 0)
 	for c in p.active:
 		var g: Dictionary = Data.contracts[c].goal
 		if g.type != "visit" or is_ready(c) or not place in g.places: continue

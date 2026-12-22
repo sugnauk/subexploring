@@ -15,11 +15,14 @@ Built with Godot 4.7 (Forward+), GDScript and Blender. Open `game/project.godot`
 | Exposure (camera up) | Q, E | LB, RB |
 | Sonar / headlights / silent running | R / L / X | Y / D-pad left / D-pad down |
 | Dock / attach lift bag / call tender | F | B |
+| Fire arc bolts (when drones are near) | Hold LMB | A |
 | Use tool / release tow | LMB / RMB | A / X |
 | Next tool (claw, torch, specimen bell) | Tab | D-pad right |
 | Cargo hold | I | Pause menu |
 | In the aquarium: walk / run / use desk or door | A D / Shift / F | Left stick / RT / B |
 | Chart / journal / pause | M / J / Esc | Back / pause menu / Start |
+
+On every dive: gather sunseeds, and answer the calls that come in (supply drops, distress calls, buoy runs, buried strongboxes, pictures wanted). Everything earns rank, and each rank gives a permanent perk.
 
 The aquarium is a tab at the harbour. Buy the Specimen Bell in the Workshop to stock it.
 

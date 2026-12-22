@@ -157,7 +157,7 @@ func _systems(dt: float, inp: Vector2) -> void:
 
 func hurt(a: float, cause: String, quiet := false) -> void:
 	if hull <= 0: return
-	hull = maxf(hull - a, 0)
+	a *= float(def.get("tough", 1.0)); hull = maxf(hull - a, 0)
 	if not quiet: bumped.emit(a)
 	if hull <= 0: died.emit(cause)
 
@@ -168,7 +168,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		if imp > 2.4:
 			_hit_cd = .35
 			Game.puff.emit(to2(st.get_contact_collider_position(i)), clampf(imp / 6.0, .3, 1.5))
-			if imp > 9.0: hurt.call_deferred((imp - 9.0) * 1.3, "collision")
+			if imp > 12.0: hurt.call_deferred((imp - 12.0) * 1.3, "collision")
 			else: bumped.emit.call_deferred(0.0)
 			break
 

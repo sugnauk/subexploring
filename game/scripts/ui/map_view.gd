@@ -19,7 +19,7 @@ func zoom_by(k: float, at := size * .5) -> void: var w := uv(m2w(at)); zoom = cl
 ## Open on what matters now: the boat, where it is headed and the waters already known.
 func frame() -> void:
 	var r := Rect2(uv(main.sub.planar()), Vector2.ZERO)
-	if not main.nav.goal.is_empty(): r = r.expand(uv(main.nav.goal.at))
+	if main.nav.goal.has("at"): r = r.expand(uv(main.nav.goal.at))
 	for l in Game.landmarks: if l.id in Game.p.visited and absf(l.x - main.sub.position.x) < 260: r = r.expand(uv(Vector2(l.x, l.y)))
 	r = r.grow(.045); zoom = minf(1.0 / maxf(r.size.x, r.size.y), 4.5); mid = r.get_center(); _clamp()
 
@@ -39,11 +39,12 @@ func _draw() -> void:
 		var a := w2m(Vector2(b.position.x, y)); if a.y < 14 or a.y > size.y: continue
 		draw_dashed_line(Vector2(0, a.y), Vector2(size.x, a.y), Color(Style.CYAN, .16), 2, 10); draw_string(f, Vector2(6, a.y - 5), "%d m" % int(Data.depth_of(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Style.DIM, .6))
 	for s in Game.p.photos: draw_circle(w2m(Vector2(s.x, s.y)), 4, Style.RARITY[Data.species[s.species].rarity])
-	if not nav.goal.is_empty() and nav.path.size() > 1:
+	if nav.goal.has("at") and nav.path.size() > 1:
 		var pts := PackedVector2Array()
 		for i in range(nav.at_i, nav.path.size(), 2): pts.append(w2m(nav.path[i]))
 		pts.append(w2m(nav.path[-1])); for i in range(0, pts.size() - 1, 2): draw_line(pts[i], pts[i + 1], Color(Style.CYAN, .9), 3)
 		draw_arc(w2m(nav.goal.at), 15 + 3 * sin(Time.get_ticks_msec() * .005), 0, TAU, 24, Style.CYAN, 3)
+	if not main.calls.on.is_empty(): var cq := w2m(main.calls.on.at); draw_arc(cq, 11, 0, TAU, 20, Style.AMBER, 4); draw_string(f, cq + Vector2(16, 7), Calls.NAMES[main.calls.on.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.AMBER)
 	for m in Game.p.markers: _flag(w2m(Vector2(m[0], m[1])))
 	if Game.p.nav.mode == "mark": _flag(w2m(Vector2(Game.p.nav.at[0], Game.p.nav.at[1])))
 	var e: Emperor = main.eco.emperor(); var taken: Array[Rect2] = []; var list := places(); var hot := _at(_hover)

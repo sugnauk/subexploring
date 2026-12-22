@@ -18,10 +18,14 @@ func _ready() -> void:
 
 func announce(place: String) -> void: _place = place; _place_life = 5.0
 func show_shot(s: Dictionary, img: Image) -> void: shot = s; shot_tex = ImageTexture.create_from_image(img); shot_life = 6.5
+var pops: Array = []         # [world point, text, age]
+func pop(at: Vector2, t: String) -> void: pops.append([at, t, 0.0]); if pops.size() > 14: pops.pop_front()
 func hit() -> void: _hull_show = 5.0
 
 func _process(dt: float) -> void:
 	for t in toasts: t[2] -= dt
+	for q in pops: q[2] += dt
+	pops = pops.filter(func(q): return q[2] < 1.1)
 	toasts = toasts.filter(func(t): return t[2] > 0); shot_life -= dt; _hull_show -= dt; _place_life -= dt; queue_redraw()
 
 func txt(p: Vector2, s: String, sz := 22, c := Style.TEXT, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
@@ -33,7 +37,8 @@ func _draw() -> void:
 	if main == null or main.sub == null or not main.playing or main.screens.current != "": return
 	var sub: Submarine = main.sub
 	if Settings.v.guide and not main.cam_tool.on: _trail(sub)
-	_depth(sub); _radar(sub, Vector2(size.x - 118, 118))
+	if not main.cam_tool.on: _glints(sub)
+	_call(sub); _depth(sub); _radar(sub, Vector2(size.x - 118, 118))
 	if not main.cam_tool.on and shot_life <= 0: _course()
 	if main.cam_tool.on: _viewfinder()
 	if not main.cam_tool.on: _tool(sub)
@@ -46,14 +51,17 @@ func _depth(sub: Submarine) -> void:
 	draw_rect(Rect2(a.x - 4, a.y, 9, 20), c); draw_colored_polygon(PackedVector2Array([a + Vector2(-14, 17), a + Vector2(15, 17), a + Vector2(.5, 34)]), c)
 	txt(Vector2(92, 70), s, 44, Style.TEXT if not over else (Style.RED if fmod(Time.get_ticks_msec() / 400.0, 2) < 1 else Style.TEXT))
 	_cells(Vector2(36, 96), sub.battery / float(sub.def.battery), Style.TEAL if sub.battery > sub.def.battery * .2 else Style.AMBER)
-	var y := 132.0
+	var y := 132.0; var rk := "Rank %d" % Game.p.rank; plate(Rect2(28, y - 4, 240, 62)); txt(Vector2(38, y + 18), rk, 22, Style.TEXT); _bar(Vector2(50 + width(rk, 22), y + 4), float(Game.p.xp) / Game.need(), Style.AMBER); y += 28
+	txt(Vector2(38, y + 18), Style.money(Game.p.money), 22, Style.AMBER); if main.seeds.chain > 2: txt(Vector2(256 - width("x%d" % main.seeds.chain, 22), y + 18), "x%d" % main.seeds.chain, 22, Color("ffe58a"))
+	y += 38
 	if sub.oxygen < 60: txt(Vector2(38, y + 16), "O2", 22, Style.DIM); _bar(Vector2(74, y + 2), sub.oxygen / 100, Style.CYAN if sub.oxygen > 25 else Style.RED); y += 28
 	if sub.hull < 99.5 or _hull_show > 0: txt(Vector2(38, y + 16), "HULL", 22, Style.DIM); _bar(Vector2(98, y + 2), sub.hull / 100, Style.AMBER if sub.hull > 30 else Style.RED); y += 28
 	if sub.silent: txt(Vector2(38, y + 18), "SILENT RUNNING", 22, Style.CYAN); y += 28
 	if main.unpub > 0: txt(Vector2(38, y + 18), "%d unpublished photo%s" % [main.unpub, "" if main.unpub == 1 else "s"], 22, Style.DIM)
 
 func _tool(sub: Submarine) -> void:
-	var s: Salvage = main.salvage; var w := 312.0; var o := Vector2(size.x - w - 28, size.y - 96); plate(Rect2(o, Vector2(w, 68)))
+	var s: Salvage = main.salvage; var w := 312.0; if main.calls.hostile(sub.planar()): var oo := Vector2(size.x - w - 28, size.y - 96); plate(Rect2(oo, Vector2(w, 68)), Color(.10, .08, .16, .9), Style.RED); txt(oo + Vector2(16, 30), "Arc bolts", 22); txt(oo + Vector2(16, 56), "Hold %s" % (Settings.key_name("primary") if not Settings.using_pad else "A"), 22, Style.DIM); return
+	var o := Vector2(size.x - w - 28, size.y - 96); plate(Rect2(o, Vector2(w, 68)))
 	txt(o + Vector2(16, 28), Salvage.NAMES[s.tool], 22); txt(o + Vector2(16, 54), "%s next tool" % Settings.key_name("equipment"), 11, Style.DIM); var cap: int = s.capacity() if s.tool != "bell" else int(sub.def.well); var u: int = s.used() if s.tool != "bell" else Game.p.livewell.size(); var n := mini(cap, 12)
 	txt(o + Vector2(w - 16 - width("%d / %d" % [u, cap], 22), 28), "%d / %d" % [u, cap], 22, Style.TEXT if u < cap else Style.AMBER)
 	for i in n: draw_rect(Rect2(o + Vector2(w - 16 - (n - i) * 11, 40), Vector2(8, 10)), Style.TEAL if i < ceili(float(u) / cap * n) else Color(.05, .20, .28))
@@ -88,10 +96,32 @@ func _radar(sub: Submarine, c: Vector2) -> void:
 		if b.vol > .25: txt(c + Vector2.from_angle(ang) * (r + 34) - Vector2(width(b.kind, 11) * .5, -4), b.kind, 11, col)
 	draw_arc(c, r, 0, TAU, 56, Style.CYAN, 3.5); draw_circle(c, 4.5, Color(.8, 1, 1))
 
+## What can be taken twinkles; gains float up from where they were made.
+func _glints(sub: Submarine) -> void:
+	var v: PixelView = main.view; var t := Time.get_ticks_msec() * .001
+	for l: Loot in main.salvage.live.values():
+		if l.bagged or l.held or l.plan().distance_to(sub.planar()) > 30: continue
+		var k := pow(maxf(sin(t * 2.2 + l.position.x), 0), 6.0); if k < .05: continue
+		var p := v.world_to_screen(l.plan() + Vector2(l.r * .3, l.r * .5)); var c := Color("fff2b0", k); draw_line(p - Vector2(15 * k, 0), p + Vector2(15 * k, 0), c, 3); draw_line(p - Vector2(0, 22 * k), p + Vector2(0, 22 * k), c, 3)
+	for q in pops: var p := v.world_to_screen(q[0]) - Vector2(width(q[1], 22) * .5, 24 + q[2] * 46); txt(p, q[1], 22, Color(Color("ffe58a"), clampf((1.1 - q[2]) * 3, 0, 1)))
+
+## The live call: what it wants, and which way.
+func _call(sub: Submarine) -> void:
+	var c: Calls = main.calls; var tx := c.text(); if tx.is_empty(): return
+	var v: PixelView = main.view; var p := v.world_to_screen(c.on.at); var foe: bool = c.on.kind == "poachers" and c.drones.size() > 0; var col := Style.RED if foe else Style.AMBER; var pulse := 4 * sin(Time.get_ticks_msec() * .006); var d := sub.planar().distance_to(c.on.at); var known: bool = c.on.kind != "hunt" or c.on.seen
+	if known and not main.cam_tool.on:
+		var safe := Rect2(Vector2(70, 230), size - Vector2(140, 350))
+		if Rect2(Vector2.ZERO, size).grow(-20).has_point(p):
+			if c.on.kind != "run" or not c.on.go: draw_arc(p, 42 + pulse, 0, TAU, 32, Color(0, .05, .12, .5), 8); draw_arc(p, 42 + pulse, 0, TAU, 32, col, 3)
+		else:
+			var o := size * .5; var dir := (p - o).normalized(); var kx := (safe.size.x * .5) / maxf(absf(dir.x), .001); var ky := (safe.size.y * .5) / maxf(absf(dir.y), .001); var q := safe.get_center() + dir * minf(kx, ky); draw_circle(q, 30, Color(.03, .10, .22, .85)); draw_arc(q, 30, 0, TAU, 28, col, 3); draw_colored_polygon(PackedVector2Array([q + dir * (17 + pulse * .4), q - dir * 10 + dir.orthogonal() * 12, q - dir * 10 - dir.orthogonal() * 12]), col); var ds := "%d m" % int(d); txt(q + Vector2(-width(ds, 22) * .5, 56), ds, 22, col)
+	for dr: Drone in c.drones: if dr.hp < 3.0 + int(Game.p.rank) / 4: var a := v.world_to_screen(dr.at + Vector2(0, 1.5)); draw_rect(Rect2(a - Vector2(25, 3), Vector2(50, 7)), Color(.03, .08, .16, .9)); draw_rect(Rect2(a - Vector2(24, 2), Vector2(48 * clampf(dr.hp / (3.0 + int(Game.p.rank) / 4), 0, 1), 5)), Style.RED)
+	var w := maxf(width(tx[0], 22), width(tx[1], 22)) + 60; var r := Rect2(size.x * .5 - w * .5, 24, w, 76); plate(r, Color(.05, .10, .20, .9), col); txt(r.position + Vector2(30, 32), tx[0], 22, col); txt(r.position + Vector2(30, 60), tx[1], 22)
+
 ## Small lights running ahead along the course, and a ring where it ends.
 func _trail(sub: Submarine) -> void:
 	var n: Nav = main.nav; var v: PixelView = main.view
-	if n.goal.is_empty() or n.path.size() < 2: return
+	if not n.goal.has("at") or n.path.size() < 2: return
 	var end := v.world_to_screen(n.goal.at); var c := Style.RED if n.too_deep else Color("ffe58a"); var px := size.y / 500.0
 	if not n.arrived and n.left < 60:
 		var r := 20.0 + 4 * sin(Time.get_ticks_msec() * .004); draw_arc(end, r, 0, TAU, 28, Color(0, .05, .12, .6), 9); draw_arc(end, r, 0, TAU, 28, c, 4); draw_rect(Rect2(end - Vector2(4, 4), Vector2(8, 8)), Color(c, .9))
@@ -108,7 +138,7 @@ func _course() -> void:
 	var n: Nav = main.nav; var g := n.goal
 	if g.is_empty(): return
 	var over := n.too_deep > 0; var here := n.arrived; var note: String = "Goes to %s m, hull rated %s m" % [Style.money(n.too_deep).trim_suffix(" cr"), Style.money(main.sub.def.max_depth).trim_suffix(" cr")] if over else String(g.do)
-	var far := "You are here" if here else "%s m" % Style.money(roundi(n.left / 5.0) * 5).trim_suffix(" cr"); var w := maxf(maxf(width(g.name, 22), width(note, 22)) + 36, maxf(width(g.title, 22) + width(far, 22) + 90, 260)); var r := Rect2(size.x - 28 - w, 226, w, 104 if note != "" else 76); plate(r); var o := r.position
+	var far := "" if not g.has("at") else "You are here" if here else "%s m" % Style.money(roundi(n.left / 5.0) * 5).trim_suffix(" cr"); var w := maxf(maxf(width(g.name, 22), width(note, 22)) + 36, maxf(width(g.title, 22) + width(far, 22) + 90, 260)); var r := Rect2(size.x - 28 - w, 226, w, 104 if note != "" else 76); plate(r); var o := r.position
 	txt(o + Vector2(18, 30), g.title, 22, Style.DIM); txt(o + Vector2(w - 18 - width(far, 22), 30), far, 22, Style.TEAL if here else Style.CYAN)
 	if not here and n.path.size() > 1:
 		var d: Vector2 = (n.ahead(10.0) - main.sub.planar()) * Vector2(1, -1); d = d.normalized(); var c := o + Vector2(w - 36 - width(far, 22), 22); draw_colored_polygon(PackedVector2Array([c + d * 11, c - d * 8 + d.orthogonal() * 8, c - d * 8 - d.orthogonal() * 8]), Style.CYAN)
@@ -126,7 +156,7 @@ func _messages(sub: Submarine) -> void:
 	elif sub.battery <= 0: warn = "BATTERY EMPTY  -  BALLAST BLOWN"
 	elif sub.oxygen < 20: warn = "OXYGEN LOW  -  SURFACE"
 	elif sub.battery < sub.def.battery * .15: warn = "BATTERY LOW"
-	if warn != "" and fmod(Time.get_ticks_msec() / 500.0, 2) < 1.4: txt(Vector2(cx - width(warn, 33) * .5, 150), warn, 33, Style.AMBER)
+	if warn != "" and fmod(Time.get_ticks_msec() / 500.0, 2) < 1.4: txt(Vector2(cx - width(warn, 33) * .5, 160), warn, 33, Style.AMBER)
 	if _place_life > 0:
 		var a := clampf(_place_life, 0, 1) * clampf((5.0 - _place_life) * 2, 0, 1); var w := width(_place, 44)
 		txt(Vector2(cx - w * .5 + 3, 243), _place, 44, Color(0, .05, .12, a * .8)); txt(Vector2(cx - w * .5, 240), _place, 44, Color(Style.TEXT, a)); draw_rect(Rect2(cx - 60, 258, 120, 3), Color(Style.CYAN, a))

@@ -1,5 +1,15 @@
 # Development log
 
+## Something to do on every dive
+- `scripts/play/seeds.gd`: sunseeds. About 370 strings laid along walls and tunnels and through open water from the world seed, drawn in one MultiMesh. They pay credits and battery, more in a chain, and regrow after two days.
+- `scripts/play/calls.gd`: live events, one at a time, placed only where the boat can sail at its rated depth (`Nav.route`). Supply drop, distress call, buoy run, buried strongbox, picture wanted. Contracts with goal type `tally` count them. No calls start near a boss.
+- `scripts/play/drone.gd`: Harrow drones. They wind up visibly, then fire a dart or lunge. Arc bolts, sonar (stun) and ramming all work.
+- Rank and perks live in `Game` (`gain`, `offer`, `take_perk`, `perk`), and change the vessel in `Game.sub_def()`.
+- The tender now lowers you at any place already discovered.
+- Rendering: texels cover a whole number of screen pixels, solid rock is shaded back, and its edge is drawn from the clearance raster. Boosting in open water builds to a cruise, roughly halving travel time.
+- Models: `art/blender/play.py`. Playtests: `play` (each activity with real input or its rules) and `play_view`. `main.quiet` keeps calls and perk choices out of the other scenarios.
+- Not verified: payouts, difficulty and pacing over a long session with a real player, and frame rate on real graphics hardware.
+
 ## The squid and the aquarium
 Midnight Canyon with a full giant squid encounter, then a walkable public aquarium.
 

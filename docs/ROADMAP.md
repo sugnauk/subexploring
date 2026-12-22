@@ -28,4 +28,6 @@ Waiting their turn: the oarfish (9,850 m) and the sawfish (193 m), paintings in 
 
 Built: course keeping (`sub/nav.gd`): a route through open water to the current contract, home or any point on the chart.
 
+Built: things to do on every dive (`scripts/play`): sunseeds, five kinds of live call, Harrow drones, rank and perks. Next here: more kinds of call per region, and drones that suit the deep.
+
 Next candidates: the hydrothermal vents painting with mining equipment, the wreck exterior painting, the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.

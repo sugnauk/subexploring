@@ -13,7 +13,7 @@ func _ready() -> void:
 	dir = o.get("dir", "."); vis = DisplayServer.get_name() != "headless"
 	Game.save_path = "user://test_profile_%d.json" % OS.get_process_id(); Game.photo_dir = "user://test_photos_%d/" % OS.get_process_id(); Game.reset(); Game.p.seed = 4242
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
-	main = load("res://scenes/main.tscn").instantiate(); add_child(main); render(false)
+	main = load("res://scenes/main.tscn").instantiate(); add_child(main); render(false); main.quiet = not str(o.get("scenario", "")).begins_with("play")
 	await call(o.get("scenario", "logic")); print("PLAYTEST %s" % ("OK" if fails == 0 else "FAILED %d" % fails)); get_tree().quit(1 if fails else 0)
 
 func render(v: bool) -> void: main.view.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if v else SubViewport.UPDATE_DISABLED
@@ -382,16 +382,16 @@ func shops() -> void:
 ## Courses: every contract and every place can be reached by the course laid for it.
 func nav() -> void:
 	main.begin(); main.cast_off(); await run(.5); var n: Nav = main.nav; main.sub.def.max_depth = 99999.0; ok(n.goal.name == "The Overlook", "a new company is sent to the Overlook"); ok(n.path.size() > 20 and n.left > 50, "course laid (%d m)" % n.left)
-	var bad := []; var t0 := Time.get_ticks_msec(); var worst := 0
+	var bad: Array = []; var t0 := Time.get_ticks_msec(); var worst := 0
 	for l in main.stream.index.landmarks:
 		if l.id == "harbour": continue
 		var t := Time.get_ticks_msec(); n.mark(Vector2(l.x, l.y), l.name, float(l.r)); worst = maxi(worst, Time.get_ticks_msec() - t)
 		var low := INF; for p in n.path: low = minf(low, main.stream.clearance(p))
 		if n.path.size() < 2 or n.path[-1].distance_to(n.goal.at) > float(l.r) or low < 0: bad.append([l.id, n.path[-1], snappedf(low, .1)])
 	ok(bad.is_empty(), "every place can be reached through open water %s" % [bad]); print("    slowest course %d ms, all %d ms" % [worst, Time.get_ticks_msec() - t0])
-	bad.clear(); for c in Data.contracts: var g := n.goal_of(c); if g.is_empty() or not g.has("at") or g.do == "": bad.append(c)
+	bad.clear(); for c in Data.contracts: var g := n.goal_of(c); if g.is_empty() or not g.has("at") and Data.contracts[c].goal.type != "tally" or g.do == "": bad.append(c)
 	ok(bad.is_empty(), "every contract says where to go and what to do %s" % [bad])
-	Game.p.nav = {"mode": "contract", "id": ""}; n.refresh(); await tap("course"); ok(n.goal.name == "The Old Arch", "course key: next contract"); await tap("course"); ok(n.goal.home, "course key: then home"); await tap("course"); ok(n.goal.name == "The Overlook", "course key: and round again")
+	Game.p.nav = {"mode": "contract", "id": ""}; n.refresh(); await tap("course"); ok(n.goal.name == "The Old Arch", "course key: next contract"); await tap("course"); await tap("course"); ok(n.goal.home, "course key: then home"); await tap("course"); ok(n.goal.name == "The Overlook", "course key: and round again")
 	# steer by the lights alone, all the way to the caves
 	await put(main.HARBOUR); n.mark(Vector2(212, -19), "Honeycomb Caves", 14.0); var t := 0.0; var hull: float = main.sub.hull
 	while not n.arrived and t < 90:
@@ -409,6 +409,73 @@ func nav() -> void:
 func nav_view() -> void:
 	main.begin(); await shot("nv_harbour"); main.cast_off(); await run(1.2); await shot("nv_start"); Game.toast.emit("x", "info"); main.hud.toasts.clear(); main.hud._place_life = 0; await put(Vector2(140, -13)); main.nav.follow("arch"); await run(1.0); await shot("nv_dive")
 	main.pause_with("map"); await run(.2); await shot("nv_map"); main.resume(); Game.p.visited = main.stream.index.landmarks.map(func(l): return l.id); Game.p.active = ["first_light", "voice", "hill", "marigold"]; main.nav.follow("voice"); main.pause_with("map"); await shot("nv_map_late"); main.resume(); await run(.4); await shot("nv_deep"); main.pause_with("pause"); await shot("nv_pause"); main.resume(); main.dock(); main.screens._tab = "Moorings"; main.screens.open("harbour"); await shot("nv_moor")
+
+func _steer(to: Vector2) -> void:
+	var v: Vector2 = main.sub.velocity(); var d: Vector2 = to - main.sub.planar() - v * .25; d = d.limit_length(2.0) / 2.0; press("boost", d.length() > .9 and v.length() < 14)
+	for a in [["move_right", d.x], ["move_left", -d.x], ["move_up", d.y], ["move_down", -d.y]]:
+		if a[1] > .05: Input.action_press(a[0], a[1])
+		else: Input.action_release(a[0])
+func _let_go() -> void: for a in ["move_right", "move_left", "move_up", "move_down", "boost", "primary"]: press(a, false)
+func _calm() -> void: main.calls.clear(); main.calls.wait = 9999.0; Game.p.picks = 0; main.sub.hull = 100; main.sub.battery = main.sub.def.battery; if main.screens.current == "rank": main.resume()
+
+## Seeds, live calls, drones and ranks, played with the controls.
+func play() -> void:
+	main.begin(); main.cast_off(); await run(.3); var c: Calls = main.calls; var sd: Seeds = main.seeds; _calm(); seed(5)
+	var total: int = sd.strings.reduce(func(a, q): return a + q.pts.size(), 0); ok(sd.strings.size() > 200, "sunseeds strung through the sea (%d strings, %d seeds)" % [sd.strings.size(), total]); ok(sd.strings.all(func(q): return q.pts.all(func(p): return main.stream.clearance(p) > .8)), "none of them inside rock")
+	var m0: int = Game.p.money; press("move_right"); await run(4.0); _let_go(); ok(Game.p.money > m0 and sd.chain > 2, "sailing out of harbour collects the first string (+%d, chain %d)" % [Game.p.money - m0, sd.chain])
+	# supply drop
+	await put(Vector2(100, -12)); _calm(); var got := false
+	for i in 8: if c.start("drop"): got = true; break
+	ok(got, "a supply drop comes"); if got:
+		m0 = Game.p.money; var y0: float = c.on.at.y; await run(1.0); ok(c.on.at.y < y0, "it sinks"); var t := 0.0
+		while not c.on.is_empty() and t < 40: var rt: PackedVector2Array = main.nav.route(main.sub.planar(), c.on.at); _steer(rt[mini(2, rt.size() - 1)]); await run(.1); t += .1
+		_let_go(); ok(Game.p.tallies.get("drop", 0) == 1 and Game.p.money > m0 + 80, "caught before it lands (+%d in %.0f s)" % [Game.p.money - m0, t])
+	# drones
+	_calm(); await put(Vector2(100, -12)); got = false
+	for i in 8: if c.start("poachers"): got = true; break
+	ok(got, "a distress call comes"); if got:
+		var at: Vector2 = c.on.at; await put(at + Vector2(0, 0) - Vector2(7, 0) if main.stream.clearance(at - Vector2(7, 0)) > 1.5 else at); main.sub.hull = 100; var foes := c.drones.size(); await run(6.0); ok(main.sub.hull < 100, "drones fight back (hull %.0f)" % main.sub.hull)
+		await tap("sonar"); await run(.1); ok(c.drones.any(func(d): return d.stun > 1), "sonar stuns them"); var t := 0.0; press("primary")
+		while c.drones.size() and t < 45: main.sub.hull = 100; main.sub.battery = 100; var near: Drone = c.drones[0]; Settings.using_pad = false; main.set_process(true); main.aim = near.at; c._gun -= 0; c.shoot() if c._gun <= .02 else null; _steer(near.at if near.at.distance_to(main.sub.planar()) > 10 else main.sub.planar()); await get_tree().physics_frame; t += 1 / 60.0
+		_let_go(); ok(c.drones.is_empty() and foes >= 2, "arc bolts break all %d (%.0f s)" % [foes, t]); t = 0
+		while not c.on.is_empty() and t < 25: _steer(at); await run(.1); t += .1
+		_let_go(); ok(Game.p.tallies.get("poachers", 0) == 1, "and the turtle goes free")
+	var d := c._drone(main.sub.planar() + Vector2(3, 0), Vector2.INF, false); d.hp = 3; main.sub.linear_velocity = Vector3(18, 0, 0); await run(.4); ok(not is_instance_valid(d) or d.gone or d.hp < 3, "ramming at speed breaks one")
+	# buoy run
+	_calm(); await put(Vector2(100, -12)); got = false
+	for i in 20: if c.start("run"): got = true; break
+	ok(got, "a buoy run is laid"); if got:
+		var t := 0.0; var n: int = c.on.gates.size()
+		while not c.on.is_empty() and t < 90:
+			main.sub.battery = 100; var rt: PackedVector2Array = main.nav.route(main.sub.planar(), c.on.gates[c.on.i].at); _steer(rt[mini(3, rt.size() - 1)]); await run(.1); t += .1
+		_let_go(); ok(Game.p.tallies.get("run", 0) == 1, "all %d rings in time (%.0f s)" % [n, t])
+	# strongbox
+	_calm(); await put(Vector2(100, -12)); got = false
+	for i in 20: if c.start("hunt"): got = true; break
+	ok(got, "a strongbox is buried"); if got:
+		main.sonar.cool = 0; await tap("sonar"); await run(.2); ok(c.on.pings == 1 and c.text()[1].contains("Ping again"), "sonar answers: %s" % c.text()[1]); await put(c.on.at + Vector2(0, 2.4)); main.sonar.cool = 0; main.sub.battery = 100; await tap("sonar"); await run(.6); ok(Game.p.tallies.get("hunt", 0) == 1, "found and opened")
+	# photo
+	_calm(); await put(Vector2(100, -13)); await run(1); got = c.start("photo"); ok(got, "the papers want a picture"); if got: c.photographed({"species": c.on.species, "score": 60}); ok(Game.p.tallies.get("photo", 0) == 1, "delivered")
+	# rank
+	_calm(); Game.p.perks = {}; var r0: int = Game.p.rank; Game.gain(Game.need()); ok(Game.p.rank == r0 + 1 and Game.offer().size() == 3, "ranks up, three perks offered %s" % [Game.offer()]); await run(1.2); ok(main.screens.current == "rank", "the choice opens by itself"); await run(.1)
+	for i in 30: await get_tree().process_frame
+	OS.delay_msec(400); var k: String = Game.offer()[0]; main.screens.root.find_children("*", "Button", true, false)[0].pressed.emit(); await run(.1); ok(Game.perk(k) == 1 and main.playing and main.screens.current == "", "perk taken: %s" % k)
+	var th: float = Game.sub_def().thrust; Game.p.perks.motor = 2; ok(Game.sub_def().thrust > th * 1.15, "perks change the vessel")
+	# calls arrive on their own
+	_calm(); c.wait = .1; await run(12); ok(not c.on.is_empty() or c.wait < 30, "calls arrive on their own (%s)" % c.on.get("kind", "-")); main.dock(); await run(.1); ok(c.on.is_empty() and c.drones.is_empty(), "and stop in harbour"); Game.save(); ok(Game.load_save() and Game.perk("motor") == 2 and Game.p.seeds.size() > 0, "all of it is saved")
+
+func play_view() -> void:
+	var k := "drop"
+	for x in OS.get_cmdline_user_args(): if x.begins_with("at="): k = x.substr(3)
+	seed(3); main.begin(); main.cast_off(); main.hud.toasts.clear(); Game.p.tallies.drop = 1
+	if k == "seeds": await run(1.2); main.hud.toasts.clear(); press("move_right"); await run(1.6); main.hud._place_life = 0; await shot("pv_seeds"); return
+	if k == "rank": Game.gain(60); main.pause_with("rank"); await shot("pv_rank"); return
+	await put(Vector2(100, -12)); for i in 30: if main.calls.start(k): break
+	var c: Calls = main.calls; if c.on.is_empty(): print("FAIL no call"); return
+	await put((c.on.at if k != "drop" else c.on.at - Vector2(0, 3)) + Vector2(-8, 1)); main.hud.toasts.clear(); main.sub.hull = 100; main.hud._place_life = 0
+	if k == "poachers": await run(1.4); main.aim = c.drones[0].at; for i in 3: c._gun = 0; main.aim = c.drones[0].at; c.shoot(); await run(.12)
+	else: await run(.6)
+	await shot("pv_" + k)
 
 ## One quick picture of any spot: at=x,y
 func look() -> void:

@@ -66,6 +66,19 @@ func _pause() -> void:
 	v.add_child(Style.button("Resume", main.resume)); v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
 	v.add_child(Style.button("Call for a tow to harbour", main.tow_home)); v.add_child(Style.label("A tow costs 10% of your credits.", 22, Style.DIM)); v.add_child(Style.button("Save and quit to title", main.quit_to_title))
 
+## A new rank: one of three, now.
+func _rank() -> void:
+	var v := panel(Vector2(1180, 0)); v.add_child(Style.label("Rank %d" % (int(Game.p.rank) - int(Game.p.picks) + 1), 44, Style.AMBER)); v.add_child(Style.label("Choose one. It is yours for good.", 22, Style.DIM)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); v.add_child(h)
+	var born := Time.get_ticks_msec()
+	for k in Game.offer():
+		var q: Array = Game.PERKS[k]; var n := Game.perk(k); var b := Style.button("", func():
+			if Time.get_ticks_msec() - born < 350: return         # a click meant for the dive never picks a perk
+			Game.take_perk(k); main.apply_perks(); Sfx.play("discover", .7); main.resume())
+		b.custom_minimum_size = Vector2(360, 220); h.add_child(b)
+		var c := VBoxContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.offset_left = 22; c.offset_right = -22; c.offset_top = 20; c.offset_bottom = -18; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_theme_constant_override("separation", 14); b.add_child(c)
+		var tl := Style.label(q[0], 33, Style.CYAN); var tx := Style.label(q[1], 22, Style.TEXT, 316); tx.size_flags_vertical = Control.SIZE_EXPAND_FILL; var pips := Style.label("Level %d of %d" % [n + 1, Game.PERK_MAX], 22, Style.AMBER)
+		for l in [tl, tx, pips]: l.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(l)
+
 func _options() -> void:
 	var v := panel(Vector2(1120, 0)); v.add_child(Style.label("Options", 33)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 40); v.add_child(h)
 	var l := VBoxContainer.new(); l.custom_minimum_size.x = 460; h.add_child(l)
@@ -133,7 +146,7 @@ const TABS := ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorin
 func turn_tab(d: int) -> void: _tab = TABS[posmod(TABS.find(_tab) + d, TABS.size())]; Sfx.play("ui", .7); open("harbour")
 
 func _harbour() -> void:
-	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour", 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.button("Chart", func(): open("map"))); top.add_child(Style.button("Journal", func(): open("journal"))); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
+	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour   Rank %d" % Game.p.rank, 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.button("Chart", func(): open("map"))); top.add_child(Style.button("Journal", func(): open("journal"))); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER))
 	var tabs := HBoxContainer.new(); v.add_child(tabs)
 	for n in TABS:
 		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3)); _first = b
@@ -166,13 +179,12 @@ func _h_workshop(l: Control) -> void:
 		var d: Dictionary = Data.upgrades[u]; var own: bool = u in Game.p.upgrades; var lock: bool = d.has("needs") and not d.needs in Game.p.upgrades
 		_card(l, d.name, d.desc, "Fitted" if own else ("Needs %s" % Data.upgrades[d.needs].name if lock else ""), "" if own else Style.money(d.price), func(): if Game.buy_upgrade(u): Sfx.play("coin"); main.refit(); Game.save(); open("harbour"), lock or Game.p.money < d.price)
 
-const MOORINGS := ["gate", "kelp", "albatross", "trench", "ruins", "volcano", "canyon", "lumen", "city", "fleet", "anvil", "nave"]
 func _h_moorings(l: Control) -> void:
-	l.add_child(Style.label("The tender can lower you at any mooring you have already reached.", 22, Style.DIM, 1000))
-	main.nav.refresh(); var to: Vector2 = main.nav.goal.get("at", main.HARBOUR); var open_to: Array = main.stream.index.landmarks.filter(func(q): return q.id in MOORINGS and q.id in Game.p.visited)
+	l.add_child(Style.label("The tender can lower you anywhere you have already been.", 22, Style.DIM, 1000))
+	main.nav.refresh(); var to: Vector2 = main.nav.goal.get("at", main.HARBOUR); var open_to: Array = main.stream.index.landmarks.filter(func(q): return q.id != "harbour" and q.id in Game.p.visited)
 	var far := func(q): return Vector2(q.x, q.y).distance_to(to)
 	open_to.sort_custom(func(a, b): return far.call(a) < far.call(b)); var near: String = open_to[0].id if open_to.size() and far.call(open_to[0]) < main.HARBOUR.distance_to(to) else ""
-	if open_to.is_empty(): l.add_child(Style.label("None yet. The first is the Blue Gate, in the reef's outer wall.", 22, Style.DIM, 1000))
+	if open_to.is_empty(): l.add_child(Style.label("Nowhere yet. Every place you discover is added here.", 22, Style.DIM, 1000))
 	for q in open_to:
 		var d := int(Data.depth_of(q.y)); var fee := 20 + int(d * .12); var deep: bool = d > Game.sub_def().max_depth
 		_card(l, q.name, "%d m" % d, "Deeper than your hull is rated" if deep else ("Closest to your course: %s" % main.nav.goal.name if q.id == near else ""), "Lower away  %s" % Style.money(fee), func(): Game.p.money -= fee; main.depart(q.id), deep or Game.p.money < fee)

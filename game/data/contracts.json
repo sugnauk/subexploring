@@ -37,6 +37,68 @@
   "reward": 350,
   "do": "Pass through"
  },
+ "harrow": {
+  "title": "Harrow Season",
+  "who": "Harbourmaster Bea Lund",
+  "text": "Harrow drones are netting turtles off our own reef. When a distress call comes up, go and break it up. Fire bolts, ram them, or stun the lot with sonar.",
+  "goal": {
+   "type": "tally",
+   "kind": "poachers",
+   "count": 2
+  },
+  "reward": 600,
+  "do": "Answer distress calls"
+ },
+ "courier": {
+  "title": "Special Delivery",
+  "who": "Marguerite Sorrel, postmistress",
+  "text": "The mail plane drops its crates more or less near us. Catch three before they reach the bottom.",
+  "goal": {
+   "type": "tally",
+   "kind": "drop",
+   "count": 3
+  },
+  "reward": 450,
+  "do": "Catch supply drops"
+ },
+ "regatta": {
+  "title": "The Lantern Regatta",
+  "who": "Tomas Reyl, harbour engineer",
+  "text": "I am testing course buoys and I need somebody quick. Finish two buoy runs before I take the rings in.",
+  "goal": {
+   "type": "tally",
+   "kind": "run",
+   "count": 2
+  },
+  "reward": 650,
+  "do": "Finish buoy runs"
+ },
+ "strongbox": {
+  "title": "Warmer, Colder",
+  "who": "Harrow and Daughters, underwriters",
+  "text": "Several of our strongboxes are under the sand hereabouts. Sonar will tell you when you are close. Open three.",
+  "goal": {
+   "type": "tally",
+   "kind": "hunt",
+   "count": 3
+  },
+  "reward": 1100,
+  "needs": "courier",
+  "do": "Ping for strongboxes"
+ },
+ "scrap": {
+  "title": "Scrap Value",
+  "who": "Harbourmaster Bea Lund",
+  "text": "They keep sending drones. Break twenty five and they may learn to count.",
+  "goal": {
+   "type": "tally",
+   "kind": "drone",
+   "count": 25
+  },
+  "reward": 3000,
+  "needs": "harrow",
+  "do": "Break Harrow drones"
+ },
  "nine_brains": {
   "title": "Nine Brains",
   "who": "Oda Finch, wildlife photographer",

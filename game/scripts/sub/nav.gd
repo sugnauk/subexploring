@@ -48,6 +48,9 @@ func goal_of(c: String) -> Dictionary:
 	var d: Dictionary = Data.contracts[c]; var g: Dictionary = d.goal; var o := {"title": d.title, "do": d.get("do", ""), "home": false}
 	if Game.is_ready(c): return _home(d.title, "Report to the harbour")
 	if g.type == "salvage" and Game.p.hold.filter(func(h): return h.item == g.item).size() + int(Game.p.progress.get(c, {}).get("n", 0)) >= int(g.count): return _home(d.title, "Bring it to the harbour")
+	if g.type == "tally":            # wherever the call is
+		if main.calls.on.is_empty(): o.merge({"name": "Waiting for a call"}); return o
+		o.merge({"name": Calls.NAMES[main.calls.on.kind], "at": main.calls.on.at, "r": 4.0, "site": true}); return o
 	var id: String = d.get("at", "")
 	if g.type == "visit":
 		for x in g.places: if not x in Game.p.progress.get(c, {}).get("list", []): id = x; break
@@ -55,7 +58,7 @@ func goal_of(c: String) -> Dictionary:
 	var from: Vector2 = main.sub.planar(); var best := Vector2.INF       # an animal: the nearest water it keeps to
 	for s in main.eco.sites: if s.id == g.species and s.at.distance_to(from) < best.distance_to(from): best = s.at
 	if best == Vector2.INF: return {}
-	if goal.get("title", "") == d.title and goal.has("site"): best = goal.at       # stay with the first choice
+	if goal.get("title", "") == d.title and goal.has("site") and goal.has("at"): best = goal.at       # stay with the first choice
 	o.merge({"name": "Seen near here", "at": best, "r": 9.0, "site": true}); return o
 
 func _home(title: String, what: String) -> Dictionary: return {"title": title, "name": "Lantern Harbour", "at": main.HARBOUR, "r": 7.0, "do": what, "home": true}
@@ -67,8 +70,8 @@ func refresh() -> void:
 	else:
 		var c := _contract(); g = goal_of(c) if c != "" else _home("No contracts in hand", "More work at the harbour")
 	goal = g
-	if g.is_empty(): path.clear(); return
-	if g.at != _planned: plan()
+	if not g.has("at"): path.clear(); left = 0; arrived = false; too_deep = 0; return
+	if g.at.distance_to(_planned) > 5.0: plan()
 
 # ------------------------------------------------------------ the way there
 func _build() -> void:
@@ -98,25 +101,33 @@ func _cell(p: Vector2) -> Vector2i:
 
 func _world(c: Vector2i) -> Vector2: var b: Rect2 = main.stream.bounds; return Vector2(b.position.x + (c.x + .5) * CELL, b.end.y - (c.y + .5) * CELL)
 
+func open_water(p: Vector2) -> Vector2:
+	if _grid == null: _build()
+	return p if main.stream.clearance(p) > 1.8 else _world(_cell(p))
+
 func _clear(a: Vector2, b: Vector2) -> bool:
 	var n := int(ceilf(a.distance_to(b))); var need := minf(2.4, minf(main.stream.clearance(a), main.stream.clearance(b)) * .95)      # never cut a corner closer than its ends
 	for i in range(1, n): if main.stream.clearance(a.lerp(b, float(i) / n)) < need: return false
 	return true
 
-func plan() -> void:
-	if goal.is_empty(): return
+## A course from a to b through open water, evenly spaced. Empty when there is none.
+func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if _grid == null or _rated != float(main.sub.def.max_depth): _build()
-	_planned = goal.at; _wait = 1.5; at_i = 0; path = PackedVector2Array(); too_deep = 0; var from: Vector2 = main.sub.planar()
-	var raw: Array[Vector2] = [from]
-	for c in _grid.get_id_path(_cell(from), _cell(goal.at), true): raw.append(_world(c))
-	if raw.size() > 1 and raw[-1].distance_to(goal.at) < 4.0: raw[-1] = goal.at
-	var i := 0; var carry := 0.0; path.append(raw[0])         # pull the course straight, then space it evenly
+	var out := PackedVector2Array(); var raw: Array[Vector2] = [from]
+	for c in _grid.get_id_path(_cell(from), _cell(to), true): raw.append(_world(c))
+	if raw.size() > 1 and raw[-1].distance_to(to) < 4.0: raw[-1] = to
+	var i := 0; var carry := 0.0; out.append(raw[0])         # pull the course straight, then space it evenly
 	while i < raw.size() - 1:
 		var j := i + 1
 		while j + 1 < raw.size() and j - i < 24 and _clear(raw[i], raw[j + 1]): j += 1
 		var d := raw[i].distance_to(raw[j]); var t := STEP - carry
-		while t <= d: path.append(raw[i].lerp(raw[j], t / d)); t += STEP
+		while t <= d: out.append(raw[i].lerp(raw[j], t / d)); t += STEP
 		carry = d - (t - STEP); i = j
+	return out
+
+func plan() -> void:
+	if not goal.has("at"): return
+	_planned = goal.at; _wait = 1.5; at_i = 0; too_deep = 0; path = route(main.sub.planar(), goal.at)
 	for p in path: too_deep = maxi(too_deep, int(Data.depth_of(p.y)))
 	too_deep = too_deep if too_deep > _rated + 1 else 0; _along()
 
@@ -133,7 +144,7 @@ func step(dt: float) -> void:
 	_tick -= dt; _wait -= dt
 	if _tick > 0: return
 	_tick = .2; refresh()
-	if not goal.is_empty(): _along()
+	if goal.has("at"): _along()
 
 ## A point s metres further along, easing out from the boat onto the course.
 func ahead(s: float) -> Vector2:

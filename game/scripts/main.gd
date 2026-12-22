@@ -21,7 +21,9 @@ var _hyd := 0.0
 var _title_t := 0.0
 var world_root: Node3D
 var hall: Hall
-var scenery: Scenery; var salvage: Salvage; var nav: Nav
+var scenery: Scenery; var salvage: Salvage; var nav: Nav; var seeds: Seeds; var calls: Calls
+var _pick_t := 0.0
+var quiet := false            # playtests: no live calls or rank choices unless they are what is tested
 var act := Callable()          # what the interact key does right now
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func _ready() -> void:
 	eco = Ecosystem.new(); eco.stream = stream; world_root.add_child(eco); Fx.new().attach(world_root)
 	salvage = Salvage.new(); salvage.main = self; world_root.add_child(salvage); scenery = Scenery.new(); scenery.main = self; scenery.stream = stream; world_root.add_child(scenery); scenery.build()
 	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
-	nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
+	seeds = Seeds.new(); seeds.main = self; world_root.add_child(seeds); calls = Calls.new(); calls.main = self; world_root.add_child(calls); nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
 	hall = Hall.new(); hall.main = self; add_child(hall)
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
@@ -44,7 +46,7 @@ func _apply_settings() -> void:
 
 func _load_world() -> void:
 	for a in eco.active: a.queue_free()
-	eco.active.clear(); eco.sites.clear(); eco.populate(int(Game.p.seed)); chart.mask = PackedByteArray(); chart.setup(stream); salvage.populate(); scenery.reset()
+	eco.active.clear(); eco.sites.clear(); eco.populate(int(Game.p.seed)); chart.mask = PackedByteArray(); chart.setup(stream); salvage.populate(); scenery.reset(); seeds.populate(int(Game.p.seed)); calls.clear()
 	if not eco.shed.is_connected(salvage.spawn): eco.shed.connect(salvage.spawn); eco.charted.connect(func(at, r): for i in 40: chart.see(at + Vector2.from_angle(i * 2.4) * r * sqrt(i / 40.0), 16.0))
 
 func _place_sub(at: Vector2) -> void:
@@ -55,6 +57,9 @@ func _place_sub(at: Vector2) -> void:
 
 func refit() -> void:
 	var at := sub.planar(); _place_sub(at); sub.docked = true
+
+func apply_perks() -> void:
+	var d := Game.sub_def(); var add: float = maxf(d.battery - float(sub.def.battery), 0); sub.def = d; sub.battery += add; salvage.bags = maxi(salvage.bags, 0)
 
 func _build_harbour() -> void:
 	var s: Node3D = (load("res://models/harbour.glb") as PackedScene).instantiate(); s.position = Vector3(HARBOUR.x, HARBOUR.y, 0); world_root.add_child(s)
@@ -70,7 +75,7 @@ func begin() -> void: _load_world(); mood.hour = Game.p.hour; dock(true)
 
 func dock(first := false) -> void:
 	if first: _place_sub(HARBOUR)
-	playing = false; cam_tool.on = false; sub.docked = true; sub.control = false; sub.silent = false; sub.hull = 100.0
+	calls.clear(); calls.wait = 7.0; seeds.chain = 0; playing = false; cam_tool.on = false; sub.docked = true; sub.control = false; sub.silent = false; sub.hull = 100.0
 	salvage.drop()
 	if Game.p.hold.size():
 		var got: Array = Game.p.hold.duplicate(); Game.p.hold.clear(); Game.land(got); Game.toast.emit("%d item%s landed at the warehouse" % [got.size(), "" if got.size() == 1 else "s"], "good"); screens._tab = "Market"
@@ -106,7 +111,7 @@ func _recover(msg: String, k: float) -> void:
 	var fee := int(Game.p.money * k); Game.p.money -= fee; mood.hour = fmod(mood.hour + 3.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("%s. Recovery fee %s" % [msg, Style.money(fee)], "warn")
 
 func _on_photo(shot: Dictionary, img: Image, news: Dictionary) -> void:
-	hud.show_shot(shot, img); unpub += 1
+	hud.show_shot(shot, img); unpub += 1; Game.gain(25 if news.first else 5); calls.photographed(shot)
 	if shot.variant > 0 and news.variant or news.first and Data.species[shot.species].rarity in ["epic", "legendary"]: Sfx.play("rare", .9)
 	elif news.first: Sfx.play("discover", .8)
 
@@ -119,7 +124,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.is_action_pressed("interact") and screens.current == "": hall.interact()
 		return
 	if e.is_action_pressed("pause"):
-		if screens.current in ["pause", "journal", "map", "hold"]: resume()
+		if screens.current in ["pause", "journal", "map", "hold", "rank"]: resume()
 		elif playing and cam_tool.on: cam_tool.toggle(false)
 		elif playing and screens.current == "": pause_with("pause")
 		return
@@ -140,7 +145,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif cam_tool.on and e.is_action_pressed("primary"): cam_tool.shoot()
 	elif e.is_action_pressed("equipment"): salvage.cycle()
 	elif e.is_action_pressed("inventory"): pause_with("hold")
-	elif e.is_action_pressed("primary"): salvage.primary()
+	elif e.is_action_pressed("primary") and not calls.hostile(sub.planar()): salvage.primary()
 	elif e.is_action_pressed("secondary") and salvage.towing: salvage.drop()
 	elif e.is_action_pressed("interact") and act.is_valid(): act.call()
 
@@ -148,7 +153,8 @@ func _physics_process(dt: float) -> void:
 	if get_tree().paused or hall.on: return
 	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
 	eco.torch = salvage.burning
-	if playing and not sub.docked: salvage.step(dt); scenery.step(dt)
+	if playing and not sub.docked: salvage.step(dt); scenery.step(dt); seeds.step(dt)
+	if not quiet: calls.step(dt)
 	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
 
 func _process(dt: float) -> void:
@@ -171,6 +177,8 @@ func _process(dt: float) -> void:
 
 func _dive(dt: float, pos: Vector2) -> void:
 	sonar.step(dt); nav.step(dt)
+	_pick_t = _pick_t + dt if Game.p.picks > 0 and not quiet and not calls.hostile(pos) and not cam_tool.on else 0.0
+	if _pick_t > .9: Sfx.play("rare", .8); pause_with("rank")
 	if cam_tool.on: cam_tool.step(dt, aim)
 	elif Input.is_action_just_pressed("zoom_in"): _want_size = maxf(_want_size - 2, 16.5)
 	elif Input.is_action_just_pressed("zoom_out"): _want_size = minf(_want_size + 2, 32.5)
@@ -201,7 +209,7 @@ func _dive(dt: float, pos: Vector2) -> void:
 func _tender() -> void: mood.hour = fmod(mood.hour + 1.0, 24.0); _place_sub(HARBOUR); _cam = HARBOUR; dock(); Game.toast.emit("The tender brought you in", "info")
 func depart(id: String) -> void:
 	for l in stream.index.landmarks:
-		if l.id == id: cast_off(); if id != "harbour": _place_sub(Vector2(l.x, l.y)); _cam = Vector2(l.x, l.y); _near = id; nav.plan(); hud.announce(l.name)
+		if l.id == id: cast_off(); if id != "harbour": var o := nav.open_water(Vector2(l.x, l.y)); _place_sub(o); _cam = o; _near = id; nav.plan(); hud.announce(l.name)
 
 ## What the giant allows right now, in words.
 func _emperor(pos: Vector2) -> void:
