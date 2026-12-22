@@ -262,15 +262,20 @@ func _shark(dt: float, ds: float, threat: float) -> void:
 			if t > 16 or (t > 6 and threat < .3): _enter("roam"); _pick_goal()
 		"hunt": _hunt(dt, 2.5)
 
+var _lane := INF      # depth of this pass, drawn toward a quiet submarine
 func _whale(dt: float) -> void:
 	# a long migration arc: far silhouette, close pass behind the gameplay plane, away again
-	var span := 95.0; var u := t / span
+	var span := 95.0; var u := t / span; var sub: Submarine = eco.sub; var sp := sub.planar()
 	if u > 1.0: _enter("pass"); t = -rng.randf_range(25, 50); dir = -dir; facing = dir; u = 0
-	if t < 0: mesh.visible = false; return
+	if t < 0: mesh.visible = false; _lane = home.y; return
 	mesh.visible = true
-	var x := home.x + dir * lerpf(-120, 120, u); var near := exp(-pow((u - .5) / .17, 2.0))
-	var y := home.y + sin(u * PI * 2.0) * 7.0 - near * 4.0
-	var z := lerpf(float(def.z[0]), float(def.z[1]), near)
+	if _lane == INF: _lane = home.y
+	var guest := absf(sp.x - home.x) < 75.0 and sp.y < -42.0
+	if guest: _lane = move_toward(_lane, clampf(sp.y + (3.0 if sub.noise < .55 else 15.0), float(def.y[0]), float(def.y[1])), dt * 1.5)
+	var x := home.x + dir * lerpf(-120, 120, u); var mid := sp.x if guest else home.x
+	var near := exp(-pow((x - mid) / 34.0, 2.0)) * (1.0 if sub.noise < .8 or not guest else .6)
+	var y := _lane + sin(u * PI * 2.0) * 3.0
+	var z := lerpf(pos.z, lerpf(float(def.z[0]), float(def.z[1]), near), clampf(dt * .8, 0, 1)) if t > .5 else float(def.z[0])
 	vel = Vector2((x - pos.x) / maxf(dt, .001), (y - pos.y) / maxf(dt, .001)).limit_length(4) if t > .1 else Vector2(dir, 0)
 	pos = Vector3(x, y, z); effort = .8
 	mat.set_shader_parameter("hide", lerpf(.86, .34, near))

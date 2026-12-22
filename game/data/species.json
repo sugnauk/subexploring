@@ -752,7 +752,7 @@
   ],
   "rarity": "legendary",
   "kind": "whale",
-  "scale": 1.0,
+  "scale": 1.8,
   "sites": 1,
   "group": [
    1,
@@ -769,7 +769,7 @@
   "body": 13.4,
   "z": [
    -60,
-   -9
+   -10
   ],
   "diet": "Giant squid",
   "tips": "Heard long before it is seen. Listen from the Drop.",

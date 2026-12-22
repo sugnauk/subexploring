@@ -31,7 +31,7 @@ func _ready() -> void:
 	Game.landmarks = stream.index.landmarks; _build_harbour()
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()
-	_load_world(); _place_sub(Vector2(92.6, -11.0)); to_title()
+	_load_world(); _place_sub(Vector2(99.5, -11.0)); to_title()
 
 func _apply_settings() -> void:
 	if view.internal_h != int(Settings.v.res): view.set_internal_height(int(Settings.v.res))
@@ -74,7 +74,7 @@ func cast_off() -> void:
 
 func pause_with(n: String) -> void: get_tree().paused = true; screens.open(n)
 func resume() -> void: get_tree().paused = false; screens.close()
-func quit_to_title() -> void: get_tree().paused = false; chart.pack(); Game.p.hour = mood.hour; Game.save(); _place_sub(Vector2(92.6, -11.0)); to_title()
+func quit_to_title() -> void: get_tree().paused = false; chart.pack(); Game.p.hour = mood.hour; Game.save(); _place_sub(Vector2(99.5, -11.0)); to_title()
 func tow_home() -> void: get_tree().paused = false; screens.close(); _recover("Towed home", .10)
 func _on_death(cause: String) -> void:
 	_recover.call_deferred({"pressure": "Pressure hull lost. The rescue float brought you up", "oxygen": "Air exhausted. The rescue float brought you up"}.get(cause, "Hull breached. The rescue float brought you up"), .20)
@@ -157,7 +157,7 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 		var v := sub.velocity(); var peek := (aim - pos).limit_length(14.0) * Vector2(.22, .16)
 		_look = _look.lerp(Vector2(sub.face_dir * 3.6 + v.x * .42, v.y * .5) + peek, clampf(dt * 1.5, 0, 1)); want = pos + _look
 		for a in eco.active:       # pull back for giants
-			if a.id == "sperm_whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (a.pos.y - pos.y) * .2
+			if a.id == "sperm_whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
 	var half := Vector2(_size * view.aspect(), _size) * .5; _cam.y = minf(_cam.y, .7 - half.y)
 	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); _cam.y = maxf(_cam.y, minf(stream.floor_y(_cam.x) + half.y - 5.0, .7 - half.y))

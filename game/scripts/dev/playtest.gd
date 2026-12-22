@@ -89,6 +89,21 @@ func chart() -> void:
 	for q in [[60, -8], [100, -13], [152, -17], [212, -19], [260, -14], [298, -16], [340, -50]]: await put(Vector2(q[0], q[1])); await tap("sonar"); await run(1.6)
 	main.pause_with("map"); await shot("11_map")
 
+func whale() -> void:
+	main.begin(); main.cast_off(); main.sub.def.max_depth = 5000.0; var w: Dictionary = main.eco.sites.filter(func(q): return q.id == "sperm_whale")[0]
+	await put(Vector2(388, -80)); await run(1); var c: Creature = w.node; ok(c != null, "whale awake")
+	if c == null: return
+	var best := -99.0; var seen := 0
+	for i in 400:
+		await run(.5)
+		if i % 40 == 0: print("    t=%d whale %s state %s visible %s" % [i / 2, c.pos.snapped(Vector3.ONE), c.state, c.mesh.visible])
+		if c.mesh.visible and absf(c.pos.x - main.sub.position.x) < 30 and seen == 0: seen = 1; await shot("16_whale_far")
+		if c.mesh.visible and absf(c.pos.x - main.sub.position.x) < 3: seen = 2; await shot("17_whale_near"); break
+	ok(seen > 0, "whale passes in view")
+
+func one() -> void:
+	main.begin(); main.cast_off(); await put(Vector2(93, -11)); await run(1.5); await shot("res"); Settings.v.res = 720; main._apply_settings(); await shot("res720")
+
 func shops() -> void:
 	main.begin(); Game.p.money = 1240
 	for t in ["Workshop", "Shipyard", "Publish"]: main.screens._tab = t; main.screens.open("harbour"); await shot("12_" + t.to_lower())
