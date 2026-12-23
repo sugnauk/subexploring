@@ -1,5 +1,15 @@
 # Development log
 
+## Metroidvania: movement, the winch, the Drowned Quarter, a new octopus fight
+
+- **Smoothness.** Everything posed in a shader (spines, bends, lids) was set sixty times a second and shown as set, beside nodes the engine eases between steps. `life/soft.gd` now eases those too, on every painted animal. Limbs follow on springs instead of an exponential chase, so tips arrive late, run past and settle.
+- **Movement in a fight** (`def.crisp`, `submarine.gd: _snap`): full speed in 0.15 s, still in 0.23 s, a dash of 6 m within half a degree of where it was pointed. Bumping rock costs no hull there. The open sea keeps its heavier boat.
+- **The winch** (`trench.gd: anchors/hook/_haul`), on the harpoon's key: rings, slabs, and anything heavier than the boat pull the boat to them; light machines are still caught and thrown. A dash through a blow gives the dash back, slows time for a moment and sharpens the next bolts.
+- **The Drowned Quarter** (`Trench.explore`, `quarter.gd`): six rooms, saved with the company (`Game.p.quarter`). The winch lies at the far end of the crypts and opens two arms, two slabs and two currents seen on the way. Lanterns save and mend, a lost hull goes back to the last one, the chart holds only what has been seen. Trench dives can still end here, with the winch fitted and nothing kept.
+- **The Sleeping City** (`ruin_octopus.gd`, "the fight"): blows come in strings aimed at where the boat is by then, arms burst from the ground after it, slams send a wave along the floor. Warnings are about 0.6 s, were 1.5. A late dash through a blow makes the arm stick; hook it and the line runs on into the eye. Shooting the arms alone is slow.
+- Found by the tests: the blow clock ran twice per step; a dash into a wall cost hull; hanging on a ring as the gate shut dragged the boat out of the fight.
+- `city`, `city_boss` and `moves` test all this. `city_bot` plays the zone from the first street: four of four finished with the final settings, after one to four tries at the octopus. That shows it can be finished, not that it is fun.
+
 ## The Drowned Quarter and the Sleeping City's fight
 
 - After the fourth room a dive now offers two bosses. The city's door leads to `play/quarter.gd`: four rooms in a loop, scrolled through without fades. An arm lies across two of the ways, a cracked wall across a third (dash, or throw something through it), another hides a cellar. Two bells lift the gate, and the gate opens straight into the arena.

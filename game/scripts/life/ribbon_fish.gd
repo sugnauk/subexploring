@@ -139,7 +139,7 @@ func step_body(dt: float) -> void:
 		var up := -float(FACE[i]) * nrm.y * _side(i); var m := lerpf(1.0, clampf(up * 2.6, -1.0, 1.0), loose); if absf(m) < .16: m = .16 * signf(m + .0001)
 		cur[i] = Vector4(p.x, p.y, h, m)
 	var C := PackedVector4Array(); var pv: Vector2 = bits.body.pv; for c in cur: C.append(Vector4(c.x - pv.x, c.y - pv.y, c.z, c.w))
-	bits.body.m.set_shader_parameter("cur", C); var M := frame_of(0)
+	Soft.put(bits.body.m, "cur", C); var M := frame_of(0)
 	for k in ["head", "crest", "fins"]: _place_m(k, M)
 	var q := paint_px(eco.sub.planar()) if eco.sub else Vector2.ZERO; var flare := 1.0 if state in ["warning", "ringing"] else 0.0; var trailing := loose * .22
 	bends("crest", [[Vector2(1180, 90), Vector2(1, -.25), 330.0, sin(g * 1.1) * .09 + trailing], [Vector2(985, 300), Vector2(.5, -1), 240.0, sin(g * .8 + .8) * .045 + trailing - flare * (.16 + .05 * sin(g * 14.0))]]); bends("fins", [[Vector2(1180, 420), Vector2(1, .4), 150.0, sin(g * 1.3) * .16], [Vector2(1090, 372), Vector2(1, .5), 110.0, sin(g * 1.0 + 1.0) * .08]])

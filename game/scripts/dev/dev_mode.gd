@@ -92,7 +92,7 @@ func animal(id: String) -> void:
 ## A dive from its last door on. Damage counts there, or there would be nothing to see.
 func dive(to: String, past := false) -> void:
 	main.trench.finish(false); main.resume(); safe = false; main.trench.jump(to)
-	if past: main.trench.zone.opened = true; main.trench.zone.bar("gate", false); main.trench.zone.done = Quarter.HALL.keys(); main._place_sub(Vector2(1006, -108)); main._cam = Vector2(1010, -110)
+	if past: main.trench.zone.opened = true; main.trench.zone.bar("gate", false); main.trench.zone.done.append_array(Quarter.HALL.keys()); main._place_sub(Vector2(1006, -108)); main._cam = Vector2(1010, -110)
 func sights() -> Array: return Game.landmarks.filter(func(l): return l.id != "harbour").map(func(l): return func(): go(Vector2(l.x, l.y), l.name)) + BOSSES.map(func(q): return func(): boss(q))
 func next() -> void: var l := sights(); _next = (_next + 1) % l.size(); (l[_next] as Callable).call()
 
@@ -168,7 +168,7 @@ func build(s: Screens) -> void:
 	match page:
 		"Places": for q in Game.landmarks: add.call(q.name, func(): go(Vector2(q.x, q.y), q.name))
 		"Bosses":
-			add.call("Trench dive: the Breaker", func(): dive("The sawfish")); add.call("Trench dive: the Drowned Quarter", func(): dive("The sleeping city")); add.call("Trench dive: the Sleeping City itself", func(): dive("The sleeping city", true))
+			add.call("Trench dive: the Breaker", func(): dive("The sawfish")); add.call("The Drowned Quarter, explored", func(): main.trench.finish(false); main.resume(); safe = false; main.trench.explore()); add.call("Trench dive: the Drowned Quarter", func(): dive("The sleeping city")); add.call("Trench dive: the Sleeping City itself", func(): dive("The sleeping city", true))
 			for q in BOSSES: add.call(q[0], func(): boss(q))
 		"Animals": for id in Data.species: if not Data.species[id].kind in ["giant", "emperor"]: add.call(Data.species[id].name, func(): animal(id))
 		"Events":

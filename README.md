@@ -28,6 +28,8 @@ The aquarium is a tab at the harbour. Buy the Specimen Bell in the Workshop to s
 
 All of these can be rebound under Options.
 
+**The Drowned Quarter** (title screen or harbour) is a zone to explore, with its own saved progress. Hold LMB to shoot, RMB for harpoon and winch, Shift to dash, R for sonar, hold M for the map.
+
 **Dev mode** (title screen) opens the whole game with everything unlocked, on its own save. T opens the panel, G goes to the next place or boss.
 
 Tests: `tools/test/playtest.sh logic` (headless, under two minutes). Visual scenarios: `tools/test/playtest.sh tour out_dir visual`. Any zone: `AT=kelp,ruins tools/test/playtest.sh zones out_dir visual`. Others: `squid`, `squid_fight`, `squid_dodge`, `whale`, `aquarium` (headless), `AT=reef` with `hall_view`, `AT=grip` with `squid_view`.

@@ -77,7 +77,7 @@ func is_awake(d: Dictionary) -> bool:
 func current_at(p: Vector2) -> Vector2:
 	# tidal set along the reef, quickening through the arch and over the lip of the Drop
 	var k := .30 + 1.7 * exp(-pow((p.x - 158) / 11.0, 2) - pow((p.y + 18) / 7.0, 2)) + 1.3 * exp(-pow((p.x - 318) / 16.0, 2) - pow((p.y + 26) / 9.0, 2))
-	return Vector2(sin(time * .035) * k, cos(time * .05 + p.x * .05) * .10)
+	return Vector2(sin(time * .035) * k, cos(time * .05 + p.x * .05) * .10) + (quarter.flow_at(p) if quarter and quarter.tr else Vector2.ZERO)
 
 ## Push away from rock, from the baked distance raster.
 func avoid(p: Vector2, r: float) -> Vector2:

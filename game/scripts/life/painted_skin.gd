@@ -23,4 +23,4 @@ static func stir(m: ShaderMaterial, id: String, time: float, effort: float) -> v
 	var q: Dictionary = _info[id]; var A := PackedVector4Array(); var B := PackedVector4Array(); A.resize(8); B.resize(8); var i := 0
 	for b in q.bends:
 		var w := Vector2(b[2], b[3]).normalized(); A[i] = Vector4(b[0] - q.pivot[0], b[1] - q.pivot[1], w.x, w.y); B[i] = Vector4(b[4], sin(time * float(b[6]) * 2.0 - float(b[7])) * float(b[5]) * (.45 + .55 * minf(effort, 1.6)), b[8], 0); i += 1
-	m.set_shader_parameter("bend_a", A); m.set_shader_parameter("bend_b", B); m.set_shader_parameter("bend_n", i)
+	Soft.put(m, "bend_a", A); Soft.put(m, "bend_b", B); m.set_shader_parameter("bend_n", i)

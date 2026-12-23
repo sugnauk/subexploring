@@ -52,9 +52,21 @@ var dashes := 3.0
 var dash_t := 0.0              # the shove itself
 var safe := 0.0                # nothing touches the hull while this lasts
 
+## In a fight the boat answers at once: full speed in a tenth of a second, still in another, and a dash that goes exactly where it was pointed.
+const QUICK := 15.0
+var stagger := 0.0             # thrown about: the motors have no say yet
+var _dash_v := Vector2.ZERO
+var _sq := Vector2.ZERO        # how far it is stretched along its length, and how fast that changes
+func _snap(inp: Vector2, dt: float) -> Vector2:
+	stagger -= dt; var v := velocity()
+	if dash_t > 0 and _dash_v != Vector2.ZERO: return (_dash_v - v) * mass / dt
+	if _dash_v != Vector2.ZERO: _dash_v = Vector2.ZERO; return (v.limit_length(QUICK * 1.15) - v) * mass / dt          # and it stops where it was meant to
+	return ((inp * QUICK * (1.3 if boosting else 1.0) + current - v) * (1.5 if stagger > 0 else 12.0 if inp.length() > .1 else 9.0)).limit_length(190.0) * mass
+func squash(k: float) -> void: _sq.y += k * 9.0
 func _dash(inp: Vector2) -> void:
 	var d := inp.normalized() if inp.length() > .1 else Vector2(face_dir, 0); var v := d * maxf(DASH, velocity().dot(d) + 9.0)
 	dashes -= 1.0; dash_t = .22; safe = .42; battery -= 1.2; linear_velocity = Vector3(v.x, v.y, 0); if absf(d.x) > .3: face_dir = int(signf(d.x))
+	if def.get("crisp", false): dash_t = .19; _dash_v = d * 31.0; stagger = 0.0; squash(.5)
 	dashed.emit(d)
 
 func setup(sub_id: String, d: Dictionary) -> void:
@@ -163,6 +175,7 @@ func _physics_process(dt: float) -> void:
 	var br := 4.6 if braking else 1.0
 	if dash_t > 0: br = .2
 	f -= (along * (def.drag_lin + def.drag_quad * along.length()) + side * (def.drag_lin * 1.7 + def.drag_quad * 1.5 * side.length())) * br
+	if def.get("crisp", false): f = _snap(inp, dt)
 	f.y += sin(_t * .9) * mass * .06    # breathing buoyancy
 	if position.y > -1.6: f.y -= (position.y + 1.6) * mass * 14.0 + maxf(v.y, 0) * mass * 2.0
 	apply_central_force(Vector3(f.x, f.y, 0))
@@ -198,7 +211,7 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 		if imp > 2.4:
 			_hit_cd = .35
 			Game.puff.emit(to2(st.get_contact_collider_position(i)), clampf(imp / 6.0, .3, 1.5))
-			if imp > 12.0: hurt.call_deferred((imp - 12.0) * 1.3, "collision")
+			if imp > 12.0 and not def.get("crisp", false): hurt.call_deferred((imp - 12.0) * 1.3, "collision")
 			else: bumped.emit.call_deferred(0.0)
 			break
 
@@ -206,6 +219,7 @@ func _process(dt: float) -> void:
 	var yaw := (1.0 - facing) * PI * .5
 	model.rotation.y = yaw
 	model.rotation.x = sin(yaw) * .12
+	_sq.y += (-_sq.x * 260.0 - _sq.y * 15.0) * minf(dt, .03); _sq.x = clampf(_sq.x + _sq.y * minf(dt, .03), -.3, .3); model.scale = Vector3(1.0 + _sq.x, 1.0 - _sq.x * .8, 1)
 	var c := cos(yaw); skin.scale.x = signf(c + .001) * maxf(absf(c), .30)          # a sheet turns over without showing its edge
 	_spin += dt * (4.0 + (absf(throttle.x) * 22.0 + (26.0 if boosting else 0.0)) * (.4 if silent else 1.0)) * (1.0 if throttle.x * face_dir >= 0 else -1.0) * (0.0 if battery <= 0 else 1.0)
 	if blades: blades.scale.y = _blade(cos(_spin)); blades_b.scale.y = _blade(sin(_spin))

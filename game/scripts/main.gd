@@ -66,7 +66,7 @@ func apply_perks() -> void:
 
 ## A beat of stillness when something breaks.
 var _still := 0
-func freeze(ms: int) -> void: if not quiet: Engine.time_scale = .06; _still = Time.get_ticks_msec() + ms
+func freeze(ms: int, k := .06) -> void: if not quiet: Engine.time_scale = k; _still = Time.get_ticks_msec() + ms
 
 func _build_harbour() -> void:
 	var s: Node3D = (load("res://models/harbour.glb") as PackedScene).instantiate(); s.position = Vector3(HARBOUR.x, HARBOUR.y, 0); world_root.add_child(s)
@@ -201,7 +201,7 @@ func _process(dt: float) -> void:
 		if playing or screens.current == "harbour": mood.hour = fmod(mood.hour + dt / 50.0, 24.0)       # one day = 20 minutes
 		if playing and mood.hour < Game.p.hour - 12: Game.p.days += 1
 		if playing: Game.p.hour = mood.hour
-	_camera(dt, pos, paused); mood.apply(_cam); scenery.show_near(_cam, view.half()); stream.update_view(_cam, view.half())
+	Soft.flush(Engine.get_physics_interpolation_fraction()); _camera(dt, pos, paused); mood.apply(_cam); scenery.show_near(_cam, view.half()); stream.update_view(_cam, view.half())
 	view.grade(flash, cam_tool.ev if cam_tool.on else 0.0); var deep := clampf(-_cam.y / 130.0, 0, 1)
 	Sfx.scene("sea" if playing else "harbour", deep)
 	if playing: Sfx.bed("motor", (.10 + clampf(sub.throttle.length(), 0, 1) * .32 + (.2 if sub.boosting else 0.0)) * (.35 if sub.silent else 1.0) * (0.0 if sub.battery <= 0 else 1.0), .8 + sub.throttle.length() * .35 + (.35 if sub.boosting else 0.0))
@@ -273,7 +273,7 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 			if a.def.kind == "whale" and a.mesh.visible and a.pos.z > -30 and absf(a.pos.x - pos.x) < 45: size = maxf(size, 33.0); want.y += (view.warp(a.pos).y - pos.y) * .3
 	if pos.y < stream.floor_y(pos.x) and not trench.on: var down := stream.march(pos, Vector2.DOWN * -1.0, 40.0); if down < 40.0: want.y = maxf(want.y, minf(pos.y - down - 4.0 + size * .5, pos.y + size * .5 - 5.0))      # a cavern floor is worth a strip of the picture, not half of it
 	if not paused: _size = lerpf(_size, size, 1.0 - exp(-dt * (4.0 if cam_tool.on else 1.3))); if absf(_size - size) < .12: _size = move_toward(_size, size, dt * .3)
-	if not paused: _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 3.4)))
+	if not paused: _cam = _cam.lerp(want, 1.0 - exp(-dt * (9.0 if cam_tool.on else 6.0 if trench.on else 3.4)))
 	var half := Vector2(_size * view.aspect(), _size) * .5; _cam.y = minf(_cam.y, .7 - half.y)
 	var b := stream.bounds; _cam.x = clampf(_cam.x, b.position.x + half.x, b.end.x - half.x); var fl := stream.floor_y(_cam.x); var low := fl + half.y - 5.0
 	if pos.y < fl: low = maxf(pos.y + lerpf(half.y - 5.0, -half.y, smoothstep(0, 14, fl - pos.y)), b.position.y + half.y)       # the deep places lie under the sea bed: go down with the boat

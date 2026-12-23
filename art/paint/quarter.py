@@ -5,7 +5,7 @@ from place import *
 import octopus as O
 sys.path.insert(0, os.path.join(ROOT, "tools/worldgen")); Image.MAX_IMAGE_PIXELS = None
 OUT = os.path.join(ROOT, "game/art/quarter/"); os.makedirs(OUT, exist_ok=True); PPM = 28.0; RIG = {"_": {"ppm": PPM}}; R = np.random.default_rng(11); PIC = []
-X0, X1, Y0, Y1 = 916, 1022, -150, -80; CX, CY = 971, -116; CW, CH = int((X1 - X0) * PPM), int((Y1 - Y0) * PPM); OX, OY = 836 + (X0 - CX) * PPM, 470.5 - (Y1 - CY) * PPM
+X0, X1, Y0, Y1 = 916, 1022, -173, -80; CX, CY = 971, -116; CW, CH = int((X1 - X0) * PPM), int((Y1 - Y0) * PPM); OX, OY = 836 + (X0 - CX) * PPM, 470.5 - (Y1 - CY) * PPM
 SRC = O.SRC; K0 = PPM / O.PX if hasattr(O, "PX") else PPM / 41.8
 P = lambda x, y: ((x - X0) * PPM, (Y1 - y) * PPM)
 def blank(w=CW, h=CH): return np.zeros((h, w, 4), np.float32)
@@ -53,7 +53,7 @@ grit = cv2.resize(R.random((CH // 9 + 1, CW // 16 + 1)).astype(np.float32), (CW,
 far = blank(); far[..., 3] = 1; u = np.clip((wy - Y0) / (Y1 - Y0), 0, 1)[..., None]; far[..., :3] = np.array([.012, .055, .105]) * (1 - u) + np.array([.02, .20, .25]) * u
 beam = np.zeros((CH, CW), np.float32)
 for x, w, s in ((938, 3.2, .6), (948, 2.0, .4), (966, 4.0, .55), (987, 2.6, .7), (996, 4.4, .55), (1006, 2.0, .4)): beam += np.exp(-(((wx - x) + (wy + 90) * -.42) / w) ** 2) * s * np.clip((wy + 138) / 50, 0, 1)
-for y, k, hz in ((-128, 1.5, .80), (-131, 1.15, .66), (-101, 1.4, .72), (-104, 1.0, .56), (-134, 1.0, .50)):
+for y, k, hz in ((-128, 1.5, .80), (-131, 1.15, .66), (-101, 1.4, .72), (-104, 1.0, .56), (-134, 1.0, .50), (-152, 1.3, .74), (-158, 1.1, .62), (-166, 1.0, .5)):
     x = X0 + R.uniform(-4, 4)
     while x < X1 + 4:
         t = ["arch", "aque", "arch", "stub", "post2", "arch", "house"][R.integers(7)]; lay(far, KIT[t], (x, y + R.uniform(-1.5, 1.5)), k * R.uniform(.8, 1.15) * (1.4 if t in ("stub", "house", "post2") else 1), flip=bool(R.integers(2)), tint=(.8, 1.0, 1.05), col=(.02, .13 + .05 * (y > -110), .19 + .04 * (y > -110)), haze=hz, shadow=.25, melt=.45); x += R.uniform(4, 8.5) * k
@@ -67,9 +67,9 @@ def row(y, x0, x1, items, k=1.0, haze=.30):
         if x + w * .5 > x1: break
         lay(mid, KIT[t], (x + w / 2, y), k * w * PPM / (KIT[t].shape[1] * K0), flip=bool(R.integers(2)), col=C, haze=haze, shadow=.35, melt=.10 if t in ('arcade', 'temple', 'house') else .38); x += w * .92
 row(-104.4, 931, 978, [("arch", 6), ("arch", 6), ("temple", 8), ("arch", 6), ("house", 6), ("arch", 6.4), ("arch", 6), ("temple", 8)]); row(-132.6, 929, 970, [("arch", 7.4), ("house", 7), ("arch", 7.4), ("arch", 7.4), ("temple", 9), ("arch", 7)], haze=.36)
-row(-133.4, 973, 1013, [("arcade", 13), ("arcade", 14), ("arcade", 14)], haze=.38); row(-113.6, 979, 1014, [("arch", 8), ("arch", 8), ("temple", 10), ("arch", 9)], haze=.26); row(-141.4, 947, 967, [("house", 7), ("temple", 8), ("house", 7)], haze=.45)
-for x, y, k in ((952, -104.6, .95), (971, -104.6, .8), (963, -133, 1.0), (984, -134, 1.05), (1004, -134, .95), (1001, -113.8, .95)): lay(mid, KIT["column"], (x, y), k * .72, tint=(.86, .92, .92), col=C, haze=.12, shadow=.5, flip=bool(int(x) % 2))
-for x, y, t, k in ((934, -104.2, "steps", 1.2), (965, -104.4, "pier", 1.0), (938, -132.4, "steps", 1.5), (955, -132.2, "rub_a", 1.1), (977, -133.2, "pier", 1.1), (1005, -133.2, "steps", 1.3), (983, -113.4, "steps", 1.2), (1006, -113.2, "rub_a", 1.2), (957, -141, "rub_b", 1.0)): lay(mid, KIT[t], (x, y), k, tint=(.92, .96, .96), col=C, haze=.10, shadow=.45)
+row(-133.4, 973, 1013, [("arcade", 13), ("arcade", 14), ("arcade", 14)], haze=.38); row(-113.6, 979, 1014, [("arch", 8), ("arch", 8), ("temple", 10), ("arch", 9)], haze=.26); row(-165.4, 965, 1013, [("arcade", 14), ("arch", 8), ("arcade", 13), ("temple", 10), ("arch", 7)], haze=.40); row(-167.2, 931, 957, [("temple", 10), ("arch", 8), ("house", 8)], haze=.38); row(-141.4, 947, 967, [("house", 7), ("temple", 8), ("house", 7)], haze=.45)
+for x, y, k in ((952, -104.6, .95), (971, -104.6, .8), (963, -133, 1.0), (984, -134, 1.05), (1004, -134, .95), (1001, -113.8, .95), (972, -165.2, 1.05), (996, -165.2, .95), (950, -167, .9), (1007, -98, .6)): lay(mid, KIT["column"], (x, y), k * .72, tint=(.86, .92, .92), col=C, haze=.12, shadow=.5, flip=bool(int(x) % 2))
+for x, y, t, k in ((934, -104.2, "steps", 1.2), (965, -104.4, "pier", 1.0), (938, -132.4, "steps", 1.5), (955, -132.2, "rub_a", 1.1), (977, -133.2, "pier", 1.1), (1005, -133.2, "steps", 1.3), (983, -113.4, "steps", 1.2), (1006, -113.2, "rub_a", 1.2), (957, -141, "rub_b", 1.0), (978, -165, "pier", 1.2), (1001, -165, "steps", 1.4), (934, -167, "rub_a", 1.1), (953, -167, "pier", 1.0)): lay(mid, KIT[t], (x, y), k, tint=(.92, .96, .96), col=C, haze=.10, shadow=.45)
 lay(mid, KIT["ring"], (997, -93.2), 1.0, (.5, 0), tint=(.9, .95, .95), haze=.12, shadow=.5); lay(mid, KIT["ring"], (945, -114.6), .95, (.5, 0), flip=True, tint=(.8, .88, .9), haze=.2, shadow=.5)
 mid[..., :3] *= (.62 + .38 * np.clip(away / 1.6, 0, 1))[..., None]; mid[..., :3] += beam[..., None] * np.array([.03, .15, .14]) * .5 * (mid[..., 3:] > .5); save("mid", mid, -5.0)
 
@@ -118,7 +118,7 @@ def slab(name, box_, z=1.6, cracks=0, marks=0, seed=5):
     med = SRC[78:144, 430:496]; mm = np.clip(33 - np.hypot(*(np.mgrid[:66, :66] - 32.5)), 0, 1)[..., None].astype(np.float32); med = np.dstack([med, mm])
     for i in range(marks): lay(b, med, ((x0 + x1) / 2, y0 + (i + .5) * (y1 - y0) / marks), 2.1, (.5, .5), tint=(1.25, 1.2, 1.0), shadow=.5)
     save(name, b, z, ((x0 + x1) / 2, (y0 + y1) / 2), opts=0, crisp=.2)
-slab("gate", (1010.4, -117.6, 1014.2, -103.2), marks=3); slab("breach", (969.6, -129.8, 972.6, -118.2), cracks=11, seed=8); slab("trap", (957.2, -134.6, 964.8, -132.2), cracks=9, seed=9)
+slab("cover", (1005.6, -163.8, 1008.0, -153.4), marks=2, seed=12); slab("gate", (1010.4, -117.6, 1014.2, -103.2), marks=3); slab("breach", (969.6, -129.8, 972.6, -118.2), cracks=11, seed=8); slab("trap", (957.2, -134.6, 964.8, -132.2), marks=0, seed=9)
 def rag(name, box_, items, z):
     b = blank()
     for t, x, y, k in items: lay(b, KIT[t], (x, y), k, shadow=.4)

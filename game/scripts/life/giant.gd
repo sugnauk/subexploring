@@ -40,7 +40,7 @@ func skin(params: Dictionary) -> ShaderMaterial:
 	var none := PackedVector4Array(); none.resize(16); var m := Submarine.rig_mat({"rings": none}); for k in params: m.set_shader_parameter(k, params[k])
 	return m
 func part(m: Mesh, mt: Material, to: Node3D) -> MeshInstance3D:
-	var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mt; i.custom_aabb = AABB(Vector3(-4000, -4000, -200), Vector3(8000, 8000, 400)); i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; to.add_child(i); return i
+	var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mt; i.custom_aabb = AABB(Vector3(-4000, -4000, -200), Vector3(8000, 8000, 400)); to.add_child(i); return i
 
 func step(dt: float) -> void:
 	t += dt; cool = maxf(cool - dt, 0); act_t += dt; var ping: bool = eco.pinged; var sub := eco.sub; hint = ""
@@ -74,6 +74,9 @@ func soft() -> float: return 1.0
 func body_at(_p: Vector2, _r: float) -> String: return ""          # "body" can be hurt, anything else turns blows aside
 func wound(_d: float) -> void: pass
 func strike(d: float, _at: Vector2, _heavy: bool) -> float: wound(d); return d * soft()
+func dodged() -> void: pass                                       # the boat slipped a blow
+func hooks() -> Array: return []                                  # what the winch can take hold of: {at, kind}
+func hooked(_kind: String) -> Dictionary: return {}               # the boat has come up the line: struck, or the next hold
 func signs(_h: Hud, _s: Callable, _m: float) -> void: pass
 ## The bar across the top.
 static func plate(h: Hud, name_: String, note: String, k: float, soft_: bool) -> void:
@@ -82,15 +85,19 @@ static func plate(h: Hud, name_: String, note: String, k: float, soft_: bool) ->
 
 # ------------------------------------------------------------ boneless limbs
 func limb(m: Mesh, mt: ShaderMaterial) -> Dictionary:
-	var mi := part(m, mt, self); mi.top_level = true; mi.global_transform = Transform3D.IDENTITY; var P := PackedVector3Array(); P.resize(N); var a := {"P": P, "mat": mt, "mesh": mi, "new": true}; limbs.append(a); return a
+	var mi := part(m, mt, self); mi.top_level = true; mi.global_transform = Transform3D.IDENTITY; var P := PackedVector3Array(); P.resize(N); var V := PackedVector3Array(); V.resize(N); var a := {"P": P, "V": V, "mat": mt, "mesh": mi, "new": true}; limbs.append(a); return a
 
-## Lays a limb along control points (Catmull-Rom), easing toward them so tips lag behind.
+## Lays a limb along control points (Catmull-Rom), each part on its own spring: the root leads, the tip follows late, runs past and comes back.
 func lay(a: Dictionary, K: PackedVector3Array, dt: float, quick := 1.0) -> void:
-	var P: PackedVector3Array = a.P; var last := K.size() - 1; var S := PackedVector4Array(); S.resize(N)
+	var P: PackedVector3Array = a.P; var V: PackedVector3Array = a.V; var last := K.size() - 1; var S := PackedVector4Array(); S.resize(N)
 	for j in N:
 		var u := float(j) / (N - 1) * last; var i := mini(int(u), last - 1); var f := u - i; var p1 := K[i]; var p2 := K[i + 1]; var p0 := K[i - 1] if i > 0 else p1 * 2.0 - p2; var p3 := K[i + 2] if i < last - 1 else p2 * 2.0 - p1
-		var q := p1.cubic_interpolate(p2, p0, p3, f); P[j] = q if a.new else P[j].lerp(q, 1.0 - exp(-dt * quick * lerpf(5.0, 1.6, float(j) / (N - 1)))); S[j] = Vector4(P[j].x, P[j].y, P[j].z, 0)
-	a.P = P; a.new = false; (a.mat as ShaderMaterial).set_shader_parameter("spine", S)
+		var q := p1.cubic_interpolate(p2, p0, p3, f); 
+		if a.new or dt <= 0.0: P[j] = q; V[j] = Vector3.ZERO
+		else: var c := Soft.coil(quick * lerpf(6.0, 2.1, float(j) / (N - 1)), lerpf(.95, .72, float(j) / (N - 1)), dt); var d := P[j] - q; var v := V[j]; P[j] = q + d * c.x + v * c.y; V[j] = d * c.z + v * c.w
+		S[j] = Vector4(P[j].x, P[j].y, P[j].z, 0)
+	a.P = P; a.V = V; if a.new: Soft.live.erase(a.mat)
+	a.new = false; Soft.put(a.mat, "spine", S)
 func nearest(a: Dictionary, sp: Vector2, depth := 2.6) -> Array:      # [distance, index] among the parts in the plane of play
 	var best := 1e9; var k := -1; var P: PackedVector3Array = a.P
 	for j in N: if absf(P[j].z) < depth: var d := Vector2(P[j].x, P[j].y).distance_to(sp); if d < best: best = d; k = j

@@ -306,8 +306,8 @@ func _show() -> void:
 	var A := PackedVector4Array(); var B := PackedVector4Array(); A.resize(8); B.resize(8);
 	for i in 3:          # the mantle ripples from the collar to the tip of the fins
 		var at := Vector2(170 + i * 280, -50 - i * 80); var l := _local(at); var d := (_local(at + Vector2(100, -29)) - l).normalized(); A[i] = Vector4(l.x, l.y, d.x, d.y); B[i] = Vector4(260.0, sin(t * (1.5 + effort) - i * 1.1) * (.035 + .02 * i) * (1.0 + minf(vel.length() * .12, 1.0)), 1e5, 0)
-	mat.set_shader_parameter("bend_a", A); mat.set_shader_parameter("bend_b", B); mat.set_shader_parameter("bend_n", 3)
+	Soft.put(mat, "bend_a", A); Soft.put(mat, "bend_b", B); mat.set_shader_parameter("bend_n", 3)
 	for a in arms:
 		var sp4 := PackedVector4Array(); sp4.resize(N)
 		for j in N: sp4[j] = Vector4(a.P[j].x, a.P[j].y, a.P[j].z, 0)
-		a.mat.set_shader_parameter("spine", sp4); a.mat.set_shader_parameter("lost", clampf(veil * .94 + clampf((-a.z - 5.0) * .07, 0, .5), 0, 1)); a.mat.set_shader_parameter("flush", flush); a.mat.set_shader_parameter("glow", shine * .35); a.mesh.visible = vis
+		Soft.put(a.mat, "spine", sp4); a.mat.set_shader_parameter("lost", clampf(veil * .94 + clampf((-a.z - 5.0) * .07, 0, .5), 0, 1)); a.mat.set_shader_parameter("flush", flush); a.mat.set_shader_parameter("glow", shine * .35); a.mesh.visible = vis

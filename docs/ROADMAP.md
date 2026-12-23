@@ -54,6 +54,12 @@ Built: things to do on every dive (`scripts/play`): sunseeds, five kinds of live
 
 Next candidates: the museum. Each larger vessel still needs its own signature equipment; for now they differ in depth, hold, speed and noise.
 
-## Trench dives (now the main direction)
+## Metroidvania (now the main direction)
+
+Built: sharp movement, the winch, the Drowned Quarter with its saved progress, and the octopus fight made for the winch.
+
+Next, once this one feels right to play: each great animal in turn gets a zone, an ability found there, and a fight rebuilt around it (Sawfish, Giant Squid, Anvil Crab, Old Whale, Oarfish, String of Lanterns). What beating the octopus gives, and which region it opens, is not decided. Zones should then join up in the open sea instead of being entered from a menu.
+
+## Trench dives (paused)
 
 Playable: one run of five rooms with four machines, fifteen gifts and a choice of two ends: the sawfish, or the Drowned Quarter and the Sleeping City. Next: a zone on the way in for the sawfish too, then a zone and a staged fight for each of the other five great animals, rooms of their own, more machines and gifts, lasting unlocks between dives.

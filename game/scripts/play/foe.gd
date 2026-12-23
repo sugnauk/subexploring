@@ -5,7 +5,7 @@ extends Node3D
 ## collector (move off its line), ram (let it hit a wall), bulwark (get behind the plate, or pull it aside), layer (use its mines). mine and scrap are things to throw.
 
 const BODY := {"collector": "play_drone", "ram": "play_drone", "bulwark": "play_bulwark", "layer": "play_layer", "mine": "play_mine", "scrap": "loot_safe"}
-const HP := {"collector": 13.0, "ram": 16.0, "bulwark": 26.0, "layer": 14.0, "mine": 1.0, "scrap": 30.0, "arm": 38.0, "wall": 12.0, "stone": 9.0}
+const HP := {"collector": 13.0, "ram": 16.0, "bulwark": 26.0, "layer": 14.0, "mine": 1.0, "scrap": 30.0, "arm": 32.0, "wall": 12.0, "stone": 9.0}
 const R := {"collector": 1.3, "ram": 1.45, "bulwark": 1.8, "layer": 1.35, "mine": .95, "scrap": 1.1, "arm": 1.9, "wall": 1.4, "stone": .95}
 const TELL := {"collector": .70, "ram": .80, "bulwark": .85, "layer": .5, "arm": 1.0}
 const FIXED := ["arm", "wall"]
@@ -64,6 +64,7 @@ func hit(d: float, push := Vector2.ZERO) -> void:
 	if kind == "mine": blow(); return
 	if kind == "wall" and d < 4.0: Sfx.play("claw", .3, 2.0); Fx.keep._burst(at, 3, .3, Color(.8, .8, .6), Vector2(.12, .25), 4.0, 0); return
 	if kind in FIXED: push = Vector2.ZERO; ache = 1.0
+	if kind == "arm" and not tr.winch: Sfx.play("slap", .3, 1.6); return          # nothing on this boat can shift it yet
 	hp -= d; vel += push; _skin.set_shader_parameter("key", 3.2); Sfx.play("claw", .4, 1.5)
 	if d >= 4.0 and not kind in ["bulwark", "arm"]: wind = -1.0
 	if hp <= 0: _die()

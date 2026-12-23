@@ -54,7 +54,7 @@ func _title() -> void:
 	var gap := Control.new(); gap.custom_minimum_size.y = 24; v.add_child(gap)
 	if Game.has_save(): v.add_child(Style.button("Continue", func(): if Game.load_save(): main.begin()))
 	v.add_child(Style.button("New expedition company", func(): if Game.has_save(): open("confirm") else: Game.reset(); main.begin()))
-	v.add_child(Style.button("Trench dive: fight to the bottom", main.trench.from_title))
+	v.add_child(Style.button("The Drowned Quarter", main.trench.explore_from_title)); v.add_child(Style.button("Trench dive: five random rooms", main.trench.from_title))
 	v.add_child(Style.button("Options", func(): _from = "title"; open("options")))
 	v.add_child(Style.button("Dev mode: see everything", main.dev.enter))
 	if not OS.has_feature("web"): v.add_child(Style.button("Quit", func(): get_tree().quit()))
@@ -65,7 +65,7 @@ func _confirm() -> void:
 
 func _pause() -> void:
 	if main.trench.on:
-		var w := panel(Vector2(460, 0)); w.add_child(Style.label("Trench dive", 33)); _first = Style.button("Resume", main.resume); w.add_child(_first); w.add_child(Style.button("Options", func(): _from = "pause"; open("options"))); w.add_child(Style.button("Give up the dive", func(): get_tree().paused = false; main.trench.finish(false))); return
+		var w := panel(Vector2(460, 0)); w.add_child(Style.label("The Drowned Quarter" if main.trench.exploring else "Trench dive", 33)); _first = Style.button("Resume", main.resume); w.add_child(_first); w.add_child(Style.button("Options", func(): _from = "pause"; open("options"))); w.add_child(Style.button("Save and leave" if main.trench.exploring else "Give up the dive", func(): get_tree().paused = false; main.trench.finish(false))); return
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
 	v.add_child(Style.button("Resume", main.resume)); if main.dev.on: v.add_child(Style.button("Dev panel", func(): open("dev")))
 	v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); if Game.p.story.open: v.add_child(Style.button("The Atlas", func(): open("atlas"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))
@@ -95,10 +95,10 @@ func _boon() -> void:
 		for l in [Style.label(q[0], 22, Trench.DOORS.get(q[0], Style.DIM)), Style.label(q[1], 33, Style.TEXT), Style.label(q[2], 22, Style.DIM, 316)]: l.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(l)
 
 func _trench() -> void:
-	var r: Dictionary = main.trench.result; var v := panel(Vector2(1000, 0), Vector2(.62, .5)); v.add_child(Style.label(r.foe + " lets you pass" if r.won else "The trench keeps this one", 44, Style.AMBER if r.won else Style.RED))
-	_line(v, "Reached room", "%d of %d" % [r.room, Trench.COUNT], Style.TEXT, 22); _line(v, "Machines broken", str(r.broken), Style.TEXT, 22); _line(v, "Time fighting", "%d:%02d" % [r.secs / 60, r.secs % 60], Style.TEXT, 22); _line(v, "Salvage money", "+" + Style.money(r.pay), Style.AMBER, 33)
+	var r: Dictionary = main.trench.result; var v := panel(Vector2(1000, 0), Vector2(.62, .5)); v.add_child(Style.label(r.foe + " lets you pass" if r.won else "The Drowned Quarter keeps your place" if r.explore else "The trench keeps this one", 44, Style.AMBER if r.won else Style.CYAN if r.explore else Style.RED))
+	_line(v, "Bells rung" if r.explore else "Reached room", "%d of %d" % ([r.prog.bells.size(), Quarter.BELLS.size()] if r.explore else [r.room, Trench.COUNT]), Style.TEXT, 22); _line(v, "Machines broken", str(r.broken), Style.TEXT, 22); _line(v, "Time fighting", "%d:%02d" % [r.secs / 60, r.secs % 60], Style.TEXT, 22); _line(v, "Salvage money", "+" + Style.money(r.pay), Style.AMBER, 33)
 	if r.gifts.size(): v.add_child(Style.label("Carried: " + ", ".join(r.gifts.map(func(k): return Trench.GIFTS[k][1])), 22, Style.DIM, 900))
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); v.add_child(h); _first = Style.button("Dive again", main.trench.start); _first.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); h.add_child(_first); h.add_child(Style.button("Into the harbour", func(): open("harbour")))
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); v.add_child(h); _first = Style.button("Go back down" if r.explore else "Dive again", main.trench.explore if r.explore else main.trench.start.bind(false)); _first.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); h.add_child(_first); h.add_child(Style.button("Into the harbour", func(): open("harbour")))
 
 ## Payday: what the dive made, what it buys, and straight back out.
 func _report() -> void:
@@ -217,7 +217,7 @@ const TABS := ["Contracts", "Market", "Publish", "Workshop", "Shipyard", "Moorin
 func turn_tab(d: int) -> void: _tab = TABS[posmod(TABS.find(_tab) + d, TABS.size())]; Sfx.play("ui", .7); open("harbour")
 
 func _harbour() -> void:
-	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour   Rank %d" % Game.p.rank, 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER)); top.add_child(Style.button("Trench dive", main.trench.start)); var off := Style.button("Cast off", main.cast_off); off.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); top.add_child(off)
+	var v := panel(Vector2(1180, 880), Vector2(.655, .5)); var top := HBoxContainer.new(); v.add_child(top); var t := Style.label("Lantern Harbour   Rank %d" % Game.p.rank, 33); t.size_flags_horizontal = SIZE_EXPAND_FILL; top.add_child(t); top.add_child(Style.label(Style.money(Game.p.money), 33, Style.AMBER)); top.add_child(Style.button("Drowned Quarter", main.trench.explore)); top.add_child(Style.button("Trench dive", main.trench.start)); var off := Style.button("Cast off", main.cast_off); off.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); top.add_child(off)
 	var tabs := HBoxContainer.new(); tabs.add_theme_constant_override("separation", 6); v.add_child(tabs)
 	for n in TABS:
 		var b := Style.button(n, func(): _tab = n; open("harbour")); if n == _tab: b.add_theme_stylebox_override("normal", Style.box(Color(.10, .36, .48), Style.CYAN, 3)); _first = b

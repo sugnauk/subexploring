@@ -1,48 +1,74 @@
 class_name Quarter
 extends PaintedPlace
 ## The Drowned Quarter: streets of the Sleeping City, west of the animal it grew on (art/paint/quarter.py, tools/worldgen/layout.py).
-## Any other day it is open and quiet. On a trench dive its gate is shut: two bells lift it, one in the lower street and one in the cistern.
-## The four rooms make a loop, so either way round will do: past the arm in the arcade, or down the shaft and through the cracked wall.
+## Any other day it is open and quiet. Explored (Trench.explore) it is a place to learn: two bells lift the gate, and only one can be reached at first.
+## Arms that will not let go, currents too strong to swim and slabs too heavy to push all wait for the winch, which lies at the far end of the crypts.
+## What has been opened, found and seen stays so: `prog` is saved with the company.
 
 const MIDDLE := Vector2(971, -116)
-const BOUNDS := Rect2(918, -147, 98, 62)
-const HALL := {"upper": Rect2(932, -104, 44, 14), "lower": Rect2(930, -132, 38, 17), "cistern": Rect2(974, -133, 37, 16), "court": Rect2(980, -113, 32, 20)}
-const WAYS := [[Vector2(941, -110), "shaft"], [Vector2(971, -124), "breach"], [Vector2(991, -115), "shaft"], [Vector2(978, -99.5), "arcade"], [Vector2(1013, -110), "gate"], [Vector2(961, -134), "trap"]]
-const PACKS := {"upper": [["collector", "ram", "collector"]], "lower": [["layer", "ram"], ["bulwark", "collector"]], "cistern": [["ram", "ram", "collector"], ["bulwark", "layer"]], "court": [["bulwark", "ram", "collector", "collector"]]}
-const BELLS := {"lower": Vector2(949, -124.9), "cistern": Vector2(993.5, -127.4)}
-const CELLAR := Rect2(948, -141, 18, 6)
+const BOUNDS := Rect2(918, -171, 101, 90)
+const HALL := {"upper": Rect2(932, -104, 44, 14), "lower": Rect2(930, -132, 38, 17), "cistern": Rect2(974, -133, 37, 16), "court": Rect2(980, -113, 32, 20), "crypt": Rect2(966, -165, 40, 15), "vat": Rect2(931, -167, 26, 17)}
+const PACKS := {"upper": [["collector", "ram", "collector"]], "lower": [["layer", "ram"], ["ram", "collector", "collector"]], "cistern": [["ram", "ram", "collector"]], "court": [["bulwark", "ram", "collector", "collector"], ["layer", "ram", "ram"]], "crypt": [["collector", "collector", "ram"], ["layer", "ram", "collector"]], "vat": [["bulwark"], ["bulwark", "collector"]]}
+const BELLS := {"lower": Vector2(949, -124.9), "loft": Vector2(1007.2, -87.6)}
+const WINCH := Vector2(936.5, -158.0)
+const FINDS := {"cellar": [Vector2(963.5, -137.6), "plate", "Double Plate", "Every blow costs a quarter less hull"], "vault": [Vector2(1012.4, -159.0), "cell", "Fourth Cell", "One more dash, and they come back faster"]}
+const LAMPS := {"street": Vector2(935.5, -97), "vat": Vector2(947.5, -158.5), "court": Vector2(1003.0, -104.5)}
+const RINGS := [Vector2(952.7, -148.5), Vector2(953.2, -139.2), Vector2(1003.0, -88.4), Vector2(1001.0, -139.0), Vector2(990.0, -96.8), Vector2(991.0, -120.5)]
+## Falling water: the boat's motors cannot climb it, the winch can. [where, speed]
+const FALLS := [[Rect2(948.6, -154.5, 8.2, 13.5), Vector2(0, -34)], [Rect2(1000.0, -98.2, 10.4, 7.6), Vector2(0, -34)]]
 const START := Vector2(935.5, -97)
 const GATE := Vector2(1012.3, -110.4)
+const CELL := 2.0
 ## where each arm lies across the street: from its root to its tip
 const ARMS := [[Vector2(977.4, -93.6), Vector2(978.6, -105.4)], [Vector2(998.0, -114.2), Vector2(984.0, -115.2)]]
 
+static func fresh() -> Dictionary: return {"winch": false, "bells": [], "done": [], "broke": [], "finds": [], "gifts": [], "seen": "", "lamp": "street", "won": false, "falls": 0}
+var prog := fresh()
 var stops := {}                              # name -> {a, b, r, on, body}
-var bells := {}                              # name -> {node, lit, swing}
+var bells := {}                              # name -> {node, halo, swing}
+var things := {}                             # what can be found: name -> node
+var lamps := {}
+var rings: Array = []
+var falls: Array = []
 var done: Array = []                         # rooms cleared
-var seen: Array = []
 var here_ := ""                              # the room being fought over
 var arms: Array = []                         # {limb, foe, gone, bulge, side}
 var lift := 1.0                              # the gate: 0 shut .. 1 up
 var opened := true
 var fell := {}                               # broken walls: seconds since
-var cache := false
+var new_ := 0.0                              # seconds left to read about what was just found
+var note := ["", ""]
 var _t := 0.0
-var _told := {}
+var _rest := 0.0
+var _img: Image
+var _tex: ImageTexture
+var _wet := PackedByteArray()
+var _seen := PackedByteArray()
 
 func raise(e: Ecosystem) -> void:
-	eco = e; id = "quarter"; room = Vector2(52, 32); open_at(MIDDLE, "quarter"); param(["wall"], "front", 3.4); param(["trim"], "front", 3.6); param(["gate", "breach", "trap"], "front", 1.2); param(["mid", "far"], "day", .02)
-	_stop("gate", Vector2(1012.3, -117), Vector2(1012.3, -104), 1.5); _stop("breach", Vector2(971.1, -129), Vector2(971.1, -119), 1.3); _stop("trap", Vector2(958, -133.3), Vector2(964, -133.3), 1.0)
+	eco = e; id = "quarter"; room = Vector2(52, 46); open_at(MIDDLE, "quarter"); param(["wall"], "front", 3.4); param(["trim"], "front", 3.6); param(["gate", "breach", "trap", "cover"], "front", 1.2); param(["mid", "far"], "day", .02)
+	_stop("gate", Vector2(1012.3, -117), Vector2(1012.3, -104), 1.5); _stop("breach", Vector2(971.1, -129), Vector2(971.1, -119), 1.3); _stop("trap", Vector2(958, -133.3), Vector2(964, -133.3), 1.0); _stop("cover", Vector2(1006.8, -163.2), Vector2(1006.8, -154), 1.1)
 	var strips := {}; var am: Node3D = (load("res://models/octo_arms.glb") as PackedScene).instantiate()
 	for c in am.find_children("*", "MeshInstance3D", true, false): strips[String(c.name)] = c.mesh
 	am.free()
 	for i in ARMS.size():
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/painted.gdshader"); m.set_shader_parameter("art", load("res://art/octopus/arm_%s.png" % ["lift", "sweep"][i])); m.set_shader_parameter("rig", 9); m.set_shader_parameter("wide", [1.35, 1.1][i]); m.set_shader_parameter("day", 0.0)
 		var l := limb(strips[["lift", "sweep"][i]], m); l.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arms.append({"limb": l, "foe": null, "gone": 1.0, "bulge": 0.0, "side": 1.0}); _stop("arm%d" % i, ARMS[i][0], ARMS[i][1], 1.25)
-	for k in BELLS:
-		var n: Node3D = (load("res://models/loot_ship_bell.glb") as PackedScene).instantiate(); add_child(n); n.top_level = true; n.scale = Vector3.ONE * 2.6; n.position = Vector3(BELLS[k].x, BELLS[k].y, -.6)
-		for q in n.find_children("*", "MeshInstance3D", true, false): q.material_override = WorldStream._mat("kit", {"key": 1.7})
-		var h := Submarine.halo(Style.AMBER, 7.0); h.position = Vector3(BELLS[k].x, BELLS[k].y, -.9); h.top_level = true; add_child(h); bells[k] = {"node": n, "halo": h, "lit": false, "swing": 0.0}
+	for k in BELLS: var n := _thing("loot_ship_bell", BELLS[k], 2.6, Style.AMBER, 7.0); bells[k] = {"node": n[0], "halo": n[1], "swing": 0.0}
+	things.winch = _thing("wreck_winch", WINCH + Vector2(0, -1.4), .55, Style.CYAN, 8.0)
+	for k in FINDS: things[k] = _thing("loot_safe" if k == "cellar" else "loot_lumen", FINDS[k][0], .85 if k == "cellar" else 1.5, Style.TEAL, 6.0)
+	for k in LAMPS: var at: Vector2 = LAMPS[k]; at.y -= e.stream.march(at, Vector2.DOWN * -1.0 if false else Vector2(0, -1), 12.0); lamps[k] = _thing("wreck_lantern", at + Vector2(0, .7), 1.5, Color(1, .74, .36), 9.0)
+	for q: Vector2 in RINGS: rings.append(_thing("loot_ring_bolt", q, 1.7, Style.CYAN, 3.4))
+	for f: Array in FALLS: falls.append(_fall(f[0]))
 	rest_()
+
+func _thing(model_: String, at: Vector2, size: float, c: Color, glow: float) -> Array:
+	var n: Node3D = (load("res://models/%s.glb" % model_) as PackedScene).instantiate(); add_child(n); n.top_level = true; n.scale = Vector3.ONE * size; n.position = Vector3(at.x, at.y, -.6)
+	for q in n.find_children("*", "MeshInstance3D", true, false): q.material_override = WorldStream._mat("kit", {"key": 1.7})
+	var h := Submarine.halo(c, glow); h.top_level = true; add_child(h); h.position = Vector3(at.x, at.y + (.6 if model_ == "wreck_lantern" else 0.0), -.9); return [n, h]
+func _fall(r: Rect2) -> GPUParticles3D:
+	var p := GPUParticles3D.new(); p.amount = 70; p.lifetime = r.size.y / 20.0; p.preprocess = 1.0; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3(r.size.x * .5 - 1.2, .8, .6); m.direction = Vector3(0, -1, 0); m.spread = 1.5; m.initial_velocity_min = 17; m.initial_velocity_max = 24; m.gravity = Vector3.ZERO; m.scale_min = .6; m.scale_max = 1.5; m.color = Color(.62, .92, 1.0, .55); p.process_material = m
+	Fx._draw(p, 2); (p.draw_pass_1 as QuadMesh).size = Vector2(.13, 2.4); p.top_level = true; add_child(p); p.position = Vector3(r.get_center().x, r.end.y, .5); p.visibility_aabb = AABB(Vector3(-10, -20, -3), Vector3(20, 24, 6)); return p
 
 func _stop(k: String, a: Vector2, b: Vector2, r: float) -> void:
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.collision_mask = 0; var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(a.distance_to(b) + r * 1.4, r * 2.0, 6); cs.shape = sh; body.add_child(cs); add_child(body)
@@ -57,45 +83,67 @@ func clear_of(p: Vector2) -> float:
 ## Any other day.
 func rest_() -> void:
 	tr = null; for k in stops: bar(k, false)
-	opened = true; lift = 1.0; fell = {"breach": 99.0, "trap": 99.0}; here_ = ""; cache = true; for a in arms: a.foe = null; a.gone = 1.0
-	for k in bells: bells[k].lit = true
+	opened = true; lift = 1.0; fell = {"breach": 99.0, "trap": 99.0, "cover": 99.0}; here_ = ""; for a in arms: a.foe = null; a.gone = 1.0
 	_pose(0.0)
-## A dive has come this way.
-func begin(t_: Trench) -> void:
-	tr = t_; for k in stops: bar(k, true)
-	opened = false; lift = 0.0; fell = {}; done.clear(); seen = ["upper"]; here_ = ""; cache = false; _told.clear(); for k in bells: bells[k].lit = false
-	for i in arms.size(): var f := tr.spawn("arm", (ARMS[i][0] + ARMS[i][1]) * .5); f.seg = ARMS[i]; f.look = (ARMS[i][1] - ARMS[i][0]).orthogonal().normalized(); arms[i].foe = f; arms[i].gone = 0.0; arms[i].bulge = 0.0
-	for k in ["breach", "trap"]: var f := tr.spawn("wall", (stops[k].a + stops[k].b) * .5); f.seg = [stops[k].a, stops[k].b]; f.tag = k
-	_pose(0.0)
+## Someone has come to look for the way through.
+func begin(t_: Trench, prog_: Dictionary) -> void:
+	tr = t_; prog = prog_; done = prog.done; here_ = ""; fell = {}; tr.winch = prog.winch; _rest = 0.0; new_ = 0.0
+	opened = prog.bells.size() >= BELLS.size(); lift = 1.0 if opened else 0.0; bar("gate", not opened)
+	for k in ["breach", "trap", "cover", "arm0", "arm1"]: var shut: bool = not k in prog.broke; bar(k, shut); if not shut: fell[k] = 99.0
+	for i in arms.size():
+		arms[i].foe = null; arms[i].gone = 1.0; if "arm%d" % i in prog.broke: continue
+		var f := tr.spawn("arm", (ARMS[i][0] + ARMS[i][1]) * .5); f.seg = ARMS[i]; f.look = (ARMS[i][1] - ARMS[i][0]).orthogonal().normalized(); arms[i].foe = f; arms[i].gone = 0.0; arms[i].bulge = 0.0
+	if not "breach" in prog.broke: var f := tr.spawn("wall", (stops.breach.a + stops.breach.b) * .5); f.seg = [stops.breach.a, stops.breach.b]; f.tag = "breach"
+	_survey(); _pose(0.0)
 
+func _gone(k: String) -> void: bar(k, false); prog.broke.append(k); tr.keep()
 func lost(f: Foe) -> void:
-	if f.kind == "wall":
-		bar(f.tag, false); fell[f.tag] = 0.0; Sfx.play("thud", 1.0, .5); Sfx.play("creak", 1.0, .6); Game.thump.emit(.8); for i in 6: Game.puff.emit(f.seg[0].lerp(f.seg[1], i / 5.0), 1.2)
-		Fx.keep._burst(f.at, 40, 1.1, Color(.62, .70, .60), Vector2(.25, .9), 7.0, 0); tr.say(f.at, "The wall is down"); return
-	for i in arms.size(): if arms[i].foe == f: arms[i].foe = null; bar("arm%d" % i, false); Sfx.play("squid", 1.0, .6); Sfx.play("whale", .6, .5); Game.thump.emit(.7); tr.say(f.at, "It lets go"); for j in 4: Game.puff.emit(f.seg[0].lerp(f.seg[1], j / 3.0), 1.4)
+	if f.kind == "wall": _down(f.tag, f.seg[0], f.seg[1]); return
+	for i in arms.size(): if arms[i].foe == f: arms[i].foe = null; _gone("arm%d" % i); Sfx.play("squid", 1.0, .6); Sfx.play("whale", .6, .5); Game.thump.emit(.7); tr.say(f.at, "It lets go"); for j in 4: Game.puff.emit(f.seg[0].lerp(f.seg[1], j / 3.0), 1.4)
+func _down(k: String, a: Vector2, b: Vector2) -> void:
+	fell[k] = 0.0; _gone(k); Sfx.play("thud", 1.0, .5); Sfx.play("creak", 1.0, .6); Game.thump.emit(.8); for i in 6: Game.puff.emit(a.lerp(b, i / 5.0), 1.2)
+	Fx.keep._burst((a + b) * .5, 40, 1.1, Color(.62, .70, .60), Vector2(.25, .9), 7.0, 0); tr.say((a + b) * .5, "The way is open")
+
+# ------------------------------------------------------------ what the winch can hold
+func hooks() -> Array:
+	var l: Array = []; for q: Vector2 in RINGS: l.append({"at": q, "kind": "ring"})
+	for k in ["trap", "cover"]: if stops[k].on: l.append({"at": (stops[k].a + stops[k].b) * .5, "kind": "slab", "of": k})
+	return l
+func heave(k: String) -> void: if stops[k].on: _down(k, stops[k].a, stops[k].b)
+func flow_at(p: Vector2) -> Vector2:
+	for f: Array in FALLS: if (f[0] as Rect2).has_point(p): return f[1]
+	return Vector2.ZERO
 
 ## Between fights: which room is this, and what is there to do in it?
 func run(dt: float, p: Vector2) -> void:
+	_see(p); new_ -= dt; _rest -= dt; var s: Submarine = tr.main.sub
+	if flow_at(p) != Vector2.ZERO and not tr.line.has("to"): s.dash_t = -1.0; s._dash_v = Vector2.ZERO
 	for k in HALL:
-		var r: Rect2 = HALL[k]; if not r.has_point(p): continue
-		if not k in seen: seen.append(k)
-		if not k in done and r.grow(-3.0).has_point(p): _fight(k); return
-	for k in bells:
-		if not bells[k].lit and k in done and p.distance_to(BELLS[k]) < 3.4: _ring(k)
-	if not cache and CELLAR.has_point(p) and p.y < -136.6: cache = true; tr.main.sub.hull = minf(tr.main.sub.hull + 30.0, 100.0); tr.pay += 300; tr.say(p, "Hull +30, +300 cr"); Sfx.play("rare", .8); tr.found()
+		if k in done or not (HALL[k] as Rect2).grow(-3.0).has_point(p) or k == "vat" and not prog.winch: continue
+		here_ = k; tr.lock(HALL[k], PACKS[k].duplicate(true)); return
+	for k in bells: if not k in prog.bells and p.distance_to(BELLS[k]) < 3.4: _ring(k)
+	if not prog.winch and p.distance_to(WINCH) < 3.2: prog.winch = true; tr.winch = true; _found("The Winch", "%s: hook a ring, a slab or anything heavier than you, and the line takes you there" % tr.key("secondary")); tr.keep()
+	for k in FINDS:
+		if k in prog.finds or p.distance_to(FINDS[k][0]) > 2.8: continue
+		prog.finds.append(k); if not FINDS[k][1] in tr.gifts: tr.gifts.append(FINDS[k][1])
+		prog.gifts = tr.gifts.duplicate(); tr.tune(); s.hull = 100.0; tr.pay += 300; _found(FINDS[k][2], FINDS[k][3]); tr.keep()
+	for k in LAMPS:
+		if p.distance_to(LAMPS[k]) > 4.0 or _rest > 0: continue
+		_rest = 6.0; if prog.lamp == k and s.hull > 99.0: continue
+		s.hull = 100.0; prog.lamp = k; tr.keep(); tr.say(LAMPS[k], "Rested"); Sfx.play("discover", .5, .8); Game.puff.emit(LAMPS[k], .4)
 	if opened and lift > .5 and p.x > 1017.5: bar("gate", true); opened = false; Sfx.play("creak", 1.0, .5); Sfx.play("thud", 1.0, .5); Game.thump.emit(.6); tr.meet()
-func _fight(k: String) -> void: here_ = k; tr.lock(HALL[k], PACKS[k].duplicate(true))
-func cleared() -> void: done.append(here_); here_ = ""
+func _found(a: String, b: String) -> void: note = [a, b]; new_ = 6.0; Sfx.play("rare", 1.0); Sfx.play("discover", .8, .7); Game.thump.emit(.3); tr.main.freeze(260, .2)
+func cleared() -> void: done.append(here_); here_ = ""; tr.keep()
 func _ring(k: String) -> void:
-	bells[k].lit = true; bells[k].swing = 1.0; Sfx.play("rare", 1.0, .5); Sfx.play("discover", .8, .6); Game.thump.emit(.4); Game.puff.emit(BELLS[k], 1.0); var n := bells.values().filter(func(b): return b.lit).size()
-	if n < bells.size(): tr.say(BELLS[k], "One bell more"); return
+	prog.bells.append(k); bells[k].swing = 1.0; Sfx.play("rare", 1.0, .5); Sfx.play("discover", .8, .6); Game.thump.emit(.4); Game.puff.emit(BELLS[k], 1.0); tr.keep()
+	if prog.bells.size() < bells.size(): tr.say(BELLS[k], "One bell more"); return
 	opened = true; bar("gate", false); tr.say(BELLS[k], "The gate is open"); tr.main.hud.announce("The city stirs"); Sfx.play("rumble", 1.0, .7); Game.thump.emit(.9)
-## Where to go next, for the compass and for the bot.
-func next_stop(p: Vector2) -> Vector2:
+## Where to go next: for the test pilot, never told to the player.
+func next_stop(_p: Vector2) -> Vector2:
 	if opened: return GATE + Vector2(7, 0)
-	for k in ["lower", "cistern"]: if not bells[k].lit and (p.x < 971) == (k == "lower"): return BELLS[k]
-	for k in ["lower", "cistern"]: if not bells[k].lit: return BELLS[k]
-	return GATE
+	if not "lower" in prog.bells: return BELLS.lower
+	if not prog.winch: return WINCH
+	return BELLS.loft
 
 func stir(dt: float) -> void:
 	for a in arms: if typeof(a.foe) == TYPE_OBJECT and not is_instance_valid(a.foe): a.foe = null
@@ -105,10 +153,15 @@ func stir(dt: float) -> void:
 	_pose(dt)
 func _pose(dt: float) -> void:
 	place("gate", (bits.gate.pv as Vector2) + Vector2(sin(_t * 60.0) * 1.5 * float(lift > 0 and lift < 1), -lift * 15.5 * ppm)); bits.gate.n.visible = lift < .98
-	for k in ["breach", "trap"]:
+	for k in ["breach", "trap", "cover"]:
 		var u: float = fell.get(k, 0.0); bits[k].n.visible = u < 1.0; place(k, (bits[k].pv as Vector2) + Vector2(0, u * u * 130.0), u * .25); bits[k].m.set_shader_parameter("gone", minf(u * 1.1, .98))
 	for k in bells:
-		var b: Dictionary = bells[k]; b.swing = move_toward(b.swing, 0, dt * .35); b.node.rotation.z = sin(_t * 9.0) * b.swing * .7; b.node.position.y = BELLS[k].y + sin(_t * 1.3) * .08; b.node.visible = tr != null; b.halo.visible = tr != null; b.halo.material_override.set_shader_parameter("power", (.95 if b.lit else .28 + .22 * sin(_t * 3.0)) + b.swing)
+		var b: Dictionary = bells[k]; b.swing = move_toward(b.swing, 0, dt * .35); b.node.rotation.z = sin(_t * 9.0) * b.swing * .7; b.node.position.y = BELLS[k].y + sin(_t * 1.3) * .08; b.node.visible = tr != null; b.halo.visible = tr != null; b.halo.material_override.set_shader_parameter("power", (.95 if k in prog.bells else .28 + .22 * sin(_t * 3.0)) + b.swing)
+	for k in things:
+		var on_: bool = tr != null and not (prog.winch if k == "winch" else k in prog.finds); var q: Array = things[k]; q[0].visible = on_; q[1].visible = on_; if on_: q[1].material_override.set_shader_parameter("power", .6 + .25 * sin(_t * 2.6)); if k != "winch": q[0].rotation.y = _t * .8
+	for k in lamps: var q: Array = lamps[k]; q[0].visible = tr != null; q[1].visible = tr != null; q[1].material_override.set_shader_parameter("power", (.95 if prog.lamp == k else .4) + .06 * sin(_t * 7.0))
+	for i in rings.size(): var q: Array = rings[i]; q[0].visible = tr != null; q[1].visible = tr != null and prog.winch; q[0].rotation.z = sin(_t * 1.3 + i) * .12; q[1].material_override.set_shader_parameter("power", .5 + .2 * sin(_t * 3.0 + i))
+	for q in falls: q.visible = tr != null; q.emitting = tr != null
 	for i in arms.size():
 		var a: Dictionary = arms[i]; var l: Dictionary = a.limb; l.mesh.visible = a.gone < .99; if a.gone >= .99: l.new = true; continue
 		var A: Vector2 = ARMS[i][0]; var B: Vector2 = ARMS[i][1]; var way := (B - A).normalized(); var n := way.orthogonal(); var f: Foe = a.foe; var out := 0.0; var quiver := 0.0
@@ -119,23 +172,45 @@ func _pose(dt: float) -> void:
 			K.append(Vector3(q.x, q.y, lerpf(-1.6, .2, sin(u * PI))))
 		lay(l, K, dt, 9.0)
 
-## The dive's own chart: four rooms, two bells, one gate.
-func chart(h: Hud, at: Vector2) -> void:
-	var k := 3.1; var w := Vector2(104, 60) * k; h.plate(Rect2(at, w)); var S := func(p: Vector2) -> Vector2: return at + Vector2(p.x - 921, -88 - p.y) * k + Vector2(0, 6)
-	for n in HALL:
-		var r: Rect2 = HALL[n]; var o: Vector2 = S.call(Vector2(r.position.x, r.end.y)); var b := Rect2(o, r.size * k); var known: bool = n in seen
-		h.draw_rect(b, Color(Style.CYAN, .30) if n in done else Color(Style.AMBER, .28) if n == here_ else Color(.10, .22, .34, .9 if known else .35)); h.draw_rect(b, Color(Style.LINE, 1.0 if known else .4), false, 2)
-	for q in WAYS:
-		if q[1] == "trap" and not fell.has("trap"): continue
-		var shut: bool = q[1] == "arcade" and arms[0].foe != null or q[1] == "breach" and not fell.has("breach") or q[1] == "gate" and not opened or q[0].x > 985 and q[1] == "shaft" and arms[1].foe != null; h.draw_circle(S.call(q[0]), 6, Style.RED if shut else Style.CYAN)
-	for n in BELLS: h.draw_circle(S.call(BELLS[n]), 7, Style.AMBER if bells[n].lit else Color(.02, .05, .1)); h.draw_arc(S.call(BELLS[n]), 7, 0, TAU, 16, Style.AMBER, 2)
-	var me: Vector2 = S.call(eco.sub.planar()); h.draw_circle(me, 6 + sin(_t * 5.0), Style.TEXT)
+## The chart draws itself: only water that has been seen is on it.
+func _survey() -> void:
+	var w := int(BOUNDS.size.x / CELL); var h := int(BOUNDS.size.y / CELL); _img = Image.create(w, h, false, Image.FORMAT_RGBA8); _wet.resize(w * h); _seen.resize(w * h); _seen.fill(0); var old: String = prog.seen
+	for i in w * h: _wet[i] = int(eco.stream.clearance(_cell(i)) > .3); if i < old.length() and old[i] == "1": _seen[i] = 1; _img.set_pixel(i % w, i / w, _shade(i))
+	_tex = ImageTexture.create_from_image(_img); _see(eco.sub.planar())
+func _cell(i: int) -> Vector2: var w := int(BOUNDS.size.x / CELL); return Vector2(BOUNDS.position.x + (i % w + .5) * CELL, BOUNDS.end.y - (i / w + .5) * CELL)
+func _shade(i: int) -> Color: return Color(.24, .66, .80, .95) if _wet[i] else Color(.05, .13, .22, .9)
+var _last_cell := -1
+func _see(p: Vector2) -> void:
+	var w := int(BOUNDS.size.x / CELL); var h := int(BOUNDS.size.y / CELL); var cx := int((p.x - BOUNDS.position.x) / CELL); var cy := int((BOUNDS.end.y - p.y) / CELL); if _img == null or cx + cy * w == _last_cell: return
+	_last_cell = cx + cy * w; var fresh_ := false
+	for y in range(maxi(cy - 6, 0), mini(cy + 7, h)):
+		for x in range(maxi(cx - 7, 0), mini(cx + 8, w)):
+			var i := x + y * w; if _seen[i]: continue
+			var e := _cell(i) - p; if tr and tr.march(p, e.normalized(), e.length()) < e.length() - 2.5: continue
+			_seen[i] = 1; fresh_ = true; _img.set_pixel(x, y, _shade(i))
+	if fresh_: _tex.update(_img)
+func seen_text() -> String:
+	var o := PackedStringArray(); for b in _seen: o.append("1" if b else "0")
+	return "".join(o)
+func known(p: Vector2) -> bool: var w := int(BOUNDS.size.x / CELL); var i := int((p.x - BOUNDS.position.x) / CELL) + int((BOUNDS.end.y - p.y) / CELL) * w; return i >= 0 and i < _seen.size() and _seen[i] == 1
+func chart(h: Hud, at: Vector2, k: float) -> void:
+	var o := at + Vector2(8, 8); h.plate(Rect2(at, BOUNDS.size * k + Vector2(16, 16)), Color(.02, .06, .13, .94)); h.draw_texture_rect(_tex, Rect2(o, BOUNDS.size * k), false); var S := func(p: Vector2) -> Vector2: return o + Vector2(p.x - BOUNDS.position.x, BOUNDS.end.y - p.y) * k
+	var d := maxf(k * 1.5, 4.0)
+	for n in stops:
+		var s: Dictionary = stops[n]; if not s.on or not known((s.a + s.b) * .5): continue
+		h.draw_line(S.call(s.a), S.call(s.b), Style.RED if n.begins_with("arm") else Style.AMBER if n != "gate" else Style.TEXT, d)
+	for f: Array in FALLS: var c: Vector2 = (f[0] as Rect2).get_center(); if known(c): var q: Vector2 = S.call(c); h.draw_line(q - Vector2(0, d * 2), q + Vector2(0, d * 2), Style.TEXT, 2); h.draw_line(q + Vector2(-d, d), q + Vector2(0, d * 2), Style.TEXT, 2); h.draw_line(q + Vector2(d, d), q + Vector2(0, d * 2), Style.TEXT, 2)
+	for n in LAMPS: if known(LAMPS[n]): h.draw_circle(S.call(LAMPS[n]), d, Color(1, .74, .36))
+	for n in FINDS: if known(FINDS[n][0]) and not n in prog.finds: h.draw_circle(S.call(FINDS[n][0]), d, Style.TEAL)
+	for n in BELLS: if known(BELLS[n]): h.draw_circle(S.call(BELLS[n]), d, Style.AMBER if n in prog.bells else Color(.02, .05, .1)); h.draw_arc(S.call(BELLS[n]), d, 0, TAU, 16, Style.AMBER, 2)
+	h.draw_circle(S.call(eco.sub.planar()), d + sin(_t * 5.0), Style.TEXT)
 func advice(p: Vector2) -> String:
 	if here_ != "": return ""
-	if opened: return "The gate is open"
-	var n := bells.values().filter(func(b): return b.lit).size()
+	if done.is_empty(): return "Hold %s to shoot    %s harpoon, again to throw    %s dash    %s sonar    %s map" % [tr.key("primary"), tr.key("secondary"), tr.key("boost"), tr.key("sonar"), tr.key("map")]
 	for f in tr.foes:
 		if f.gone or f.gap(p) > 9.0: continue
-		if f.kind == "wall": return "Cracked. Bolts will not do it: dash at it, or throw something through it"
-		if f.kind == "arm": return "One of its arms. Hurt it until it lets go"
-	return "Two bells lift the gate" if n == 0 else "One bell more"
+		if f.kind == "wall": return "Cracked. Bolts will not do it: dash at it"
+		if f.kind == "arm": return "Hook it with %s and tear it loose" % tr.key("secondary") if prog.winch else "It holds on too hard for bolts"
+	for k in ["trap", "cover"]: if stops[k].on and p.distance_to((stops[k].a + stops[k].b) * .5) < 9.0: return "Hook the slab with %s and pull it down" % tr.key("secondary") if prog.winch else "Too heavy to push"
+	for f: Array in FALLS: if (f[0] as Rect2).grow(5.0).has_point(p) and p.y < (f[0] as Rect2).end.y: return "%s: hook the rings, one after the other" % tr.key("secondary") if prog.winch else "Too strong to swim against"
+	return "The gate is open" if opened else ""

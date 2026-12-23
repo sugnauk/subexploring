@@ -37,7 +37,7 @@ func place(k: String, at: Vector2, ang := 0.0, flip := 1.0, size := 1.0) -> void
 func bends(k: String, list: Array) -> void:
 	var b: Dictionary = bits[k]; var A := PackedVector4Array(); var B := PackedVector4Array(); A.resize(8); B.resize(8); b.bends = list; var pv: Vector2 = b.pv
 	for i in list.size(): var q: Array = list[i]; var w: Vector2 = (q[1] as Vector2).normalized(); A[i] = Vector4(q[0].x - pv.x, q[0].y - pv.y, w.x, w.y); B[i] = Vector4(q[2], q[3], q[4] if q.size() > 4 else 1e5, 0)
-	b.m.set_shader_parameter("bend_a", A); b.m.set_shader_parameter("bend_b", B); b.m.set_shader_parameter("bend_n", list.size())
+	Soft.put(b.m, "bend_a", A); Soft.put(b.m, "bend_b", B); b.m.set_shader_parameter("bend_n", list.size())
 ## Where a painted point of a piece is now.
 func on(k: String, p: Vector2) -> Vector2:
 	var b: Dictionary = bits[k]; var o := p
