@@ -307,3 +307,17 @@ func _whale(dt: float) -> void:
 	vel = Vector2((x - pos.x) / maxf(dt, .001), (y - pos.y) / maxf(dt, .001)).limit_length(4) if t > .1 else Vector2(dir, 0)
 	pos = Vector3(x, y, z); effort = .8
 	mat.set_shader_parameter("hide", lerpf(.86, .34, near))
+
+# ------------------------------------------------------------ in a fight (play/trench.gd)
+var tr: Trench
+func challenge(t_: Trench) -> void: tr = t_
+func recall() -> void: tr = null
+func soft() -> float: return 1.0
+func body_at(_p: Vector2, _r: float) -> String: return ""          # "body" can be hurt, anything else turns blows aside
+func wound(_d: float) -> void: pass
+func strike(d: float, _at: Vector2, _heavy: bool) -> float: wound(d); return d * soft()
+func dodged() -> void: pass                                       # the boat slipped a blow
+func hooks() -> Array: return []                                  # what the winch can take hold of: {at, kind}
+func hooked(_kind: String) -> Dictionary: return {}               # the boat has come up the line: struck, or the next hold
+func signs(_h: Hud, _s: Callable, _m: float) -> void: pass
+func _stage(_st: int) -> void: pass

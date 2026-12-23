@@ -30,7 +30,7 @@ All of these can be rebound under Options.
 
 **The Drowned Quarter** (title screen or harbour) is a zone to explore, with its own saved progress. It can also be reached by boat: down a shaft in the canyon floor, east of the Andromeda. The shaft lies at 165 m, so the first boat needs plating for that way in. Hold LMB to shoot, RMB for harpoon and winch, Shift to dash, R for sonar, hold M for the map.
 
-Beating the Sleeping City gives The Ink. Its dash passes iron bars, so the old drain leads west to the Breakers' Shelf, where the sawfish now fights back if it hears you.
+Beating the Sleeping City gives The Ink. Its dash passes iron bars, so the old drain leads west to the Breakers' Shelf, where the sawfish now fights back if it hears you. Beating it gives The Saw and a hull for Midnight Canyon, where the giant squid does the same.
 
 **Dev mode** (title screen) opens the whole game with everything unlocked, on its own save. T opens the panel, G goes to the next place or boss.
 

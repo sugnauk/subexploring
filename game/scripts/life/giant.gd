@@ -67,17 +67,6 @@ func tug_text() -> String: return ""
 func tug(_dt: float) -> void: pass
 
 # ------------------------------------------------------------ at the end of a trench dive (play/trench.gd)
-var tr: Trench
-func challenge(t_: Trench) -> void: tr = t_
-func recall() -> void: tr = null
-func soft() -> float: return 1.0
-func body_at(_p: Vector2, _r: float) -> String: return ""          # "body" can be hurt, anything else turns blows aside
-func wound(_d: float) -> void: pass
-func strike(d: float, _at: Vector2, _heavy: bool) -> float: wound(d); return d * soft()
-func dodged() -> void: pass                                       # the boat slipped a blow
-func hooks() -> Array: return []                                  # what the winch can take hold of: {at, kind}
-func hooked(_kind: String) -> Dictionary: return {}               # the boat has come up the line: struck, or the next hold
-func signs(_h: Hud, _s: Callable, _m: float) -> void: pass
 ## The bar across the top.
 static func plate(h: Hud, name_: String, note: String, k: float, soft_: bool) -> void:
 	var w := 720.0; var x := (h.size.x - w) * .5; h.plate(Rect2(x, 24, w, 62)); h.txt(Vector2(x + 20, 50), name_ + ("   " + note if note != "" else ""), 22, Style.AMBER if soft_ else Style.TEXT); h.draw_rect(Rect2(x + 20, 60, w - 40, 14), Color(.03, .12, .20)); h.draw_rect(Rect2(x + 20, 60, (w - 40) * k, 14), Style.AMBER if soft_ else Style.RED)

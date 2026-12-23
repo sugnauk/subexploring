@@ -60,7 +60,9 @@ Built: sharp movement here and in the open sea, the winch (it holds on bare rock
 
 The Breaker's fight is rebuilt in the open sea and gives The Saw.
 
-Next: rooms to explore on the way into the Breakers' Shelf. Then each great animal in turn gets a zone, an ability found there, and a fight rebuilt around it (Giant Squid, Anvil Crab, Old Whale, Oarfish, String of Lanterns).
+The Emperor's fight is rebuilt in Midnight Canyon and gives The Long Arm.
+
+Next: rooms to explore on the way into the Breakers' Shelf and Midnight Canyon. Then each great animal in turn gets a zone, an ability found there, and a fight rebuilt around it (Anvil Crab, Old Whale, Oarfish, String of Lanterns).
 
 ## Trench dives (paused)
 

@@ -54,6 +54,7 @@ func _ready() -> void:
 	for i in 7: env.set("glow_levels/%d" % (i + 1), [.6, .8, .5, .2, 0, 0, 0][i])
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 
+var pitch := 0.0              # no light at all but what the boat brings
 var murk := 0.0               # ink in the water around the camera
 func apply(at: Vector2) -> void:
 	var y := at.y
@@ -80,6 +81,9 @@ func apply(at: Vector2) -> void:
 			var q := Color(p[k]); if k < 3: q = q.lerp(q.srgb_to_linear(), r[6])
 			c[k] = c[k].lerp(q.lerp(Color(q.r * .10 + .012, q.g * .20 + .02, q.b * .34 + .06), dim * .88), w)
 		env4 = env4.lerp(Vector4(p[4] * day, p[5] * day, p[6] * lerpf(1.0, .55, dim), p[7]), w)
+	if pitch > 0:
+		for k in 4: c[k] = c[k].lerp(Color(.0006, .0008, .003), pitch * .94)
+		env4 = Vector4(env4.x * (1.0 - pitch * .7), env4.y * (1.0 - pitch * .8), env4.z * (1.0 - pitch), env4.w)
 	if murk > 0:
 		for k in 4: c[k] = c[k].lerp(Color("04030d"), murk * .82)
 		env4 = Vector4(env4.x, env4.y, env4.z * (1.0 - murk * .6), env4.w + murk * .12)

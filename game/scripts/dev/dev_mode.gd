@@ -101,6 +101,13 @@ func sawfish() -> void:
 	for i in 60:
 		await get_tree().physics_frame
 		for a in main.eco.active: if a is Breaker and main.trench.may_duel(): a.freed = false; safe = false; main.trench.duel(a); return
+## The Emperor, with everything the first two gave.
+func squid() -> void:
+	main.trench.finish(false); main.resume(); var q := Quarter.fresh(); for k in ["winch", "ink", "won", "taught"]: q[k] = true
+	Game.p.quarter = q; Game.p.flags["saw_beat"] = true; Game.p.flags["squid_beat"] = false; Game.p.flags["squid_stage"] = 0; go(Vector2(1500, -284), "Midnight Canyon")
+	for i in 60:
+		await get_tree().physics_frame; var e: Emperor = main.eco.emperor()
+		if e and main.trench.may_duel("squid"): safe = false; main.trench.duel(e); return
 func sights() -> Array: return Game.landmarks.filter(func(l): return l.id != "harbour").map(func(l): return func(): go(Vector2(l.x, l.y), l.name)) + BOSSES.map(func(q): return func(): boss(q))
 func next() -> void: var l := sights(); _next = (_next + 1) % l.size(); (l[_next] as Callable).call()
 
@@ -176,7 +183,7 @@ func build(s: Screens) -> void:
 	match page:
 		"Places": for q in Game.landmarks: add.call(q.name, func(): go(Vector2(q.x, q.y), q.name))
 		"Bosses":
-			add.call("The Breaker, in the open sea", sawfish); add.call("Trench dive: the Breaker", func(): dive("The sawfish")); add.call("The Drowned Quarter, explored", func(): main.trench.finish(false); main.resume(); safe = false; main.trench.explore()); add.call("Trench dive: the Drowned Quarter", func(): dive("The sleeping city")); add.call("Trench dive: the Sleeping City itself", func(): dive("The sleeping city", true))
+			add.call("The Breaker, in the open sea", sawfish); add.call("The Emperor, in the open sea", squid); add.call("Trench dive: the Breaker", func(): dive("The sawfish")); add.call("The Drowned Quarter, explored", func(): main.trench.finish(false); main.resume(); safe = false; main.trench.explore()); add.call("Trench dive: the Drowned Quarter", func(): dive("The sleeping city")); add.call("Trench dive: the Sleeping City itself", func(): dive("The sleeping city", true))
 			for q in BOSSES: add.call(q[0], func(): boss(q))
 		"Animals": for id in Data.species: if not Data.species[id].kind in ["giant", "emperor"]: add.call(Data.species[id].name, func(): animal(id))
 		"Events":

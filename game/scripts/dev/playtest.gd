@@ -850,6 +850,23 @@ func _bot(t: Trench) -> void:
 		if g:
 			main.aim = RuinOctopus.EYE; var best := 99.0
 			if g.soft() == 0: for i in [0, 1, 6, 7, 8]: if i < 6 or g.tow[i - 6].up > .3: for v: Vector3 in g.limbs[i].P: if absf(v.z) < 3.4 and Vector2(v.x, v.y).distance_to(p) < best: best = Vector2(v.x, v.y).distance_to(p); main.aim = Vector2(v.x, v.y)
+		elif t.boss is Emperor:
+			_low = minf(_low, s.hull); var b: Emperor = t.boss; main.aim = b.plan(); if t.line.has("to"): continue
+			var go3 := (t.centre + Vector2(-b.side * 7.0, sin(total * .7) * 4.0) - p) * .35
+			if b.move == "daze" and think <= .1: think = .3; if randf() < .55: t.hook()
+			if t.line.has("to"): continue
+			var k3 := b.mt - b.warn() if Emperor.WARN.has(b.move) else -9.0; var due3 := false; var d3 := Vector2(0, 1 if p.y < t.centre.y else -1)
+			if b.move == "strike": due3 = k3 > -.2 and k3 < .1
+			if b.move == "strike" and k3 > .3 and b.out().size() and not b._counted:          # back through its arms
+				var best3 := Vector2.INF; for v: Vector3 in b.arms[8].P.slice(6): if best3 == Vector2.INF or Vector2(v.x, v.y).distance_to(p) < best3.distance_to(p): best3 = Vector2(v.x, v.y)
+				go3 = best3 - p; if best3.distance_to(p) < 5.5 and s.dashes >= 1 and think <= 0: think = .4; if randf() < _skill: s._dash(best3 - p)
+			if b.move == "sweep": due3 = k3 > .08 and k3 < .3
+			if b.move == "spread": due3 = k3 > -.03 and k3 < .1 or k3 > Emperor.BEAT - .03 and k3 < Emperor.BEAT + .1
+			if b.move == "lunge": due3 = k3 > .1 and k3 < .3 and absf(p.y - b.lane()) < 5.5; if k3 < -.3 and b.mt > .5 and think <= 0: think = .5; if randf() < .3: main.sonar.ping()
+			if due3 and not _saw: _saw = true; if randf() < _skill and s.dashes >= 1: s._dash(d3)
+			if not due3: _saw = false
+			_glide(go3, 12.0); if t._gun <= 0 and randf() < .8: t.shoot()
+			continue
 		elif t.boss is Breaker:
 			_low = minf(_low, s.hull); var b: Breaker = t.boss; main.aim = b.world(b.on("fish", Vector2(1050, 380))); var hk := b.hooks(); if t.line.has("to"): continue
 			if hk.size() and think <= .1: think = .3; main.aim = hk[0].at; if randf() < .55: t.hook(); hooks += 1
@@ -1110,6 +1127,71 @@ func iron_view() -> void:
 func roofs_view() -> void:
 	var t: Trench = main.trench; main.begin(); seed(4); t.explore(); await run(1.2); var s: Submarine = main.sub; s.safe = 999; t.winch = true; t.meet(); await put(Vector2(1030, -118)); await run(4.0); var g: RuinOctopus = t.boss; var at := Vector2(1031, -119)
 	g._stage(1); await run(2.6); g._still_(); g._gap = 99; g._go_to("rest"); await _rest(Vector2(1052, -103), .6); g.plan_ = ["chase"]; g._next(); await _rest(Vector2(1056, -103), .55); await _rest(Vector2(1048, -102), .8); await shot("ci_u_roofs"); g._stage(2); await run(2.6); g._still_(); g.plan_ = ["cage", "slam"]; g._next(); await _rest(at, 1.3); await shot("ci_v_cage")
+func em_meet() -> Emperor:
+	var t: Trench = main.trench; Game.p.quarter = Quarter.fresh(); for k in ["winch", "ink", "won", "taught"]: Game.p.quarter[k] = true
+	Game.p.flags["saw_beat"] = true; main.refit(); if main.sub.docked: main.cast_off()
+	main.quiet = false; await put(Vector2(1500, -284)); await run(.6); var e: Emperor = main.eco.emperor(); if e: e._enter("inspect"); e.temper = 1.1
+	await run(.2); return t.boss as Emperor if t.on and t.wild else null
+func em_bot() -> void:
+	var sd := "1"; for x in OS.get_cmdline_user_args(): if x.begins_with("at="): sd = x.substr(3)
+	seed(int(sd)); main.begin(); var t: Trench = main.trench; var tries := 0
+	while tries < 6 and not Game.p.flags.get("squid_beat", false): tries += 1; var g := await em_meet(); if g: g.rng.seed = int(sd) * 7 + tries; await _bot(t)
+	ok(Game.p.flags.get("squid_beat", false), "beaten in %d, lowest hull %.0f" % [tries, _low])
+func _calm_em(g: Emperor) -> void: g.plan_.clear(); g._go_to("rest"); g._gap = 99; g.cuts = 0; g._over = false; g.nick.fill(0.0); g.veil = 0; g.hp = maxf(g.hp, Emperor.FULL * (.98 - .32 * g.part_)); main.trench._undouble(); main.trench._unhook()
+func _em_move(g: Emperor, k: String, o: Vector2) -> void:
+	for i in 4000: if Engine.time_scale < 1.0: await get_tree().physics_frame
+	_calm_em(g); g.side = 1.0; g.pos = Vector3(o.x + 21.0, o.y + 3.0, -5.5); g.ang = PI + .22; g.roll = PI; g._pose_all(1.0, true); main.sub.safe = 0; main.sub.hull = 100; await _rest(o, .6); g.plan_ = [k]; g._first = false; g._next()
+func em_duel() -> void:
+	main.begin(); var t: Trench = main.trench; var m0: int = Game.p.money; var o := Vector2(1503, -286)
+	main.cast_off(); strong(); main.quiet = false; await put(Vector2(1500, -284)); await run(.6); main.sub.safe = 999; var e: Emperor = main.eco.emperor(); e._enter("inspect"); e.temper = 1.1; await run(.3); ok(not t.on and e.state == "defend", "without The Saw it only defends itself"); main.dock(true); main.screens.close()
+	Game.p.quarter = Quarter.fresh(); Game.p.quarter.won = true; Game.p.flags["saw_beat"] = true; ok(float(Game.sub_def().max_depth) > Data.depth_of(-332), "The Saw's hull reaches the canyon floor (%d m)" % int(Data.depth_of(-332)))
+	main.sub.def = Game.sub_def(); var n5: Nav = main.nav; main.cast_off(); main.sub.def = Game.sub_def(); await put(Vector2(544, -80)); main.sub.safe = 99; n5.mark(Vector2(1506, -286), "Midnight Canyon", 18.0); await run(.4); ok(n5.path.size() > 20 and n5.too_deep <= 0, "and there is a way there from the Breakers' Shelf (%d m to sail)" % n5.left); main.dock(true); main.screens.close()
+	var g := await em_meet(); ok(g != null, "with it, it turns on you where it lives"); if g == null: return
+	var s: Submarine = main.sub; await run(1.8); ok(t.state == "fight" and t.saw and t.ink and t.winch, "with winch, ink and saw"); s.safe = 999; _calm_em(g); await run(.5); var h0 := g.hp; for i in 20: g.strike(1.0, Vector2.ZERO, false)
+	ok(h0 - g.hp < 5.0, "bolts do little (-%.1f)" % (h0 - g.hp))
+	# every blow lands on whoever stays, and a dash at the last moment goes unhurt
+	for k in ["strike", "sweep", "spread", "lunge"]:
+		var hits := 0; var clean := 0; var ate := 0
+		for n in 3:
+			await _em_move(g, k, o); await _rest(o, g.warn() + (1.5 if k == "spread" else .8)); hits += int(s.hull < 100)
+			await _em_move(g, k, o); g.part_ = 0
+			if k == "spread": await _rest(o, g.warn() + Emperor.BEAT - .02)
+			elif k == "lunge": await _rest(o, g.warn() + .22)
+			else: await _rest(o, g.warn() + (.02 if k == "strike" else .08))
+			s.dashes = 3; s._dash(Vector2(0, 1)); await run(.45); clean += int(s.hull == 100); ate += int(g.cuts > 0 or g.move == "daze" or g._over)
+		ok(hits == 3, "%s lands on whoever stays (%d of 3)" % [k, hits]); ok(clean >= 2, "%s: a late dash goes unhurt (%d of 3)" % [k, clean]); ok(ate >= 2, "%s: and it pays (%d of 3)" % [k, ate])
+	# the double holds its arms, the Saw goes through them, the winch goes to the eye
+	for n in 3:
+		await _em_move(g, "strike", o); g.part_ = 1; await _rest(o, g.warn() - .22); s.dashes = 3; s._dash(Vector2(0, 1)); await run(.75); ok(g.held_ and s.hull == 100, "it has the double"); if not g.held_: g.part_ = 0; continue
+		var P: PackedVector3Array = g.arms[8].P; var c := Vector2(P[14].x, P[14].y); ok(g.gap_to(8, c) < .1 and absf(P[14].z) < 3.0, "its arms are stretched, in reach (%s, %.2f, nick %.1f %s)" % [P[14], g.gap_to(8, c), g.nick[8], g.move]); await put(c + Vector2(0, 4)); s.dashes = 3; s._dash(Vector2(0, -1)); await run(.4); ok(g.move == "daze", "cut through: it hangs limp (%s)" % g.move)
+		var h1 := g.hp; main.aim = g.plan(); t.hook(); ok(t.line.has("to") and t.line.to.kind == "eye", "the winch takes hold"); for f in 150: await get_tree().physics_frame; if g.hp < h1 - 20: break
+		ok(h1 - g.hp > 40, "and into its eye (-%.0f)" % (h1 - g.hp)); g.part_ = 0
+	# sonar in the dark
+	await _em_move(g, "lunge", o); await _rest(o, .7); ok(g.veil > .9, "gone into the dark"); main.sonar.cool = 0; main.sonar.ping(); await run(.1); ok(g.move == "daze", "a pulse finds it"); _calm_em(g)
+	s.safe = 999; g._gap = .1; g.blows_ = 0; for i in 1800: s.safe = 999; await get_tree().physics_frame
+	print("    %d moves in 30 s" % g.blows_); ok(g.blows_ >= 10, "it does not let up")
+	_calm_em(g); g.wound(130); await run(.3); ok(g.part_ == 1 and g.murk > .8, "stage two: it puts out the light"); await run(2.0); s.safe = 0; s.hurt(999, "collision"); await run(.6); s = main.sub; ok(not t.on and main.playing and not s.docked and s.hull > 50 and s.planar().y > -262, "a loss: thrown out, afloat (%s)" % s.planar()); await run(3); ok(not t.on, "and left alone for a while")
+	g = await em_meet(); ok(g != null, "and again"); if g == null: return
+	await run(2.0); ok(g.part_ == 1, "from the stage it had reached"); await run(2.0); _calm_em(g); s = main.sub; s.safe = 999; g.wound(130); ok(g.move == "drag", "stage three: it takes you down"); var bad := 0; var n2 := 0
+	while g.move == "drag" and n2 < 600: await get_tree().physics_frame; n2 += 1; bad += int(main.stream.clearance(s.planar()) < .4)
+	ok(n2 < 400 and bad < 12, "through the slot in %.1f s, %d ticks against rock" % [n2 / 60.0, bad]); await run(1.0); ok(s.planar().y < -340 and t.inside(s.planar(), 0.0), "into the court (%s)" % s.planar()); ok(t.clear(t._anywhere(0.0)) > 1.2, "with room to move")
+	s.safe = 999; g._go_to("rest"); g._gap = .1; for i in 900: s.safe = 999; await get_tree().physics_frame
+	ok(main.stream.clearance(s.planar()) > .4 and t.inside(s.planar(), 0.0), "still in open water after a while of it"); _calm_em(g); g.wound(200); await run(.4)
+	ok(t.state == "won", "beaten"); await run(3.4); s = main.sub; ok(not t.on and main.playing and not s.docked, "still in the sea"); ok(Game.p.flags.get("squid_beat", false) and Game.p.money >= m0 + 3000, "paid"); s.safe = 0; await run(2.0); ok(s.hull > 99, "and the depth of the court does not crush it (%d m)" % s.depth())
+	ok(t.far and t.reach() > 30, "The Long Arm works out here"); print("    screen '%s' paused %s" % [main.screens.current, get_tree().paused]); if get_tree().paused: main.resume()
+	var e2: Emperor = main.eco.emperor(); e2._enter("inspect"); e2.temper = 2.0; await run(.5); ok(not t.on and e2.temper < .1 and e2.state != "defend", "and it is at peace with you (%s %.2f %s)" % [e2.state, e2.temper, t.on]); Game.save(); Game.load_save(); ok(Game.p.flags.get("squid_beat", false), "and in the save")
+	main.dock(true); main.screens.close(); main.dev.enter(); await run(.2); main.dev.squid(); await run(2.6); ok(t.wild and t.state == "fight" and t.boss is Emperor, "dev mode goes straight to it"); t.finish(false); await run(.2); main.dev.leave()
+func em_view() -> void:
+	main.begin(); seed(4); var t: Trench = main.trench; var g := await em_meet(); var s: Submarine = main.sub; var o := Vector2(1503, -286); await run(1.9); s.safe = 999
+	var part := "a"; for x in OS.get_cmdline_user_args(): if x.begins_with("at="): part = x.substr(3)
+	if part == "a":
+		await _em_move(g, "strike", o); s.safe = 999; await _rest(o, .45); await shot("em_a_strike"); await _rest(o, maxf(g.warn() - g.mt - .2, .02)); s.dashes = 3; s._dash(Vector2(0, 1)); await run(.8); await shot("em_b_double")
+		var P: PackedVector3Array = g.arms[8].P; await put(Vector2(P[14].x, P[14].y) + Vector2(0, 4)); s.dashes = 3; s._dash(Vector2(0, -1)); await run(.6); await shot("em_c_limp"); main.aim = g.plan(); t.hook(); await run(.12); await shot("em_d_line")
+		await _em_move(g, "sweep", o); s.safe = 999; await _rest(o, .8); await shot("em_e_sweep"); await _em_move(g, "spread", o); s.safe = 999; await _rest(o, g.warn() - .1); await shot("em_f_lanes"); await _rest(o, .35); await shot("em_g_spread")
+	else:
+		g._stage(1); await run(2.2); s.safe = 999; await _em_move(g, "lunge", o); s.safe = 999; g.murk = 1.0; await _rest(o, g.warn() - .5); await shot("em_h_dark"); await _rest(o + Vector2(0, 9), .5); await shot("em_i_lunge"); await run(1.0); s.safe = 999
+		g._stage(2); await run(.9); await shot("em_j_drag"); for i in 400: await get_tree().physics_frame; if g.move != "drag": break
+		await run(1.6); s.safe = 999; g.plan_ = ["strike"]; g._next(); await run(1.1); await shot("em_k_court")
 func saw_view() -> void:
 	main.begin(); seed(4); var t: Trench = main.trench; var g := await saw_meet(); await run(.5); await shot("sw_a_turns"); await run(1.6); var s: Submarine = main.sub; s.safe = 999; var m: Vector2 = g.world(Breaker.MARKS.mast); var p := t._free(m + Vector2(1.5, 1.5), 1.5); await _rest(p, .4)
 	g.snag = -1; g.plan_ = ["charge"]; g._first = true; g._next(); while g.mt < g.warn() - .5: await _rest(p, .02)
@@ -1146,3 +1228,4 @@ func trench_boss() -> void:
 			t.start(); t.route = [k, k, k, k]; t.room = -1; t._arrive(); await run(.2 + pause); t.room = Trench.COUNT - 2; t._arrive(); await run(1.5); ok(is_instance_valid(t.boss) and t.boss.tr == t and t.boss in main.eco.active and t.state == "fight", "from %s after %.1f s" % [k, pause])
 			if not is_instance_valid(t.boss): print("    ", main.eco.sites.filter(func(q): return q.id == "breaker"), " active ", main.eco.active.map(func(a): return a.id), " cam ", main._cam)
 			await run(3.0); ok(is_instance_valid(t.boss), "and stays"); t.finish(false); await run(.2)
+

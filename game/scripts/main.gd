@@ -261,6 +261,7 @@ func _emperor(pos: Vector2) -> void:
 		var load: bool = Game.p.hold.size() > 0; prompt = "Held %d%%   Boost, flash the lamps or ping%s" % [int(minf(e.struggle, 1) * 100), "   %s  Let cargo go" % (Settings.key_name("interact") if not Settings.using_pad else "B") if load else ""]
 		act = (func(): Game.p.hold.pop_back(); Game.toast.emit("It takes the cargo and lets you go", "info"); e.release()) if load else Callable()
 	elif not "tag" in Game.p.emperor.aims and e.in_reach(pos): prompt = "%s  Plant the tracking tag" % (Settings.key_name("interact") if not Settings.using_pad else "B"); act = func(): Game.aim("tag"); e.temper += .25; Sfx.play("claw", .6)
+	elif prompt == "" and e.state in ["inspect", "display"] and trench.may_duel("squid"): prompt = "It is weighing you up. Boost or ping, and it will fight"
 
 func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 	var want := pos; var size := _want_size

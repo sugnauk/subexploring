@@ -1,10 +1,20 @@
 # Development log
 
+## The Emperor, fought in Midnight Canyon
+
+- **Same way in as the Breaker** (`Trench.WILD`, `duel`): with The Saw aboard, lose its patience in the canyon and it fights. Quiet visitors still get the display. A loss throws the boat out above the canyon, and the fight goes on from the stage it had reached.
+- **The fight** (`emperor.gd`, painting unchanged): bolts do little. Its two long arms shoot out at what it sees, and a double keeps them stretched tight. Dashing through a stretched arm cuts it, it hangs limp, and the winch goes to its eye. It also sweeps, spreads six arms in a fan with a gap that moves, and charges out of the dark; a sonar pulse finds it before it comes.
+- **Three stages**: the open canyon; the same water with the light put out (`WaterMood.pitch`); then it takes hold of the boat and drags it down through the slot into its court.
+- **The Long Arm**, for winning: the winch reaches 32 m instead of 18 and pulls faster, in the open sea too. Hull rated to 4,000 m.
+- **Fixed on the way**: The Saw rated the hull to 800 m but the next animal lives at 1,500 to 2,100 m, so nobody could have followed the route without buying a 78,000 cr boat. It is 2,200 m now, for saves that already have The Saw as well. Ink in the water is a cloud now, not black discs.
+- Not done: the canyon has no rooms of its own.
+- Tests: `em_duel` goes through every part; `em_bot` is the simulated pilot (three seeds, one to two tries); `em_view` takes the pictures.
+
 ## The Breaker, fought where it lives
 
 - **No door and no menu** (`Trench.duel`, `wild`): with The Ink aboard, a noisy boat on the Breakers' Shelf gets the fight there and then, in the boat it came in. Quiet visitors may still watch it. A loss throws the boat out of the yard at 60 hull and the fight goes on from the stage it had reached.
 - **The fight** (`breaker.gd`): bolts skid off. It charges at what it sees, so a double left in front of a wreck gets the wreck: the saw sticks, the winch takes hold of it, and the line runs on up the saw into its head. No wreck holds it twice running. Late dashes make it overrun, a smaller opening. New: it rakes the ground from side to side, and its blows come in strings, with a dash by a hair's breadth counting as a slip.
-- **The Saw**, for winning: the dash cuts machines, shields included, and the hull is rated to 800 m, which reaches the Drowned Observatory.
+- **The Saw**, for winning: the dash cuts machines, shields included, and the hull was rated to 800 m (2,200 m since the Emperor, see above).
 - Not done: the shelf has no rooms of its own to explore on the way in, as the Drowned Quarter has.
 - Tests: `saw_duel` goes through every part; `saw_bot` is the simulated pilot (three seeds, one to two tries, about a minute each).
 

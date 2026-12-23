@@ -25,4 +25,4 @@ func _burst(at: Vector2, n: int, life: float, c: Color, sz: Vector2, v: float, k
 	var g := GradientTexture1D.new(); var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 1)); gr.set_color(1, Color(1, 1, 1, 0)); g.gradient = gr; m.color_ramp = g; p.process_material = m; _draw(p, kind); root.add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
 
 func _puff(at: Vector2, k: float) -> void: _burst(at, int(10 + 14 * k), 2.6, Color(.5, .5, .4, .8), Vector2(.7, 1.9) * (0.7 + k * .5), 1.8 * k)
-func _ink(at: Vector2) -> void: _burst(at, 34, 4.5, Color(.03, .02, .07, .95), Vector2(.8, 2.6), 2.4, 2); Sfx.play("boost", .35, .7)
+func _ink(at: Vector2) -> void: _burst(at, 22, 4.5, Color(.03, .02, .07, .9), Vector2(2.2, 5.5), 4.5, 3); Sfx.play("boost", .35, .7)
