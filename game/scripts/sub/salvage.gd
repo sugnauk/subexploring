@@ -98,7 +98,7 @@ func _nearest(p: Vector2, d: float) -> Loot:
 	return best
 
 func _claw_step(dt: float, s: Submarine) -> void:
-	var b := belly(); _claw.visible = tool == "claw" or state != "idle"; _rope.visible = state != "idle" or towing != null
+	main.sub.towed = towing != null; var b := belly(); _claw.visible = tool == "claw" or state != "idle"; _rope.visible = state != "idle" or towing != null
 	if state == "out":
 		tip += tipv * dt; var hit := _nearest(tip, .55)
 		if hit:

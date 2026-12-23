@@ -9,6 +9,7 @@ global uniform vec4 g_water_low : source_color;
 global uniform vec4 g_shade : source_color;
 global uniform vec4 g_env;
 global uniform vec4 g_sonar; // xy origin, z radius, w strength
+global uniform vec4 g_wash; // where the water behind the boat still moves, and which way: springs back past rest
 global uniform vec4 g_sub; // xy position, z speed: vegetation bends away
 
 const float PLAY_HALF = 2.5; // |z| below this is truly orthographic

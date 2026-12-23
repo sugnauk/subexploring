@@ -108,9 +108,12 @@ def tunnels(x, y):
 QUARTER = (926, -170, 1018, -82)          # the Drowned Quarter: streets of the Sleeping City, a loop of four rooms, and the crypts under it (play/quarter.gd)
 STREETS = dict(upper=(932, -104, 976, -90), shaft_w=(936, -124, 946, -96), lower=(930, -132, 968, -115), breach=(960, -129.5, 982, -118.5), cistern=(974, -133, 1011, -117), shaft_e=(986, -124, 996, -104),
                court=(980, -113, 1012, -93), arcade=(967, -103.8, 988, -95.2), gate=(1000, -116.5, 1034, -104), cellar=(947, -141.6, 966, -134.8), trap=(957.6, -139.5, 964.4, -127),
-               well=(997, -156, 1005, -128), crypt=(966, -165, 1007, -150.5), passage=(948, -163.5, 976, -153), winch=(931, -167, 957, -150), riser=(948.4, -156, 957.4, -137), loft=(1000.5, -98, 1010, -84.5), vault=(1000, -163.5, 1016.5, -153.8))
+               well=(997, -156, 1005, -128), crypt=(966, -165, 1007, -150.5), passage=(948, -163.5, 976, -153), winch=(931, -167, 957, -150), riser=(948.4, -156, 957.4, -137), loft=(1000.5, -98, 1010, -84.5), hatch=(1000.8, -92, 1009.4, -78.5), vault=(1000, -163.5, 1016.5, -153.8), cell=(972, -146.4, 991, -137.6), cellway=(987, -145, 1000, -138.6))
+# down from the canyon tunnel, and out west by the old drain to the Andromeda and the Breakers' Shelf
+CHUTE = [(937, -64), (938.5, -78), (938, -94)]
+DRAIN = [(936, -123.6), (922, -123.6), (900, -127), (862, -141), (812, -151), (764, -155), (732, -157)]
 # the ways between run well into the rooms: where two openings only touch, the carver's grain leaves a skin of rock
-def quarter(x, y): return CUT(U(*[box(x, y, *q, .8) for q in STREETS.values()]), box(x, y, 946, -133, 952, -127.5, .5), box(x, y, 989.5, -134, 997.5, -130, .5), box(x, y, 938, -168, 945, -163, .5), box(x, y, 981, -166, 990, -161.5, .5))
+def quarter(x, y): return CUT(U(*[box(x, y, *q, .8) for q in STREETS.values()], cap(x, y, CHUTE, [5, 4.6, 5]), cap(x, y, DRAIN, [4.4, 4.4, 4.8, 5.2, 4.8, 5.2, 5])), box(x, y, 946, -133, 952, -127.5, .5), box(x, y, 989.5, -134, 997.5, -130, .5), box(x, y, 938, -168, 945, -163, .5), box(x, y, 981, -166, 990, -161.5, .5))
 def in_quarter(x, y, m=0.0): return (x > QUARTER[0] - m) & (x < QUARTER[2] + m) & (y > QUARTER[1] - m) & (y < QUARTER[3] + m)
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
 def furnish(x, y):
@@ -227,6 +230,7 @@ LANDMARKS = [
     dict(id="canyon", name="Midnight Canyon", x=1512, y=-296, r=40),
     dict(id="court", name="The Emperor's Court", x=1552, y=-350, r=19),
     dict(id="lumen", name="The Lumen Garden", x=1520, y=-464, r=36),
+    dict(id="quarter", name="The Drowned Quarter", x=941, y=-98, r=15),
     dict(id="city", name="The Sleeping City", x=1046, y=-122, r=26),
     dict(id="fleet", name="The Silent Fleet", x=890, y=-268, r=44),
     dict(id="anvil", name="Anvil Flats", x=1140, y=-368, r=44),

@@ -56,13 +56,22 @@ func set_internal_height(h: int) -> void:
 func aspect() -> float: return float(maxi(get_tree().root.size.x, 1)) / maxi(get_tree().root.size.y, 1)
 func half() -> Vector2: return Vector2(size * aspect(), size) * .5
 
-func place(center: Vector2, view_size: float) -> void:
+## At speed the picture moves in whole texels, the boat and the camera together, so nothing on the hull shimmers. Standing still it scrolls smoothly.
+var _lock := 0.0
+var _apart := Vector2.ZERO
+var drawn := Vector2.ZERO           # where the boat is shown
+func place(center: Vector2, view_size: float, sub: Submarine = null, boat := Vector2.ZERO, dt := 0.0) -> void:
 	size = view_size; pos = center
 	var texel := size / internal_h
-	var s := (center / texel).floor() * texel
+	var s := (center / texel).floor() * texel; var keep := 1.0
+	if sub:
+		_lock = move_toward(_lock, 1.0 if sub.velocity().length() > 1.6 and not sub.docked else 0.0, dt * 5.0); var b := (boat / texel).round(); var o := (center - boat) / texel
+		if absf(o.x - _apart.x) > .8: _apart.x = roundf(o.x)
+		if absf(o.y - _apart.y) > .8: _apart.y = roundf(o.y)
+		sub.nudge((b * texel - boat) * _lock); drawn = boat + (b * texel - boat) * _lock; if _lock > .5: s = (b + _apart) * texel; keep = 1.0 - smoothstep(.5, 1.0, _lock)
 	cam.position = Vector3(s.x, s.y, 60)
 	cam.size = texel * vp.size.y
-	var rem := (center - s) / texel
+	var rem := (center - s) / texel * keep
 	_mat.set_shader_parameter("scroll", Vector2(rem.x, -rem.y))
 	RenderingServer.global_shader_parameter_set("g_cam", cam.position)
 	RenderingServer.global_shader_parameter_set("g_size", size)

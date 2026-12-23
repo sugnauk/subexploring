@@ -28,6 +28,7 @@ uniform float crisp = 0.0;        // for a piece laid over its own paint: no vei
 uniform vec4 custom = vec4(0.0);  // w: how far it has taken the rock's colour
 uniform float variant = 0.0;      // 1 albino 2 golden 3 melanistic
 uniform float school = 0.0;       // one of many: a MultiMesh of painted fish
+uniform float stir = 0.0;         // plants: painting pixels they lean in the wash of the boat
 uniform float near = 0.0;         // 1: right in front of you, so the water does not veil it
 uniform float front = 0.0;        // drawn this many metres nearer than it stands: masonry over the rock it covers
 uniform float lost = 0.0;         // 1: only water left
@@ -87,6 +88,7 @@ void fragment() {
 		if (flow.w == 5.0) { p.y += tm * 1.4; hold = smoothstep(1.0, .6, uv.y); } else p += vec2(tm * .9, tm * .25);
 		uv += (vec2(noise2(p), noise2(p + 17.3)) - .5) * 2.0 * flow.x * hold / page;
 	}
+	if (stir > 0.0) { vec2 d = wp.xy - g_wash.xy; vec2 push = g_wash.zw * exp(-dot(d, d) / 14.0); uv -= vec2(push.x, -push.y * .5) * (stir + stir * .5 * sin(wp.x * 5.0 + wp.y * 3.0)) / page; uv.x += sin(g_time * 1.1 + wp.x * .7 + wp.y * .5) * stir * .05 / page.x; }
 	vec4 t = textureGrad(art, uv, dFdx(UV) * .7, dFdy(UV) * .7); if (t.a < .5 + max(gone * .5, crisp) || (gone > 0.0 && dot(t.rgb, vec3(.34)) < gone * .75)) discard;
 	vec3 c = t.rgb; c *= 1.0 - crease * .7;
 	float odd = floor((school > .5 ? max(cu.z - 1.0, 0.0) : variant) + .5), lm = dot(c, vec3(.33)); if (school > .5 && cu.z < 1.5) odd = 0.0;

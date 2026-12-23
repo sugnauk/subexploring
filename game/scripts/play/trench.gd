@@ -87,12 +87,14 @@ func bolt() -> float: return 1.0 * (1.5 if has("hot") else 1.0)
 func say(p: Vector2, t: String) -> void: main.hud.pop(p + Vector2(0, 1.8), t)
 
 # ------------------------------------------------------------ the dive
-func start(exploring_ := false) -> void:
+func start(exploring_ := false, by_sea := false, launch := true) -> void:
 	if on: return
 	exploring = exploring_; banked = 0; winch = true
-	_was = Game.p; Game.p = _was.duplicate(true); Game.trial = true; Game.p.sub = "minnow"; Game.p.upgrades = []; Game.p.perks = {}; Game.p.hold = []; Game.p.picks = 0
+	_was = Game.p; Game.p = _was.duplicate(true); Game.trial = true; if launch: Game.p.sub = "minnow"
+	ink = false; Game.p.upgrades = []; Game.p.perks = {}; Game.p.hold = []; Game.p.picks = 0
 	on = true; get_tree().paused = false; main.calls.clear(); main.story.quiet(); main.screens.close(); gifts.clear(); pay = 0; broken = 0; secs = 0; result = {}; room = -1; foe_ = "The sawfish"; route = ROOMS.keys(); route.shuffle(); route = route.slice(0, COUNT - 1); prize = "any"
-	main._place_sub(main.sub.planar()); main.sub.docked = false; main.sub.control = true; main.playing = true; tune(); fade = 1.0; if not exploring: _arrive()
+	if not by_sea or launch: main._place_sub(main.sub.planar())
+	main.sub.docked = false; main.sub.control = true; main.playing = true; tune(); fade = 1.0; prog = {"taught": _was.get("quarter", {}).get("taught", false)}; if not exploring: _arrive()
 
 ## Straight to the end of a dive, with a few gifts in hand: for dev mode and the tests.
 func jump(to: String, n := 4) -> void:
@@ -123,7 +125,7 @@ func from_title() -> void:
 	main.begin(); start()
 
 func tune() -> void:
-	var d: Dictionary = main.sub.def; d.max_depth = 99999.0; d.heat = true; d.o2_use = 0.0; d.thrust = float(Data.subs.minnow.thrust) * 1.5; d.turn = float(Data.subs.minnow.turn) * 1.7; d.dash = 4 if has("cell") else 3; d.dash_rate = 1.15 if has("cell") else .8; d.tough = .75 if has("plate") else 1.0; d.crisp = true
+	var d: Dictionary = main.sub.def; d.max_depth = 99999.0; d.heat = true; d.o2_use = 0.0; d.thrust = float(Data.subs.minnow.thrust) * 1.5; d.turn = float(Data.subs.minnow.turn) * 1.7; d.battery = 100.0; d.dash = 4 if has("cell") else 3; d.dash_rate = 1.15 if has("cell") else .8; d.tough = (.75 if has("plate") else 1.0) * pow(.94, (prog.get("seams", []) as Array).size()); d.crisp = true
 
 func sink(then: Callable) -> void: state = "sink"; clock = 0; _then = then; main.sub.safe = 9.0; _line_off(); Sfx.play("jet", .7, .6)
 func _arrive() -> void:
@@ -143,7 +145,7 @@ func _land(p: Vector2, look: Vector2) -> void:
 # ------------------------------------------------------------ the Drowned Quarter, and the city at the end of it
 func _whole() -> void: want_c = Quarter.BOUNDS.get_center(); want_h = Quarter.BOUNDS.size * .5; centre = want_c; half = want_h
 func _enter_city() -> void:
-	roaming = true; _whole(); zoom = 23.0; if not exploring: prog = Quarter.fresh(); prog.winch = true; prog.gifts = gifts.duplicate()
+	roaming = true; _whole(); zoom = 23.0; if not exploring: var known_: bool = taught(); prog = Quarter.fresh(); prog.taught = known_; prog.winch = true; prog.gifts = gifts.duplicate()
 	var at: Vector2 = Quarter.LAMPS[prog.lamp]; _land(_free(at, 1.6), at); zone = main.eco.quarter; zone.begin(self, prog); main.hud.announce(BOSSES[foe_]); state = "land"; clock = 0; _clear_gone()
 func _clear_gone() -> void: waves.clear(); coming.clear()
 ## A room closes round the boat until the machines in it are broken.
@@ -156,7 +158,9 @@ func meet() -> void:
 	for a in main.eco.active: if a is RuinOctopus: boss = a
 	centre = Vector2(1030, -114); half = Vector2(22, 18); state = "wake"; clock = 0; if boss: boss.challenge(self)
 ## The fight goes somewhere else, and takes the boat along.
-func travel(c: Vector2, h: Vector2, size: float) -> void: want_c = c; want_h = h; zoom = size
+func travel(c: Vector2, h: Vector2, size: float) -> void:
+	if exploring and boss is RuinOctopus: prog.stage = maxi(int(prog.stage), (boss as RuinOctopus).part_)
+	want_c = c; want_h = h; zoom = size
 
 func cam_size() -> float: return zoom
 func cam(p: Vector2) -> Vector2:
@@ -184,7 +188,7 @@ func spawn(k: String, p: Vector2) -> Foe: var f := Foe.new(); add_child(f); f.se
 func summon(list: Array) -> void: for k in list: coming.append([k, _anywhere(11.0), 1.0 + randf() * .5])
 
 ## Never more than two at once: the rest circle and wait their turn.
-func may_strike(_f: Foe) -> bool: return state == "fight" and foes.filter(func(o): return o.counts() and o.busy()).size() < (1 if room == 0 or boss else 2)
+func may_strike(_f: Foe) -> bool: return live() and foes.filter(func(o): return o.counts() and o.busy()).size() < (1 if room == 0 or boss else 2)
 
 # ------------------------------------------------------------ each moment
 func step(dt: float) -> void:
@@ -198,8 +202,13 @@ func step(dt: float) -> void:
 		"land":
 			fade = 1.0 if clock < .25 else maxf(1.0 - (clock - .25) / .6, 0)
 			if clock > 1.0: state = "roam" if roaming else "fight"; clock = 0; fade = 0; if boss == null and not roaming: summon(waves.pop_front())
-		"roam": secs += dt; zone.run(dt, pos)
-		"wake": if clock > 3.4: state = "fight"; clock = 0
+		"roam":
+			secs += dt; zone.run(dt, pos); send_home()
+			if not on or state != "roam": return
+			if outside(pos): leave(); return
+		"wake":
+			if clock > 3.4:
+				state = "fight"; clock = 0; if exploring and boss is RuinOctopus and int(prog.stage) > 0: (boss as RuinOctopus)._stage(int(prog.stage))          # it remembers how far you had come
 		"fight":
 			secs += dt
 			if boss == null and coming.is_empty() and not foes.any(func(f): return f.counts()):
@@ -209,12 +218,14 @@ func step(dt: float) -> void:
 		"prize": if clock > .8: _give()
 		"doors":
 			for d in doors: if pos.distance_to(d[0]) < 2.6: prize = d[1]; Sfx.play("discover", .6, 1.3); sink(_arrive); return
-		"won": if clock > 4.5: finish(true); return
+		"won":
+			if exploring and clock > 2.6: _gift()
+			elif clock > 4.5: finish(true); return
 	for c in coming: c[2] -= dt; if fmod(c[2], .12) < dt: Fx.keep._burst(c[1], 3, .8, Color(1, .6, .4, .8), Vector2(.2, .5), 2.5, 0)
 	for c in coming.filter(func(q): return q[2] <= 0): spawn(c[0], c[1]); Sfx.play("creak", .4, 1.6); Game.puff.emit(c[1], .6)
 	coming = coming.filter(func(q): return q[2] > 0)
 	for f in foes.duplicate(): if is_instance_valid(f): f.step(dt)
-	_sweep(); _harpoon(dt, pos); _shots(dt, pos); _trail(dt, s); _sweep()
+	_double(dt); _sweep(); _harpoon(dt, pos); _shots(dt, pos); _trail(dt, s); _sweep()
 	if s.control and main.screens.current == "":
 		if Input.is_action_pressed("primary") and _gun <= 0 and line.get("foe") == null: shoot()
 		if Input.is_action_just_pressed("secondary"): hook()
@@ -261,7 +272,8 @@ func _door(p: Vector2, what: String) -> void:
 
 func killed(f: Foe) -> void:
 	if f.kind in ["wall", "stone"]: return
-	broken += 1; pay += 15; if f.thrown > 0 or f.held: if has("leech"): main.sub.hull = minf(main.sub.hull + 4, 100); say(main.sub.planar(), "+4 hull")
+	broken += 1; pay += 15; if f.home.has_area(): main.sub.hull = minf(main.sub.hull + 4.0, 100.0); say(f.at, "+4 hull")
+	if f.thrown > 0 or f.held: if has("leech"): main.sub.hull = minf(main.sub.hull + 4, 100); say(main.sub.planar(), "+4 hull")
 	if line.get("foe") == f: line = {}
 	main.sub.dashes = minf(main.sub.dashes + .5, main.sub.def.dash)
 
@@ -278,15 +290,10 @@ func fall() -> void:
 	else: finish(false)
 func finish(won: bool) -> void:
 	if not on: return
-	if zone and is_instance_valid(zone): for a in zone.arms: a.foe = null
 	if won: pay += 500 if exploring and prog.won else 3000
 	if won and exploring: prog.won = true; prog.lamp = "court"
 	if exploring: keep()
-	result = {"won": won, "room": room + 1, "broken": broken, "gifts": gifts.duplicate(), "pay": pay + banked, "explore": exploring, "prog": prog, "secs": int(secs), "foe": foe_}; on = false; exploring = false; state = ""; fade = 0; _clear(); boss = null
-	Game.p = _was; Game.trial = false
-	for a in main.eco.active: if a is Giant and a.tr: a.recall()
-	if zone and is_instance_valid(zone): zone.rest_()
-	zone = null; roaming = false; if main.dev.on: main.dev.safe = true
+	result = {"won": won, "room": room + 1, "broken": broken, "gifts": gifts.duplicate(), "pay": pay + banked, "explore": exploring, "prog": prog, "secs": int(secs), "foe": foe_}; _over()
 	Game.p.money += pay; var t: Dictionary = Game.p.trench; t.dives = int(t.dives) + 1; t.wins = int(t.wins) + int(won); t.best = maxi(int(t.best), room + 1); main.calls.wait = 6.0; Engine.time_scale = 1.0
 	main._place_sub(main.HARBOUR); main._cam = main.HARBOUR; main.dock(true); main.screens.open("trench"); Sfx.play("rare" if won else "creak", .8)
 
@@ -361,13 +368,79 @@ func _trail(dt: float, s: Submarine) -> void:
 var _slip := 0.0
 func slipped() -> void:
 	if _slip > 0: return
-	_slip = .7; var s: Submarine = main.sub; s.dashes = minf(s.dashes + 1.0, s.def.dash); _sharp = 5; say(s.planar(), "Slipped"); Sfx.play("coin", .5, 1.7); main.freeze(190, .28); if boss: boss.dodged()
+	_slip = .7; var s: Submarine = main.sub; s.dashes = minf(s.dashes + 1.0, s.def.dash); _sharp = 5; say(s.planar(), "Slipped"); Sfx.play("coin", .5, 1.7); main.freeze(190, .28); if boss: boss.dodged(); learnt()
 
 # ------------------------------------------------------------ the winch: the line takes hold of something heavier than the boat, so the boat goes
 const REACH := 18.0
 var _hauls := 0                # after a few the key is no longer written beside every hold
 func exploring_knows() -> bool: return _hauls > 5
 var winch := true
+# ---- the Ink: for the length of a dash the boat is not quite there. Iron lets it by, and what was hunting it goes for what it leaves behind.
+var ink := false
+var double := {}               # {at, t, node}
+func prey(p: Vector2) -> Vector2: return double.at if double.size() else p
+func dashed(_d: Vector2) -> void:
+	main._still = 0; if not ink or double.size() or not (on or main.playing): return
+	var s: Submarine = main.sub; var n: Node3D = s.skin.duplicate(); add_child(n); n.position = s.position; n.rotation = s.rotation; n.scale = s.skin.scale
+	for q in n.find_children("*", "MeshInstance3D", true, false): if q.material_override and q.material_override.get_shader() == s.skin.get_child(0).material_override.get_shader(): q.material_override = q.material_override.duplicate(); q.material_override.set_shader_parameter("variant", 3.0)
+	double = {"at": s.planar(), "t": 0.0, "node": n}; Fx.keep._burst(s.planar(), 26, 1.0, Color(.07, .04, .18, .9), Vector2(.4, 1.3), 3.0, 0)
+func _double(dt: float) -> void:
+	if double.is_empty(): return
+	double.t += dt; var k := clampf(double.t / 1.7, 0, 1); double.node.position.x += sin(double.t * 7.0) * .004
+	for q in double.node.find_children("*", "MeshInstance3D", true, false): if q.material_override is ShaderMaterial: q.material_override.set_shader_parameter("gone", smoothstep(.45, 1.0, k) * .95)
+	if randf() < dt * 16.0: Fx.keep._burst(double.at + Vector2(randf_range(-1.6, 1.6), randf_range(-.7, .7)), 1, .9, Color(.08, .04, .20, .8), Vector2(.3, .9), 1.0, 0)
+	if k >= 1.0: _undouble()
+func _undouble() -> void: if double.size(): double.node.queue_free(); double = {}
+# ---- learning to slip a blow: the first time, the moment waits for you
+var lesson := 0
+func taught() -> bool: return prog.get("taught", false)
+func teach() -> void: if not taught() and winch and main.sub.dashes >= 1.0: lesson = Time.get_ticks_msec() + 1700; main.freeze(1700, .1); Sfx.play("ui", .8, 1.4)
+func learnt() -> void: lesson = 0; if not taught(): prog.taught = true; keep()
+# ---- machines that keep to a room
+func somewhere(r: Rect2, far: float) -> Vector2:
+	var sp: Vector2 = main.sub.planar()
+	for i in 60: var q := r.position + Vector2(randf_range(.08, .92) * r.size.x, randf_range(.08, .92) * r.size.y); if clear(q) > 1.7 and q.distance_to(sp) > far * (1.0 - i / 80.0): return q
+	return r.get_center()
+## Left behind, or shut out of a fight, they wait in their room again.
+func send_home(all := false) -> void:
+	for f in foes: if f.home.has_area() and not f.gone and not f.held and (all or f.at.distance_to(main.sub.planar()) > 46.0): f.gone = true; f.queue_free(); if not f.tag in prog.back: prog.back.append(f.tag)
+
+# ---- in and out by sea
+const WAY_IN := Vector2(938, -86)
+func sea(dt: float) -> void:
+	var s: Submarine = main.sub; var p := s.planar(); _slip -= dt; _double(dt); var q: Quarter = main.eco.quarter; ink = Game.p.get("quarter", {}).get("ink", false); winch = Game.p.get("quarter", {}).get("winch", false)
+	if q and q.tr == null and not s.docked and not main.cam_tool.on and Quarter.BOUNDS.grow(-1.5).has_point(p) and not main.quiet and clear_sea(p): enter(); return
+	if line.has("to"):
+		if main.salvage.towing: line = {}; return
+		_haul(dt, p)
+	elif winch and Input.is_action_just_pressed("secondary") and not main.salvage.towing and main.screens.current == "" and not main.cam_tool.on: _rock_line(p)
+	if winch and line.has("to") and Input.is_action_just_pressed("secondary") and line.t > .1: _unhook()
+func clear_sea(p: Vector2) -> bool: return main.stream.clearance(p) > .4 and (p.x < 990.0 or Game.p.get("quarter", {}).get("won", false))          # not from the wrong side of the gate
+## Straight from the open sea into the streets, without so much as a blink. A boat too long for them is left at the door and the launch goes in.
+func enter() -> void:
+	var s: Submarine = main.sub; var v := s.linear_velocity; var p := s.planar(); var small: bool = float(s.rig.length) < 6.6 and float(s.rig.radius) < 1.6; if main.salvage.towing: main.salvage.drop()
+	line = {}; start(true, true, not small); room = COUNT - 1; foe_ = "The sleeping city"; prog = Quarter.fresh(); prog.merge(_was.get("quarter", {}).duplicate(true), true); gifts = prog.gifts.duplicate(); boss = null; roaming = true; _whole(); zoom = 23.0; zone = main.eco.quarter; zone.begin(self, prog); tune(); _clear_gone()
+	s = main.sub; s.position = Vector3(p.x, p.y, 0); s.linear_velocity = v; s.reset_physics_interpolation(); s.safe = 1.0; state = "roam"; clock = 0; fade = 0.0; main._last = p; main.hud.announce(BOSSES[foe_]); if not small: Game.toast.emit("Too narrow for this hull. The launch goes in alone", "info")
+## And out again, the same way.
+func leave() -> void:
+	var s: Submarine = main.sub; var v := s.linear_velocity; var p := s.planar(); var h := s.hull; var f_ := s.face_dir; keep(); _over(); Game.p.trench.dives = int(Game.p.trench.dives)
+	if Game.p.sub != s.id: main._place_sub(p); s = main.sub; s.face_dir = f_; s.facing = f_; s.linear_velocity = v; s.reset_physics_interpolation()
+	else: s.def = Game.sub_def(); s.battery = s.def.battery; s.oxygen = 100.0
+	s.hull = h; s.control = true; s.docked = false; main.playing = true; main._last = p; main.nav.plan(); main.calls.wait = 12.0
+func _over() -> void:
+	if zone and is_instance_valid(zone): for a in zone.arms: a.foe = null
+	on = false; exploring = false; state = ""; fade = 0; _clear(); _undouble(); lesson = 0; boss = null; Game.p = _was; Game.trial = false
+	for a in main.eco.active: if a is Giant and a.tr: a.recall()
+	if zone and is_instance_valid(zone): zone.rest_()
+	zone = null; roaming = false; if main.dev.on: main.dev.safe = true
+	Engine.time_scale = 1.0
+func outside(p: Vector2) -> bool: return exploring and state == "roam" and not Quarter.BOUNDS.grow(1.5).has_point(p) and (not prog.won or zone.new_ <= 0)
+## The Sleeping City gives something for being woken well.
+func _gift() -> void:
+	var g := boss; boss = null; if g: g.recall()
+	line = {}; roaming = true; _whole(); zoom = 23.0; state = "roam"; clock = 0; if not prog.won: pay += 3000
+	else: pay += 500
+	prog.won = true; prog.stage = 0; prog.ink = true; ink = true; prog.lamp = "court"; zone.opened = true; zone.bar("gate", false); main.sub.hull = 100.0; keep(); zone._found("The Ink", "Your dash goes through iron bars and leaves a double for them to strike at. Hull rated to 175 m"); zone.new_ = 9.0
 ## Everything within reach that the line could hold: {at, kind, of}
 func anchors() -> Array:
 	if not winch: return []
@@ -399,12 +472,15 @@ func _haul(dt: float, pos: Vector2) -> void:
 		return
 	line.pull = minf(float(line.get("pull", 10.0)) + dt * 170.0, 40.0); s.linear_velocity = Vector3(e.x, e.y, 0).normalized() * float(line.pull); s.stagger = .12; s.safe = maxf(s.safe, .12); if absf(e.x) > 1.0: s.face_dir = int(signf(e.x))
 	if randf() < .6: Fx.keep._burst(pos - e.normalized() * 2.0, 2, .4, Color(.7, .95, 1, .7), Vector2(.15, .4), 1.5)
-	var near: float = {"ring": 1.2, "arm": 3.6, "knot": 3.0, "eye": 3.4}[a.kind]; if e.length() < near: _arrive_at(a, e.normalized()); return
+	var near: float = {"ring": 1.2, "arm": 3.6, "knot": 3.0, "eye": 3.4, "rock": 3.3}[a.kind]; if e.length() < near: _arrive_at(a, e.normalized()); return
 	line.slow = float(line.get("slow", 0.0)) + dt if pos.distance_to(line.get("was", Vector2.INF)) < 7.0 * dt else 0.0; line.was = pos; if line.slow > .2 or line.t > 1.6: _unhook()
 func _arrive_at(a: Dictionary, dir: Vector2) -> void:
 	var s: Submarine = main.sub; s.squash(-.8)
 	match a.kind:
 		"ring": line.hang = true; s.linear_velocity *= .1; s.dashes = s.def.dash; Sfx.play("claw", .7, .9); Sfx.play("coin", .2, 1.2)
+		"rock": _unhook(); s.linear_velocity *= .42; s.stagger = .06; Sfx.play("claw", .5, .8); Game.puff.emit(a.at, .5)          # nothing to hang from: it lets go with way on
+		"arm" when a.of.kind == "arm" and a.of.caught <= 0: _unhook(); _bounce(dir, 12.0); a.of.ache = 1.0; say(a.at, "It shakes you off"); Sfx.play("slap", .8, 1.1)
+		"arm" when a.of.kind == "arm": var f: Foe = a.of; _unhook(); _bounce(dir, 15.0); crash(a.at); f.hit(999.0)
 		"arm": var f: Foe = a.of; _unhook(); _bounce(dir, 15.0); crash(a.at); f.ache = 1.0; f.open = 3.2; f.shock(1.0); f.hit(16.0); say(a.at, "16")
 		_:
 			var next := boss.hooked(a.kind); line = {}; if next.is_empty(): _bounce(dir, 19.0)
@@ -423,9 +499,14 @@ func hook() -> void:
 		var gp: Vector2 = main.sub.planar(); var dg: Vector2 = (main.aim - gp).normalized(); var turn := absf(dg.angle_to(to.at - gp))
 		if hung or not foes.any(func(f): return not f.gone and f.counts() and f.at.distance_to(gp) < 15.0 and absf(dg.angle_to(f.at - gp)) < minf(turn, .2)):
 			line = {"at": gp, "to": to, "t": 0.0, "foe": null}; _hauls += 1; Sfx.play("claw", .8, 1.2); Sfx.play("jet", .5, 1.5); return
-	var p: Vector2 = main.sub.planar(); var d: Vector2 = (main.aim - p).normalized(); var best := .24
+	var p: Vector2 = main.sub.planar(); if winch and not foes.any(func(f): return not f.gone and f.fall < 0 and not f.kind in Foe.FIXED and f.at.distance_to(p) < 20.0 and absf((main.aim - p).angle_to(f.at - p)) < .3) and _rock_line(p): return
+	var d: Vector2 = (main.aim - p).normalized(); var best := .24
 	for f in foes: var e := f.at - p; if not f.gone and f.fall < 0 and not f.kind in Foe.FIXED and e.length() < 20 and absf(d.angle_to(e)) < best: best = absf(d.angle_to(e)); d = e.normalized()
 	line = {"at": p + d * 1.5, "vel": d * (85.0 if has("reel") else 62.0), "foe": null, "back": false, "t": 0.0, "from": p}; Sfx.play("claw", .6, 1.3); Sfx.play("squid", .3, 1.2)
+## Bare rock holds too: the line goes out along the aim and takes the boat to whatever it meets.
+func _rock_line(p: Vector2) -> bool:
+	var d: Vector2 = (main.aim - p).normalized(); var far := march(p, d, REACH + 3.0); if far >= REACH + 2.9 or far < 4.5: return false
+	line = {"at": p, "to": {"at": p + d * far, "kind": "rock"}, "t": 0.0, "foe": null}; Sfx.play("claw", .8, 1.2); Sfx.play("jet", .5, 1.5); return true
 func throw() -> void:
 	var f = line.foe; line = {}; if not is_instance_valid(f) or f.gone: return
 	var from: Vector2 = f.at; var d: Vector2 = (main.aim - from).normalized(); var best := .30; var to := d
@@ -457,8 +538,11 @@ func _harpoon(dt: float, pos: Vector2) -> void:
 	f.stun = 1.0; if line.t > 3.0: throw()
 
 # ------------------------------------------------------------ what the instruments add
+func draw_sea(h: Hud) -> void:
+	if line.has("to"): var v: PixelView = main.view; var a := v.world_to_screen(main.sub.planar()); var b := v.world_to_screen(line.at); h.draw_line(a, b, Color(0, .05, .1, .8), 7); h.draw_line(a, b, Color("ffe2a8"), 3); h.draw_circle(b, 7, Color("ffe2a8"))
 func draw(h: Hud) -> void:
-	_sweep()
+	_sweep(); if lesson > Time.get_ticks_msec():
+		var t9 := "%s   Dash now, straight through it" % key("boost"); var w9 := h.width(t9, 44); var y9 := h.size.y * .26; h.draw_rect(Rect2(Vector2.ZERO, h.size), Color(.0, .03, .08, .28)); h.plate(Rect2((h.size.x - w9) * .5 - 34, y9, w9 + 68, 84), Color(.03, .10, .22, .95), Style.AMBER); h.txt(Vector2((h.size.x - w9) * .5, y9 + 57), t9, 44, Style.AMBER)
 	var v: PixelView = main.view; var s: Submarine = main.sub; var pos := s.planar(); var m := h.size.y / v.size; var S := func(p: Vector2) -> Vector2: return v.world_to_screen(p)
 	for c in coming: h.draw_arc(S.call(c[1]), (1.2 + c[2] * 1.6) * m, 0, TAU, 28, Color(Style.RED, .8), 4)
 	for f in foes:

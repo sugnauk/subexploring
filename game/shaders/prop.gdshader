@@ -13,6 +13,7 @@ void vertex() {
 	VERTEX += sw * w * sway;
 	vec2 away = VERTEX.xy - g_sub.xy; float d = length(away);  // wash from the submarine
 	VERTEX.x += sign(away.x) * w * min(sway * 2.0, 1.0) * smoothstep(5.0, 1.0, d) * clamp(g_sub.z * .12, 0.0, .9) * smoothstep(5.0, 1.0, abs(VERTEX.z));
+	vec2 far_ = VERTEX.xy - g_wash.xy; VERTEX.xy += g_wash.zw * vec2(1.0, .35) * w * min(sway * 2.0, 1.0) * exp(-dot(far_, far_) / 16.0) * smoothstep(5.0, 1.0, abs(VERTEX.z));
 	wp = VERTEX; wn = NORMAL;
 	if (!IN_SHADOW_PASS) { vec3 q = world_warp(VERTEX); sp = q.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(q, 1.0); }
 }

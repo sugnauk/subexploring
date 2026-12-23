@@ -13,6 +13,7 @@ func open_at(c: Vector2, art_: String, grids := {}) -> void:
 	for k in rig:
 		var q: Dictionary = rig[k]; var m: ShaderMaterial = bits[k].m
 		if q.has("flow"): var f: Array = q.flow; m.set_shader_parameter("flow", Vector4(f[0], f[1], f[2], f[3])); m.set_shader_parameter("origin", Vector2(q.at[0], q.at[1]))
+		if q.has("flow") and int(q.flow[3]) in [1, 2]: m.set_shader_parameter("stir", 9.0)
 		if q.has("glow"): var g: Array = q.glow; m.set_shader_parameter("beat", Vector3(g[0], g[1], g[2]))
 func at_(p: Vector2, r: float) -> bool: return world(p).distance_to(eco.sub.planar()) < r and not eco.sub.docked
 func here(sp: Vector2) -> bool: return stage.has_point(sp) and not eco.sub.docked

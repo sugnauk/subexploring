@@ -56,9 +56,9 @@ Next candidates: the museum. Each larger vessel still needs its own signature eq
 
 ## Metroidvania (now the main direction)
 
-Built: sharp movement, the winch, the Drowned Quarter with its saved progress, and the octopus fight made for the winch.
+Built: sharp movement here and in the open sea, the winch (it holds on bare rock too), the Drowned Quarter joined to the open sea at both ends, the octopus fight, and The Ink for beating it: a dash that goes through iron bars and leaves a double.
 
-Next, once this one feels right to play: each great animal in turn gets a zone, an ability found there, and a fight rebuilt around it (Sawfish, Giant Squid, Anvil Crab, Old Whale, Oarfish, String of Lanterns). What beating the octopus gives, and which region it opens, is not decided. Zones should then join up in the open sea instead of being entered from a menu.
+Next: the Breakers' Shelf and the Sawfish, down the drain that The Ink opens. Then each great animal in turn gets a zone, an ability found there, and a fight rebuilt around it (Giant Squid, Anvil Crab, Old Whale, Oarfish, String of Lanterns).
 
 ## Trench dives (paused)
 

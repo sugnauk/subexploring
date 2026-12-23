@@ -61,7 +61,7 @@ def blocks(X, Y, Z, size, seed):
     return hash3(i, j, k, seed + 2) - .5
 
 
-def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None, world=False, seal=None, hollow=None):
+def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None, world=False, seal=None, hollow=None, town=None):
     """d2: rock sdf in plane (neg inside); floor: height per column. -> solid field (neg inside), rock mask"""
     shp = (len(xs), len(ys), len(zs))
     vnoise = (lambda sh, c, sd: anoise((xs[0], ys[0], zs[0]), sh, c, sd)) if world else globals()["vnoise"]
@@ -86,6 +86,7 @@ def carve(d2, floor, xs, ys, zs, seed=0, thin=False, slope=None, world=False, se
     if floor is None: return r, r < 9
     f = Y - floor[:, None, None] + np.where(zs > 0, zs * .16, zs * .02)[None, None, :] + vnoise(shp, (9, 9, 5), seed + 6) * .35
     if hollow is not None: f = np.maximum(f, (3 - hollow)[:, :, None])           # great rooms open below the general floor
+    if town is not None: w = (town * np.clip((-d2 - 1) / 2, 0, 1))[:, :, None]; f = f * (1 - w) + np.maximum(f, .5) * w       # under the city the rock is solid by itself: no step where sand would take over
     k = 1.1  # smooth union so rock sinks into sand
     h = np.clip(.5 + .5 * (r - f) / k, 0, 1)
     return r * (1 - h) + f * h - k * h * (1 - h) * .5, r < f
@@ -223,9 +224,10 @@ TILE = 128                                                  # voxels per side wh
 def carve_tile(job):
     i, j = job; a, b = np.s_[i:min(i + TILE, nx)], np.s_[j:min(j + TILE, ny)]
     d, f = D2[a, b], FL[a]; near = np.abs(d).min() < 13 or np.abs(YS[b][None] - f[:, None]).min() < 5
+    town = np.clip((44 - L.quarter(*np.meshgrid(XS[a], YS[b], indexing="ij"))) / 6, 0, 1).astype(np.float32); near = near or town.max() > 0
     if not near:
         FIELD[a, b] = np.minimum(d, np.maximum(YS[b][None] - f[:, None], 3 - VD[a, b]))[:, :, None].clip(-6, 6); ROCK[a, b] = 1; return
-    F, R = carve(d, f, XS[a], YS[b], zs, slope=SL[a, b], world=True, seal=L.sealed(*np.meshgrid(XS[a], YS[b], indexing="ij")).astype(np.float32), hollow=VD[a, b])
+    F, R = carve(d, f, XS[a], YS[b], zs, slope=SL[a, b], world=True, seal=L.sealed(*np.meshgrid(XS[a], YS[b], indexing="ij")).astype(np.float32), hollow=VD[a, b], town=town if town.max() > 0 else None)
     FIELD[a, b] = F; ROCK[a, b] = R * (1 - L.sandy(*np.meshgrid(XS[a], YS[b], indexing="ij")))[:, :, None]
 
 

@@ -1,5 +1,16 @@
 # Development log
 
+## The Drowned Quarter joins the sea; The Ink
+
+- **One sea.** A shaft leads down from the canyon and a drain runs west to the Breakers' Shelf (`layout.py: CHUTE, DRAIN`). Crossing either changes `Trench` over without a stop: same boat, same speed (`enter`, `leave`). Boats too long for the streets send the Minnow in.
+- **The open sea handles sharply** (`submarine.gd: _sail`): top speed in a third of a second, a short coast to a stop. A load on the line brings the old weight back. The winch and the harpoon work out there once found, and the line now holds on bare rock.
+- **The Ink**, for beating the octopus: a dash goes through iron bars and leaves a double that machines aim at; the hull is rated to 175 m. After the win you stay in the water. A lost fight goes on from the stage it had reached.
+- **The way back**: resting at a lantern brings machines back to rooms already cleared, without shutting them; each one broken mends 4 hull. Four hull plates, each worth 6% less damage, and three barred places to come back for.
+- **Teaching the dodge**: the first arm that swings slows time and says which key to press. A dash through leaves the arm stuck, and one pull of the winch tears it loose.
+- **Water that answers**: plants, chains, lanterns and bells lean in the boat's wash (`g_wash`). Camera and boat are kept on whole texels while moving.
+- **Pictures**: limbs in the fight pass behind the boat; rings hang on chains; the black lines in the rock were steps in the baked rock itself and are gone from the bake (`carve(town=)`); the masonry frays into the natural rock.
+- Tests: `city_join`, `sea_moves`, `city_win`. `city_bot` lost two seeds of four to the octopus's second stage; with the fight going on where it was left, it finishes all four, in four to five minutes. That shows it can be finished, not that it is fun.
+
 ## Metroidvania: movement, the winch, the Drowned Quarter, a new octopus fight
 
 - **Smoothness.** Everything posed in a shader (spines, bends, lids) was set sixty times a second and shown as set, beside nodes the engine eases between steps. `life/soft.gd` now eases those too, on every painted animal. Limbs follow on springs instead of an exponential chase, so tips arrive late, run past and settle.

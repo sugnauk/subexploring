@@ -405,6 +405,7 @@ func _next() -> void:
 ## An arm that follows the boat until the last instant, then comes down, or straight across.
 func _swing(dt: float, sp: Vector2) -> void:
 	var tell := warn(act); var now := act_t >= tell and act_t - dt < tell; var r := float(eco.sub.rig.radius); var v := eco.sub.velocity(); var hold := .20 / haste()
+	if act_t > tell - .16 and act_t - dt <= tell - .16 and (absf(sp.y - locked.y) < 3.2 if act == "lash" else absf(sp.x - locked.x) < 4.2): tr.teach()
 	if act_t < tell - hold: locked = locked.lerp(sp + v * .16, 1.0 - exp(-dt * 13.0))
 	if stuck == act:
 		if act_t > tell + .3: _next()
@@ -458,7 +459,7 @@ func _towers(dt: float, g: float) -> void:
 		var q: Dictionary = tow[i]; var tell := warn("chase"); var out: bool = q.t >= tell and q.t < q.stay; q.up = move_toward(q.up, 1.0 if out else 0.0, dt * (7.5 if out else 2.4)); l.mesh.visible = q.up > .02
 		if not l.mesh.visible: l.new = true; continue
 		var K := PackedVector3Array(); var tall: float = (_height() + 5.0) * sin(q.up * PI * .5); var held := stuck == "rise" and stuck_i == i; var thrash := sin(g * 34.0) * .35 if held else 0.0
-		for j in 9: var u := j / 8.0; K.append(Vector3(q.x + (sin(u * 4.0 + g * 3.0 + i * 2.0) * lerpf(.2, 1.3, u) + thrash * u) * q.up, ground - 5.0 + tall * u, lerpf(-11.0 if part_ == 1 else -1.0, -.3, smoothstep(.0, .34, u))))
+		for j in 9: var u := j / 8.0; K.append(Vector3(q.x + (sin(u * 4.0 + g * 3.0 + i * 2.0) * lerpf(.2, 1.3, u) + thrash * u) * q.up, ground - 5.0 + tall * u, lerpf(-11.0 if part_ == 1 else -2.4, -2.2, smoothstep(.0, .34, u))))
 		lay(l, K, dt, 14.0)
 		l.mat.set_shader_parameter("glow", .35 + .25 * sin(g * 14.0) if held else 0.0)
 
@@ -472,12 +473,12 @@ func _duel_pose(i: int, P: PackedVector3Array, g: float) -> float:
 	var tell := warn(mine); var hit := act_t > tell or held; var gather := 1.0 if held else smoothstep(0, tell * .55, act_t); var shake := Vector3(sin(g * 44.0), cos(g * 39.0), 0) * (.28 if held else 0.0)
 	if i == 0:
 		var cock := smoothstep(tell * .45, tell, act_t) * 2.6          # drawn further back just before it falls
-		var tip := Vector3(locked.x + HOLD.x, ground + 1.4 + HOLD.y if hit else maxf(locked.y + 9.0, ground + 13.0) + HOLD.y + cock, -.5)
+		var tip := Vector3(locked.x + HOLD.x, ground + 1.4 + HOLD.y if hit else maxf(locked.y + 9.0, ground + 13.0) + HOLD.y + cock, -2.2)
 		var c1 := P[3] + Vector3(-1.0, 6.0, 1.0); var c2 := Vector3(tip.x - .5, maxf(P[3].y, tip.y + 5.0) + 6.5, -1.0)
 		for j in range(3, n): var u := minf((j - 3) / 7.7, 1.0); var way := P[3].bezier_interpolate(c1, c2, tip, u) + Vector3(-.75, -.25, 0) * maxf(j - 10.7, 0) + shake * u; P[j] = P[j].lerp(way, gather * minf((j - 2) / 2.0, 1.0))
 	else:
 		var y := locked.y; var pull := smoothstep(tell * .45, tell, act_t) * 2.4
-		for j in range(9, n): var u := (j - 9.0) / (n - 10.0); var coil := Vector3(lerpf(1052.8, 1045.0 + pull, u) + sin(u * 6.6) * 2.7 * minf(u * 3.0, 1), lerpf(-130.8, y, minf(u * 1.7, 1)) + (1.0 - cos(u * 6.6)) * 1.5, -1.6); var reach := Vector3(lerpf(1052.8, minf(locked.x - 9.0, 1036.0), u), lerpf(-130.8, y, smoothstep(0, .46, u)), lerpf(-1.7, 0, minf(u * 2.0, 1))) + shake * u; P[j] = P[j].lerp(reach if hit else coil, gather)
+		for j in range(9, n): var u := (j - 9.0) / (n - 10.0); var coil := Vector3(lerpf(1052.8, 1045.0 + pull, u) + sin(u * 6.6) * 2.7 * minf(u * 3.0, 1), lerpf(-130.8, y, minf(u * 1.7, 1)) + (1.0 - cos(u * 6.6)) * 1.5, -1.6); var reach := Vector3(lerpf(1052.8, minf(locked.x - 9.0, 1036.0), u), lerpf(-130.8, y, smoothstep(0, .46, u)), lerpf(-1.9, -2.2, minf(u * 2.0, 1))) + shake * u; P[j] = P[j].lerp(reach if hit else coil, gather)
 	return 17.0 if hit and act_t < tell + .5 else 6.0 if not hit else 5.0
 
 ## Its warnings, drawn where they will fall.

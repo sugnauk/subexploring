@@ -56,7 +56,7 @@ func _place_sub(at: Vector2) -> void:
 	sub = Submarine.new(); sub.setup(Game.p.sub, Game.sub_def()); sub.battery = sub.def.battery; sub.position = Vector3(at.x, at.y, 0); world_root.add_child(sub); eco.sub = sub; _last = at
 	sub.bumped.connect(func(a): _kick = maxf(_kick, .25 + a * .03); Sfx.play("thud", clampf(.35 + a * .05, 0, 1)); if a > 0: hud.hit())
 	sub.dashed.connect(func(d): _kick = maxf(_kick, .22); Sfx.play("boost", .6, 1.35); Fx.keep._burst(sub.planar() - d * sub.rig.length * .4, 26, .8, Color(.8, .97, 1, .9), Vector2(.25, .7), 5.0, 0))
-	sub.died.connect(_on_death)
+	sub.died.connect(_on_death); sub.dashed.connect(trench.dashed)
 
 func refit() -> void:
 	var at := sub.planar(); _place_sub(at); sub.docked = true
@@ -181,10 +181,19 @@ func _physics_process(dt: float) -> void:
 	if get_tree().paused or hall.on: return
 	eco.hour = mood.hour; eco.night = mood.night; sub.current = eco.current_at(sub.planar()) if not sub.docked else Vector2.ZERO; eco.update_sites(_cam); eco.step(dt)
 	eco.torch = salvage.burning
-	if trench.on: trench.step(dt); return
+	_silt(dt); if trench.on: trench.step(dt); return
+	if playing: trench.sea(dt)
 	if playing and not sub.docked: salvage.step(dt); scenery.step(dt); seeds.step(dt); story.step(dt)
 	if not quiet: calls.step(dt)
 	if sub.docked: sub.linear_velocity = Vector3((HARBOUR.x - sub.position.x) * 1.5, (HARBOUR.y + sin(_t) * .08 - sub.position.y) * 1.5, 0); sub.face_dir = 1
+
+## Close over the ground, the boat raises the bottom.
+var _silt_t := 0.0
+func _silt(dt: float) -> void:
+	_silt_t -= dt; if _silt_t > 0 or not playing or sub.docked: return
+	var v := sub.velocity(); if v.length() < 6.0: return
+	var p := sub.planar(); var d := stream.march(p, Vector2(0, -1), 4.6); if d >= 4.5: return
+	_silt_t = .11; var at := p + Vector2(-signf(v.x) * .8, .3 - d); Game.puff.emit(at, clampf((v.length() - 4.0) * .025, .1, .5) * (1.3 - d * .2)); Fx.keep._burst(at, 3, .9, Color(.72, .80, .70, .55), Vector2(.10, .28), clampf(v.length() * .2, 1.0, 4.0), 0)
 
 func _process(dt: float) -> void:
 	if Engine.time_scale < 1.0 and Time.get_ticks_msec() > _still: Engine.time_scale = 1.0
@@ -279,4 +288,4 @@ func _camera(dt: float, pos: Vector2, paused: bool) -> void:
 	if pos.y < fl: low = maxf(pos.y + lerpf(half.y - 5.0, -half.y, smoothstep(0, 14, fl - pos.y)), b.position.y + half.y)       # the deep places lie under the sea bed: go down with the boat
 	if not trench.on: _cam.y = maxf(_cam.y, minf(low, .7 - half.y))
 	_kick = move_toward(_kick, 0, dt * 1.6); var sh: float = _kick * float(Settings.v.shake) * .5
-	view.place(_cam + Vector2(sin(_t * 71.0), cos(_t * 57.0)) * sh, _size)
+	var follow := (playing or trench.on) and not cam_tool.on; view.place(_cam + Vector2(sin(_t * 71.0), cos(_t * 57.0)) * sh, _size, sub if follow else null, pos, dt)

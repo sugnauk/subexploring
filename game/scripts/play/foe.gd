@@ -30,6 +30,8 @@ var gone := false
 var seg: Array = []                # an arm or a wall lies between two points
 var tag := ""
 var ache := 0.0
+var caught := 0.0                  # an arm that swung through where the boat had been, and cannot get back
+var home := Rect2()                # a patrol keeps to its room
 var age := 0.0
 var _cut := 0.0                    # a dash hurts once
 var _side := 1.0
@@ -84,7 +86,7 @@ func blow() -> void:
 
 func step(dt: float) -> void:
 	if gone: return
-	age += dt; stun -= dt; cool -= dt; open -= dt; _cut -= dt; thrown -= dt; var s: Submarine = tr.main.sub; var pos := s.planar(); var to := pos - at; var d := to.length(); var dir := to / maxf(d, .01); var want := Vector2.ZERO; var speed := 7.0; var grip := 2.6
+	age += dt; stun -= dt; cool -= dt; open -= dt; _cut -= dt; thrown -= dt; var s: Submarine = tr.main.sub; var real := s.planar(); var pos := tr.prey(real) if not kind in ["wall", "arm", "stone"] else real; var to := pos - at; var d := to.length(); var dir := to / maxf(d, .01); var want := Vector2.ZERO; var speed := 7.0; var grip := 2.6
 	ache = move_toward(ache, 0, dt * 3.0)
 	if kind == "wall": _ram(pos); return
 	if kind == "arm": _guard(dt, pos); return
@@ -110,19 +112,22 @@ func step(dt: float) -> void:
 				if cool <= 0 and d < c[2] and tr.may_strike(self) and tr.march(at, dir, d) >= d - 1.0: wind = 0.0; Sfx.play("ui", .7, .55)
 	if kind != "mine" and kind != "scrap":
 		blind = 0.0 if tr.march(at, dir, d) >= d - 1.0 else blind + dt
-		if blind > 6.0: blind = 0.0; Game.puff.emit(at, .8); at = tr._anywhere(8.0); Game.puff.emit(at, .8); vel = Vector2.ZERO; cool = 1.2          # never sulks behind a rock
+		if blind > 6.0: blind = 0.0; Game.puff.emit(at, .8); at = tr._anywhere(8.0) if not home.has_area() else tr.somewhere(home, 0.0); Game.puff.emit(at, .8); vel = Vector2.ZERO; cool = 1.2          # never sulks behind a rock
 		for o in tr.foes: if o != self and not o.gone and o.at.distance_to(at) < 3.0 and lunge <= 0: want += (at - o.at).normalized() * .7
+		if home.has_area() and not home.grow(4.0).has_point(at): want = (home.get_center() - at).normalized()
 	vel = vel.lerp(want * speed, 1.0 - exp(-dt * grip)); _go(dt)
-	if d < float(s.rig.length) * .42 + radius(): _touch(s, dir)
+	if real.distance_to(at) < float(s.rig.length) * .42 + radius(): _touch(s, (real - at).normalized())
 	_pose(dt)
 
 ## An arm across the street: it feels for whatever comes close, shows where, and swats.
 func _guard(dt: float, pos: Vector2) -> void:
-	var g := gap(pos); lunge -= dt
+	var g := gap(pos); lunge -= dt; caught -= dt; if caught > 0: ache = maxf(ache, .5); _ram(pos); return
+	if wind > TELL.arm - .24 and wind - dt <= TELL.arm - .24 and tr.in_swat(self, pos): tr.teach()
 	if wind >= 0:
 		wind += dt; if wind > TELL.arm:
 			wind = -1.0; lunge = .45; cool = 2.4; Sfx.play("slap", .8, .7); Game.thump.emit(.4); var q := pos - at
-			if tr.in_swat(self, pos): tr.hurt(15.0, look * 15.0 + Vector2(0, q.y).limit_length(3.0))
+			if g < 9.5 and tr.main.sub.dash_t > -.14 and tr.winch: caught = 3.2; cool = 1.6; ache = 1.0; tr.main.sub.safe = maxf(tr.main.sub.safe, .5); tr.slipped(); tr.say(at, "Stuck!"); Sfx.play("creak", 1.0, 1.2); tr.learnt()
+			elif tr.in_swat(self, pos): tr.hurt(15.0 if tr.taught() else 8.0, look * 15.0 + Vector2(0, q.y).limit_length(3.0))
 	elif g < 6.0 and cool <= 0 and tr.live(): wind = 0.0; look = look * signf(look.dot(pos - at) + .001); Sfx.play("squid", .5, .8)
 	_ram(pos)
 ## Something that will not move out of the way of a dash. The nose is well ahead of the middle of the boat.

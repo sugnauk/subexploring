@@ -62,6 +62,14 @@ func _snap(inp: Vector2, dt: float) -> Vector2:
 	if dash_t > 0 and _dash_v != Vector2.ZERO: return (_dash_v - v) * mass / dt
 	if _dash_v != Vector2.ZERO: _dash_v = Vector2.ZERO; return (v.limit_length(QUICK * 1.15) - v) * mass / dt          # and it stops where it was meant to
 	return ((inp * QUICK * (1.3 if boosting else 1.0) + current - v) * (1.5 if stagger > 0 else 12.0 if inp.length() > .1 else 9.0)).limit_length(190.0) * mass
+## In the open sea the same boat with a little more way on it: as fast as its motors and hull allow, there in a third of a second, and it coasts to a stop.
+var towed := false             # a load on the line: then the old weight
+func _top(k: float) -> float: var a: float = def.drag_quad; var b: float = def.drag_lin; return (sqrt(b * b + 4.0 * a * float(def.thrust) * k) - b) / (2.0 * a)
+func _sail(inp: Vector2, dt: float) -> Vector2:
+	stagger -= dt; var v := velocity(); if dash_t > 0: return (v.normalized() * 27.0 - v) * mass * 6.0
+	var top := _top((float(def.boost) * (1.0 + cruise * .7) if boosting else 1.0) * (.42 if silent else 1.0)); var on_ := inp.length() > .1
+	var to := inp * Vector2(1.0, sqrt(float(def.vertical))) * top + current; if to.y > 0: to.y *= clampf((-position.y - .2) / 3.0, 0, 1)          # and never out of it
+	return ((to - v) * (1.2 if stagger > 0 else 9.0 if braking else 6.5 if on_ else 2.2)).limit_length(110.0) * mass
 func squash(k: float) -> void: _sq.y += k * 9.0
 func _dash(inp: Vector2) -> void:
 	var d := inp.normalized() if inp.length() > .1 else Vector2(face_dir, 0); var v := d * maxf(DASH, velocity().dot(d) + 9.0)
@@ -176,6 +184,7 @@ func _physics_process(dt: float) -> void:
 	if dash_t > 0: br = .2
 	f -= (along * (def.drag_lin + def.drag_quad * along.length()) + side * (def.drag_lin * 1.7 + def.drag_quad * 1.5 * side.length())) * br
 	if def.get("crisp", false): f = _snap(inp, dt)
+	elif not docked and battery > 0 and not towed: f = _sail(inp, dt)
 	f.y += sin(_t * .9) * mass * .06    # breathing buoyancy
 	if position.y > -1.6: f.y -= (position.y + 1.6) * mass * 14.0 + maxf(v.y, 0) * mass * 2.0
 	apply_central_force(Vector3(f.x, f.y, 0))
@@ -215,6 +224,14 @@ func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
 			else: bumped.emit.call_deferred(0.0)
 			break
 
+## The water it has pushed: follows the boat, swings back past rest. Plants, chains and lanterns lean with it.
+var _washed := Vector2.ZERO
+var _wash := Vector2.ZERO
+var _wash_v := Vector2.ZERO
+func wash_at(p: Vector2) -> Vector2: return _wash * exp(-p.distance_squared_to(_washed) / 14.0)
+## Drawn this far from where it is, so that it sits on whole texels.
+func nudge(o: Vector2) -> void: var q := o.rotated(-rotation.z); skin.position = Vector3(q.x, q.y, 0); model.position = skin.position
+
 func _process(dt: float) -> void:
 	var yaw := (1.0 - facing) * PI * .5
 	model.rotation.y = yaw
@@ -247,4 +264,6 @@ func _process(dt: float) -> void:
 	spot.rotation.x = lerpf(spot.rotation.x, tilt, dt * 5)
 	bubbles.emitting = absf(throttle.x) > .1 or boosting
 	bubbles.amount_ratio = 1.0 if boosting else clampf(absf(throttle.x) * .6, .1, .6)
+	var here := planar(); _washed = _washed.lerp(here, minf(dt * 5.0, 1.0)) if _washed.distance_to(here) < 12.0 else here; _wash_v += ((velocity().limit_length(24.0) * .055 - _wash) * 42.0 - _wash_v * 4.2) * minf(dt, .03); _wash += _wash_v * minf(dt, .03)
+	RenderingServer.global_shader_parameter_set("g_wash", Vector4(_washed.x, _washed.y, _wash.x, _wash.y))
 	RenderingServer.global_shader_parameter_set("g_sub", Vector4(position.x, position.y, velocity().length(), 0))

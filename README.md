@@ -28,7 +28,7 @@ The aquarium is a tab at the harbour. Buy the Specimen Bell in the Workshop to s
 
 All of these can be rebound under Options.
 
-**The Drowned Quarter** (title screen or harbour) is a zone to explore, with its own saved progress. Hold LMB to shoot, RMB for harpoon and winch, Shift to dash, R for sonar, hold M for the map.
+**The Drowned Quarter** (title screen or harbour) is a zone to explore, with its own saved progress. It can also be reached by boat: down a shaft in the canyon floor, east of the Andromeda. Hold LMB to shoot, RMB for harpoon and winch, Shift to dash, R for sonar, hold M for the map.
 
 **Dev mode** (title screen) opens the whole game with everything unlocked, on its own save. T opens the panel, G goes to the next place or boss.
 

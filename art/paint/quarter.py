@@ -100,8 +100,8 @@ def roof_(x, y):
     p = KIT["rub_b"][:int(KIT["rub_b"].shape[0] * .4)][::-1]; lay(wall, p, (x, y + .3), R.uniform(.45, .6), (.5, .36), bool(R.integers(2)), tint=(.7, .8, .8), shadow=.3)
     if R.random() < .8: lay(trim, KIT["vine"], (x, y + .2), R.uniform(.55, 1.15), (.5, 0), bool(R.integers(2)), tint=(.95, 1.0, .9))
 grow(top, 1.7, floor_); grow(bot, 2.2, roof_); fall2 = np.where(into > 0, np.exp(-np.maximum(into - .5, 0) / .9), 1)[..., None]; wall[..., :3] = wall[..., :3] * fall2 + np.array([.006, .018, .040]) * (1 - fall2)
-edge = np.clip(np.minimum.reduce([wx - X0, X1 - wx, wy - Y0, Y1 - wy]) / 2.0, 0, 1); wall[..., 3] *= edge > grit * .9 + .45
-save("wall", wall, 2.3, crisp=.2); save("trim", trim, 2.45, crisp=.3)
+edge = np.clip(np.minimum.reduce([wx - X0, X1 - wx, wy - Y0, Y1 - wy]) / 5.0, 0, 1); wall[..., 3] *= edge > grit * .9 + .45
+save("wall", wall, 2.3, crisp=.46); save("trim", trim, 2.45, crisp=.3)
 
 # --- what opens, breaks and falls
 def slab(name, box_, z=1.6, cracks=0, marks=0, seed=5):

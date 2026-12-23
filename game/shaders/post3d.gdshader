@@ -35,6 +35,7 @@ void fragment() {
 	float edge = max(max(z - zd, z - zu), max(z - zl, z - zr));
 	float top = z - zu;
 	float ol = smoothstep(.5, 1.4, edge) * nearfade; if (contour > 0.0) ol *= mix(smoothstep(-2.6, -2.0, z), 1.0, min(contour, 1.0));      // beside a painted animal only the boat and what is near it are outlined
+	if (contour > 0.0) { float per0 = 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y; vec2 w0 = (g_cam.xy + (uv - .5) * vec2(1.0, -1.0) * VIEWPORT_SIZE * per0 - world_rect.xy) / world_rect.zw; ol *= mix(smoothstep(3.2, 2.5, z) * smoothstep(-2.4, -.7, (texture(rock, vec2(w0.x, 1.0 - w0.y)).r * 255.0 - 128.0) / 40.0), 1.0, min(contour, 1.0)); }          // and masonry in front draws no line where rock is lost in the dark behind it
 #ifdef HAS_NORMALS
 	vec3 n = nn(uv);
 #else
