@@ -440,7 +440,7 @@ func _gift() -> void:
 	var g := boss; boss = null; if g: g.recall()
 	line = {}; roaming = true; _whole(); zoom = 23.0; state = "roam"; clock = 0; if not prog.won: pay += 3000
 	else: pay += 500
-	prog.won = true; prog.stage = 0; prog.ink = true; ink = true; prog.lamp = "court"; zone.opened = true; zone.bar("gate", false); main.sub.hull = 100.0; keep(); zone._found("The Ink", "Your dash goes through iron bars and leaves a double for them to strike at. Hull rated to 175 m"); zone.new_ = 9.0
+	prog.won = true; prog.stage = 0; prog.ink = true; ink = true; prog.lamp = "court"; zone.opened = true; zone.bar("gate", false); main.sub.hull = 100.0; keep(); zone._found("The Ink", "Your dash goes through iron bars and leaves a double for them to strike at. Hull rated to 450 m"); zone.new_ = 9.0
 ## Everything within reach that the line could hold: {at, kind, of}
 func anchors() -> Array:
 	if not winch: return []

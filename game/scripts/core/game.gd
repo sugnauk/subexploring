@@ -50,7 +50,7 @@ func sub_def() -> Dictionary:
 		d.max_depth += float(s.get("max_depth_add", 0)); d.battery *= float(s.get("battery_mul", 1)); d.thrust *= float(s.get("thrust_mul", 1))
 		d.noise *= float(s.get("noise_mul", 1)); d.zoom *= float(s.get("zoom_mul", 1)); d.sonar *= float(s.get("sonar_mul", 1)); d.hydro = d.hydro or s.has("hydro")
 		d.cargo += float(s.get("cargo_add", 0)); d.reach *= float(s.get("reach_mul", 1)); d.tow *= float(s.get("tow_mul", 1)); d.cut *= float(s.get("cut_mul", 1)); d.bags += int(s.get("bags_add", 0)); d.well += (4 if s.has("bell") else 0) + int(s.get("well_add", 0)); d.heat = d.heat or s.has("heat"); d.dash += int(s.get("dash_add", 0)); d.twin = d.twin or s.has("twin")
-	d.thrust *= 1.0 + .10 * perk("motor"); d.battery *= 1.0 + .20 * perk("cells"); d.max_depth += 20.0 * perk("keel"); if p.get("quarter", {}).get("won", false): d.max_depth = maxf(d.max_depth, 175.0)          # what the Sleeping City gave
+	d.thrust *= 1.0 + .10 * perk("motor"); d.battery *= 1.0 + .20 * perk("cells"); d.max_depth += 20.0 * perk("keel"); if p.get("quarter", {}).get("won", false): d.max_depth = maxf(d.max_depth, 450.0)          # what the Sleeping City gave
 	d.cargo += 2 * perk("hold"); d.sonar *= 1.0 + .2 * perk("echo"); d.reach *= 1.0 + .2 * perk("arms"); d.tough = 1.0 / (1.0 + .25 * perk("plate"))
 	return d
 

@@ -4,7 +4,7 @@
 
 - **One sea.** A shaft leads down from the canyon and a drain runs west to the Breakers' Shelf (`layout.py: CHUTE, DRAIN`). Crossing either changes `Trench` over without a stop: same boat, same speed (`enter`, `leave`). Boats too long for the streets send the Minnow in.
 - **The open sea handles sharply** (`submarine.gd: _sail`): top speed in a third of a second, a short coast to a stop. A load on the line brings the old weight back. The winch and the harpoon work out there once found, and the line now holds on bare rock.
-- **The Ink**, for beating the octopus: a dash goes through iron bars and leaves a double that machines aim at; the hull is rated to 175 m. After the win you stay in the water. A lost fight goes on from the stage it had reached.
+- **The Ink**, for beating the octopus: a dash goes through iron bars and leaves a double that machines aim at; the hull is rated to 450 m, as deep as the drain comes out and the Andromeda lies. After the win you stay in the water. A lost fight goes on from the stage it had reached.
 - **The way back**: resting at a lantern brings machines back to rooms already cleared, without shutting them; each one broken mends 4 hull. Four hull plates, each worth 6% less damage, and three barred places to come back for.
 - **Teaching the dodge**: the first arm that swings slows time and says which key to press. A dash through leaves the arm stuck, and one pull of the winch tears it loose.
 - **Water that answers**: plants, chains, lanterns and bells lean in the boat's wash (`g_wash`). Camera and boat are kept on whole texels while moving.

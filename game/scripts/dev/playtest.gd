@@ -965,7 +965,7 @@ func city_join() -> void:
 	t.finish(false); await run(.3); main.cast_off(); s = main.sub
 	# bare rock holds, out in the open sea too
 	Game.p.quarter.winch = true; var o := Vector2(938, -70); await put(o); s.linear_velocity = Vector3.ZERO; main.aim = Vector2(938 + 12, -66); await run(.1); t.line = {}; ok(t.winch and t._rock_line(s.planar()), "the winch works at sea"); var h: Vector2 = t.line.to.at; await run(1.0); ok(s.planar().distance_to(h) < o.distance_to(h) - 2.0 and t.line.is_empty(), "and pulls (%.1f of %.1f m left)" % [s.planar().distance_to(h), o.distance_to(h)])
-	ok(float(Game.sub_def().max_depth) >= 175.0, "deeper water is open")
+	ok(float(Game.sub_def().max_depth) >= 450.0, "deeper water is open")
 
 ## The way the boat handles in the open sea, and that the hull keeps still on its pixels.
 func city_win() -> void:
@@ -977,7 +977,7 @@ func city_win() -> void:
 	await run(6.0); ok(t.on and t.roaming and t.state == "roam" and t.boss == null, "beaten, and still in the sea (%s)" % t.state); ok(t.ink and q.prog.ink and q.prog.won and int(q.prog.stage) == 0, "with The Ink"); ok(t.clear((Quarter.BARS.drain[0] + Quarter.BARS.drain[1]) * .5) < 0, "iron is still iron")
 	s = main.sub; ok(s.control and not s.docked and s.hull > 99, "the boat is ours"); var p0 := s.planar(); Input.action_press("move_left"); await run(.6); Input.action_release("move_left"); ok(p0.x - s.planar().x > 1.5, "and steers (%.1f)" % (p0.x - s.planar().x))
 	var d: Vector2 = (Quarter.BARS.drain[0] + Quarter.BARS.drain[1]) * .5; await _rest(d + Vector2(4, 0), .1); s.dashes = 3; s._dash(Vector2.LEFT); await run(.6); ok(s.planar().x < d.x - 1, "out through the drain"); for i in 400: s.linear_velocity = Vector3(-9, -1.2, 0); await get_tree().physics_frame; if not t.on: break
-	ok(not t.on and main.playing and Game.p.quarter.won and Game.p.quarter.ink, "into the open sea, and kept"); ok(float(Game.sub_def().max_depth) >= 175.0, "rated deeper"); s = main.sub; await run(.3); s.dashes = 3; s._dash(Vector2.LEFT); await run(.05); ok(t.double.size() > 0, "ink at sea too")
+	ok(not t.on and main.playing and Game.p.quarter.won and Game.p.quarter.ink, "into the open sea, and kept"); main.sub.hull = 100; await run(3.0); ok(main.sub.hull > 99.0 and main.sub.depth() > 250.0, "and the water out there does not crush it (%d m, hull %.0f)" % [main.sub.depth(), main.sub.hull]); ok(float(Game.sub_def().max_depth) >= 450.0, "rated deeper"); s = main.sub; await run(.3); s.dashes = 3; s._dash(Vector2.LEFT); await run(.05); ok(t.double.size() > 0, "ink at sea too")
 	Game.save(); Game.load_save(); ok(Game.p.quarter.won and Game.p.quarter.ink, "and in the save")
 
 func sea_moves() -> void:
@@ -1038,7 +1038,7 @@ func iron_view() -> void:
 	var t: Trench = main.trench; main.begin(); seed(4); t.explore(); await run(1.2); var s: Submarine = main.sub; s.safe = 999; t.winch = true; t.prog.winch = true; var q: Quarter = t.zone; q.done.append_array(Quarter.HALL.keys()); await run(.2); main.quiet = false; _wipe2(t); t.coming.clear(); t.waves.clear(); t.state = "roam"; q.here_ = ""; t._whole()
 	var arm: Foe = q.arms[0].foe; arm.cool = 0; for i in 200: s.position = Vector3(971.5, -98.5, 0); s.linear_velocity = Vector3.ZERO; await get_tree().physics_frame; if t.lesson > 0: break
 	t.lesson = Time.get_ticks_msec() + 60000; await shot("ir_a_lesson"); t.lesson = 0; s._dash(Vector2(-1, .2)); await run(.5); await shot("ir_b_stuck"); await put(Vector2(1003, -135)); await run(1.4); await shot("ir_c_chain")
-	q.prog.ink = true; t.ink = true; await put(Vector2(935, -123.5)); await run(1.0); await shot("ir_d_bars"); s._dash(Vector2.LEFT); await run(.14); await shot("ir_e_ink"); await put(Vector2(938, -84)); await run(1.0); await shot("ir_f_chute"); q._found("The Ink", "Your dash goes through iron bars and leaves a double for them to strike at. Hull rated to 175 m"); q.new_ = 5.0; await run(.3); await shot("ir_g_gift")
+	q.prog.ink = true; t.ink = true; await put(Vector2(935, -123.5)); await run(1.0); await shot("ir_d_bars"); s._dash(Vector2.LEFT); await run(.14); await shot("ir_e_ink"); await put(Vector2(938, -84)); await run(1.0); await shot("ir_f_chute"); q._found("The Ink", "Your dash goes through iron bars and leaves a double for them to strike at. Hull rated to 450 m"); q.new_ = 5.0; await run(.3); await shot("ir_g_gift")
 func roofs_view() -> void:
 	var t: Trench = main.trench; main.begin(); seed(4); t.explore(); await run(1.2); var s: Submarine = main.sub; s.safe = 999; t.winch = true; t.meet(); await put(Vector2(1030, -118)); await run(4.0); var g: RuinOctopus = t.boss; var at := Vector2(1031, -119)
 	g._stage(1); await run(2.6); g._still_(); g._gap = 99; g._go_to("rest"); await _rest(Vector2(1052, -103), .6); g.plan_ = ["chase"]; g._next(); await _rest(Vector2(1056, -103), .55); await _rest(Vector2(1048, -102), .8); await shot("ci_u_roofs"); g._stage(2); await run(2.6); g._still_(); g.plan_ = ["cage", "slam"]; g._next(); await _rest(at, 1.3); await shot("ci_v_cage")
