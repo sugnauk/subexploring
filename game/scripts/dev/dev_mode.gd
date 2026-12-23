@@ -93,6 +93,14 @@ func animal(id: String) -> void:
 func dive(to: String, past := false) -> void:
 	main.trench.finish(false); main.resume(); safe = false; main.trench.jump(to)
 	if past: main.trench.zone.opened = true; main.trench.zone.bar("gate", false); main.trench.zone.done.append_array(Quarter.HALL.keys()); main._place_sub(Vector2(1006, -108)); main._cam = Vector2(1010, -110)
+## The Breaker where it lives, with what the Sleeping City gives already aboard.
+func sawfish() -> void:
+	main.trench.finish(false); main.resume(); var q := Quarter.fresh(); for k in ["winch", "ink", "won", "taught"]: q[k] = true
+	Game.p.quarter = q; for k in ["saw_beat", "saw_freed"]: Game.p.flags[k] = false
+	Game.p.flags["saw_stage"] = 0; go(Vector2(490, -84), "The Breakers' Shelf")
+	for i in 60:
+		await get_tree().physics_frame
+		for a in main.eco.active: if a is Breaker and main.trench.may_duel(): a.freed = false; safe = false; main.trench.duel(a); return
 func sights() -> Array: return Game.landmarks.filter(func(l): return l.id != "harbour").map(func(l): return func(): go(Vector2(l.x, l.y), l.name)) + BOSSES.map(func(q): return func(): boss(q))
 func next() -> void: var l := sights(); _next = (_next + 1) % l.size(); (l[_next] as Callable).call()
 
@@ -168,7 +176,7 @@ func build(s: Screens) -> void:
 	match page:
 		"Places": for q in Game.landmarks: add.call(q.name, func(): go(Vector2(q.x, q.y), q.name))
 		"Bosses":
-			add.call("Trench dive: the Breaker", func(): dive("The sawfish")); add.call("The Drowned Quarter, explored", func(): main.trench.finish(false); main.resume(); safe = false; main.trench.explore()); add.call("Trench dive: the Drowned Quarter", func(): dive("The sleeping city")); add.call("Trench dive: the Sleeping City itself", func(): dive("The sleeping city", true))
+			add.call("The Breaker, in the open sea", sawfish); add.call("Trench dive: the Breaker", func(): dive("The sawfish")); add.call("The Drowned Quarter, explored", func(): main.trench.finish(false); main.resume(); safe = false; main.trench.explore()); add.call("Trench dive: the Drowned Quarter", func(): dive("The sleeping city")); add.call("Trench dive: the Sleeping City itself", func(): dive("The sleeping city", true))
 			for q in BOSSES: add.call(q[0], func(): boss(q))
 		"Animals": for id in Data.species: if not Data.species[id].kind in ["giant", "emperor"]: add.call(Data.species[id].name, func(): animal(id))
 		"Events":

@@ -1043,6 +1043,8 @@ func saw_duel() -> void:
 	ok(t.state == "won", "beaten"); await run(3.4); s = main.sub; ok(not t.on and main.playing and not s.docked, "still in the sea"); ok(Game.p.flags.get("saw_beat", false) and Game.p.money >= m0 + 3000 and float(Game.sub_def().max_depth) >= 800.0, "The Saw, paid, rated deeper")
 	await run(1.0); for a in main.eco.active: if a is Breaker: ok(a.state == "calm", "and it is a friend"); a.temper = 1.0
 	await run(1.0); ok(not t.on, "for good"); Game.save(); Game.load_save(); ok(Game.p.flags.get("saw_beat", false), "and in the save")
+	# dev mode goes straight to it
+	main.dock(true); main.screens.close(); main.dev.enter(); await run(.2); main.dev.sawfish(); await run(2.6); ok(t.wild and t.state == "fight" and not main.dev.safe, "dev mode goes straight to it"); t.finish(false); await run(.2); main.dev.leave(); main.begin(); Game.p.quarter = Quarter.fresh(); Game.p.flags["saw_beat"] = true
 	# the saw cuts
 	main.dock(true); t.explore(); await run(1.3); ok(t.saw, "in the streets too"); var q: Quarter = t.zone; q.done.append_array(Quarter.HALL.keys()); t.waves.clear(); t.coming.clear(); _wipe2(t); t.state = "roam"; await put(Vector2(945, -97)); var f := t.spawn("ram", Vector2(950, -97)); f.cool = 99; var hf := f.hp; await run(.05); main.sub.dashes = 3; main.sub._dash(Vector2.RIGHT); await run(.3); ok(not is_instance_valid(f) or f.hp <= hf - 6 or f.gone, "the dash cuts what it passes")
 
