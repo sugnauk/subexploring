@@ -124,7 +124,6 @@ func step_body(dt: float) -> void:
 
 # ------------------------------------------------------------ the end of a trench dive: three stages, and it is worn down, never killed
 const FULL := 165.0
-var tr: Trench
 var hp := FULL
 var part_ := 0                               # stage: 0, 1, 2
 var move := "rest"
@@ -218,5 +217,4 @@ func signs(h: Hud, S: Callable, m: float) -> void:
 		var o: Vector2 = locked - _reach(-_arc * .2, turn) * .62; var c := S.call(world(o)) as Vector2; var pts := PackedVector2Array([c])
 		for i in 11: pts.append(S.call(world(o + _reach(lerpf(_arc, -_arc, i / 10.0), turn))))
 		h.draw_colored_polygon(pts, Color(1, .4, .25, .16 + .12 * mt)); h.draw_polyline(pts.slice(1), Color(Style.RED, .9), 4)
-	var w := 720.0; var x := (h.size.x - w) * .5; h.plate(Rect2(x, 24, w, 62)); h.txt(Vector2(x + 20, 50), "The Breaker" + ("   stuck fast" if move == "stuck" else ""), 22, Style.AMBER if move == "stuck" else Style.TEXT); h.draw_rect(Rect2(x + 20, 60, w - 40, 14), Color(.03, .12, .20)); h.draw_rect(Rect2(x + 20, 60, (w - 40) * hp / FULL, 14), Style.AMBER if move == "stuck" else Style.RED)
-	for i in [1, 2]: h.draw_rect(Rect2(x + 20 + (w - 40) * i / 3.0 - 2, 58, 4, 18), Color(.03, .10, .22))
+	Giant.plate(h, "The Breaker", "stuck fast" if move == "stuck" else "", hp / FULL, move == "stuck")

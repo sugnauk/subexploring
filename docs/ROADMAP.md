@@ -56,4 +56,4 @@ Next candidates: the museum. Each larger vessel still needs its own signature eq
 
 ## Trench dives (now the main direction)
 
-Playable: one run of five rooms with four machines, fifteen gifts and the sawfish. Next, once the feel of the fighting is agreed: a zone and a staged fight for each of the other six great animals, rooms of their own, more machines and gifts, lasting unlocks between dives.
+Playable: one run of five rooms with four machines, fifteen gifts and a choice of two ends: the sawfish, or the Drowned Quarter and the Sleeping City. Next: a zone on the way in for the sawfish too, then a zone and a staged fight for each of the other five great animals, rooms of their own, more machines and gifts, lasting unlocks between dives.

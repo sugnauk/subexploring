@@ -29,6 +29,7 @@ uniform vec4 custom = vec4(0.0);  // w: how far it has taken the rock's colour
 uniform float variant = 0.0;      // 1 albino 2 golden 3 melanistic
 uniform float school = 0.0;       // one of many: a MultiMesh of painted fish
 uniform float near = 0.0;         // 1: right in front of you, so the water does not veil it
+uniform float front = 0.0;        // drawn this many metres nearer than it stands: masonry over the rock it covers
 uniform float lost = 0.0;         // 1: only water left
 uniform float gone = 0.0;         // eaten away from its faintest paint
 uniform float mpp = .033;         // rig 3: metres per painting pixel, and the handles it bends about
@@ -60,7 +61,7 @@ void vertex() {
 		if (rig == 2) { vec2 p = UV * page + vec2(776.0, 116.0); float side = (p.x - 978.0) / 100.0; q.x += sin(g_time * 1.9 + sign(side) * .8 + p.y * .03) * .16 * smoothstep(345.0, 440.0, p.y) * smoothstep(1.35, .95, abs(side)) * smoothstep(.2, .5, abs(side)); }      // the mouth is never still
 	}
 	wp = q.xyz; VERTEX = (VIEW_MATRIX * q).xyz; NORMAL = safe_n(mat3(VIEW_MATRIX) * wn);
-	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
+	if (!IN_SHADOW_PASS) { vec3 k = world_warp(wp); sp = k.xy; k.z += front; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(k, 1.0); }
 }
 float at(float a[17], float u) { float s = clamp(u, 0.0, 1.0) * 16.0; int i = int(min(floor(s), 15.0)); return mix(a[i], a[i + 1], s - float(i)); }
 const float E0 = 944.0, E1 = 1090.0, BX = 556.0;
@@ -80,6 +81,7 @@ void fragment() {
 			uv = vec2((p.x - BX) / page.x, p.y / page.y);
 		}
 	}
+	if (rig == 1 && UV.x > .84) { vec2 b = floor(UV * page / 7.0); if (fract(sin(dot(b, vec2(12.99, 78.23))) * 43758.5) * .55 + noise2(b * .21) * .55 < smoothstep(.84, .995, UV.x) * 1.12) discard; }          // the hill crumbles away where the painting ends
 	if (flow.x > 0.0) {
 		vec2 p = (origin + uv * page) * flow.y; float hold = flow.w == 1.0 || flow.w == 5.0 ? smoothstep(1.0, .35, uv.y) : flow.w == 2.0 ? smoothstep(0.0, .7, uv.y) : 1.0; float tm = g_time * flow.z;
 		if (flow.w == 5.0) { p.y += tm * 1.4; hold = smoothstep(1.0, .6, uv.y); } else p += vec2(tm * .9, tm * .25);

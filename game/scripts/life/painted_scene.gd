@@ -57,6 +57,7 @@ static func den(p: Vector2) -> bool: return p.is_equal_approx(DEN)
 static func cast(id: String, p: Vector2) -> bool: return Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p) and (id == "octopus" and den(p) or id == "angelfish" and p.is_equal_approx(Vector2(106.0, -13.6)) or id == "turtle" and p.is_equal_approx(Vector2(110.5, -10.8)))
 static func owns(p: Vector2) -> bool:
 	if Rect2(REEF - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
+	if Quarter.BOUNDS.grow(4).has_point(p): return true
 	if CINDER.has_point(p) or CHAMBER.has_point(p): return true
 	for k in BOOK: if Rect2(BOOK[k].at - Vector2(21, 13), Vector2(42, 26)).has_point(p): return true
 	return false

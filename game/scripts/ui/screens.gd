@@ -95,7 +95,7 @@ func _boon() -> void:
 		for l in [Style.label(q[0], 22, Trench.DOORS.get(q[0], Style.DIM)), Style.label(q[1], 33, Style.TEXT), Style.label(q[2], 22, Style.DIM, 316)]: l.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(l)
 
 func _trench() -> void:
-	var r: Dictionary = main.trench.result; var v := panel(Vector2(1000, 0), Vector2(.62, .5)); v.add_child(Style.label("The sawfish lets you pass" if r.won else "The trench keeps this one", 44, Style.AMBER if r.won else Style.RED))
+	var r: Dictionary = main.trench.result; var v := panel(Vector2(1000, 0), Vector2(.62, .5)); v.add_child(Style.label(r.foe + " lets you pass" if r.won else "The trench keeps this one", 44, Style.AMBER if r.won else Style.RED))
 	_line(v, "Reached room", "%d of %d" % [r.room, Trench.COUNT], Style.TEXT, 22); _line(v, "Machines broken", str(r.broken), Style.TEXT, 22); _line(v, "Time fighting", "%d:%02d" % [r.secs / 60, r.secs % 60], Style.TEXT, 22); _line(v, "Salvage money", "+" + Style.money(r.pay), Style.AMBER, 33)
 	if r.gifts.size(): v.add_child(Style.label("Carried: " + ", ".join(r.gifts.map(func(k): return Trench.GIFTS[k][1])), 22, Style.DIM, 900))
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); v.add_child(h); _first = Style.button("Dive again", main.trench.start); _first.add_theme_stylebox_override("normal", Style.box(Color(.34, .22, .05), Style.AMBER, 3)); h.add_child(_first); h.add_child(Style.button("Into the harbour", func(): open("harbour")))

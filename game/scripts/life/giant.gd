@@ -66,6 +66,20 @@ func can_tug(_sp: Vector2) -> bool: return false
 func tug_text() -> String: return ""
 func tug(_dt: float) -> void: pass
 
+# ------------------------------------------------------------ at the end of a trench dive (play/trench.gd)
+var tr: Trench
+func challenge(t_: Trench) -> void: tr = t_
+func recall() -> void: tr = null
+func soft() -> float: return 1.0
+func body_at(_p: Vector2, _r: float) -> String: return ""          # "body" can be hurt, anything else turns blows aside
+func wound(_d: float) -> void: pass
+func strike(d: float, _at: Vector2, _heavy: bool) -> float: wound(d); return d * soft()
+func signs(_h: Hud, _s: Callable, _m: float) -> void: pass
+## The bar across the top.
+static func plate(h: Hud, name_: String, note: String, k: float, soft_: bool) -> void:
+	var w := 720.0; var x := (h.size.x - w) * .5; h.plate(Rect2(x, 24, w, 62)); h.txt(Vector2(x + 20, 50), name_ + ("   " + note if note != "" else ""), 22, Style.AMBER if soft_ else Style.TEXT); h.draw_rect(Rect2(x + 20, 60, w - 40, 14), Color(.03, .12, .20)); h.draw_rect(Rect2(x + 20, 60, (w - 40) * k, 14), Style.AMBER if soft_ else Style.RED)
+	for i in [1, 2]: h.draw_rect(Rect2(x + 20 + (w - 40) * i / 3.0 - 2, 58, 4, 18), Color(.03, .10, .22))
+
 # ------------------------------------------------------------ boneless limbs
 func limb(m: Mesh, mt: ShaderMaterial) -> Dictionary:
 	var mi := part(m, mt, self); mi.top_level = true; mi.global_transform = Transform3D.IDENTITY; var P := PackedVector3Array(); P.resize(N); var a := {"P": P, "mat": mt, "mesh": mi, "new": true}; limbs.append(a); return a

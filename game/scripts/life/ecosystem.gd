@@ -26,6 +26,7 @@ func giant_near(p: Vector2, r := 60.0) -> Giant:
 func emperor() -> Emperor:
 	for a in active: if a is Emperor: return a
 	return null
+var quarter: Quarter          # streets of the Sleeping City (play/quarter.gd): scenery, until a dive comes through
 var reef: HomeReef              # the painted water at the Overlook: scenery, not a record
 var _meshes := {}
 var _mats := {}
@@ -95,6 +96,9 @@ func nearest_school(p: Vector2, r: float) -> School:
 
 func update_sites(at: Vector2) -> void:
 	var by: bool = not pen.has_area() and at.distance_to(PaintedScene.REEF) < SIM_RANGE + (14.0 if reef else 0.0)
+	var close: bool = not pen.has_area() and Quarter.BOUNDS.grow(34.0 if quarter == null else 60.0).has_point(at)
+	if close and quarter == null: quarter = Quarter.new(); add_child(quarter); quarter.raise(self)
+	elif quarter and not close and quarter.tr == null: quarter.queue_free(); quarter = null
 	if by and reef == null: reef = HomeReef.new(); add_child(reef); reef.raise(self)
 	elif reef and not by and not pen.has_area(): reef.queue_free(); reef = null
 	for s in sites:
@@ -130,6 +134,7 @@ func step(dt: float) -> void:
 	time += dt
 	for a in active: a.step(dt)
 	if reef: reef.stir(dt)
+	if quarter: quarter.stir(dt)
 	pinged = false
 
 ## Everything photographable or audible right now.

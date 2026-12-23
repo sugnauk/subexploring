@@ -259,7 +259,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     xs, ys = np.linspace(L.X0, L.X1, nx, dtype=np.float32), np.linspace(L.Y0, L.Y1, ny, dtype=np.float32)
     X, Y = np.meshgrid(xs, ys, indexing="ij"); XS, YS = xs, ys
-    D2 = L.rock(X, Y).astype(np.float32); FL = fl = L.floor(xs).astype(np.float32); SL = L.back(X, Y).astype(np.float32); VD = L.hollow(X, Y).astype(np.float32)
+    D2 = L.rock(X, Y).astype(np.float32); FL = fl = L.floor(xs).astype(np.float32); SL = L.back(X, Y).astype(np.float32); VD = L.U(L.hollow(X, Y), L.quarter(X, Y)).astype(np.float32)
     FIELD, ROCK = shared("field", np.float32), shared("rock", np.float32)
     with ProcessPoolExecutor(4) as ex:
         reef = ex.submit(carve_reef, 0); list(ex.map(carve_tile, [(i, j) for i in range(0, nx, TILE) for j in range(0, ny, TILE)])); F2, R2, w = reef.result()

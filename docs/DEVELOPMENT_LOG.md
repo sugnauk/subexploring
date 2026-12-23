@@ -1,5 +1,13 @@
 # Development log
 
+## The Drowned Quarter and the Sleeping City's fight
+
+- After the fourth room a dive now offers two bosses. The city's door leads to `play/quarter.gd`: four rooms in a loop, scrolled through without fades. An arm lies across two of the ways, a cracked wall across a third (dash, or throw something through it), another hides a cellar. Two bells lift the gate, and the gate opens straight into the arena.
+- The rooms are carved in `tools/worldgen/layout.py`; `art/paint/quarter.py` reads that rock and lays masonry over it from the octopus painting's own stones. Outside a dive the quarter is open and quiet.
+- The octopus (`life/ruin_octopus.gd`, "the end of a trench dive"): its lids turn bolts aside, its arms do not. Hurt them enough and the eye opens. Square, rooftops, square again; the fight carries the boat along. A stone it throws can be caught and thrown back.
+- `city` tests every lock and stage. `city_bot` plays from the door on, `trench_bot` whole dives. With final settings: 6 of 8 won from the door with a full hull; 3 of 6 through this door on whole dives. None got stuck. The bot first found that a real dash did nothing to a cracked wall.
+- Ordinary encounters with the octopus are unchanged.
+
 ## Trench dives: the first playable run
 
 - `play/trench.gd` runs a dive of five one-screen rooms: four painted places in a new order each time, then the great sawfish. `Game.p` is a copy while a dive lasts and nothing is saved, so only the pay comes home.

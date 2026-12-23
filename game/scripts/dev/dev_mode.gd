@@ -57,6 +57,7 @@ func open() -> void: main.pause_with("dev")
 
 # ------------------------------------------------------------ going there
 func go(at: Vector2, say := "") -> void:
+	main.trench.finish(false)          # leaving a dive half way
 	get_tree().paused = false; main.screens.close(); main.calls.clear()
 	if not main.playing: main.cast_off()
 	main.hud.toasts.clear(); var o: Vector2 = main.nav.open_water(at) if main.stream.clearance(at) < 1.0 else at; main._place_sub(o); main._cam = o; main.eco.update_sites(o)
@@ -88,6 +89,10 @@ func animal(id: String) -> void:
 	elif d.active == "day": hour(12.0)
 	go(best - Vector2(6, 0), d.name)
 
+## A dive from its last door on. Damage counts there, or there would be nothing to see.
+func dive(to: String, past := false) -> void:
+	main.trench.finish(false); main.resume(); safe = false; main.trench.jump(to)
+	if past: main.trench.zone.opened = true; main.trench.zone.bar("gate", false); main.trench.zone.done = Quarter.HALL.keys(); main._place_sub(Vector2(1006, -108)); main._cam = Vector2(1010, -110)
 func sights() -> Array: return Game.landmarks.filter(func(l): return l.id != "harbour").map(func(l): return func(): go(Vector2(l.x, l.y), l.name)) + BOSSES.map(func(q): return func(): boss(q))
 func next() -> void: var l := sights(); _next = (_next + 1) % l.size(); (l[_next] as Callable).call()
 
@@ -162,7 +167,9 @@ func build(s: Screens) -> void:
 	var again := func() -> void: s.open("dev")
 	match page:
 		"Places": for q in Game.landmarks: add.call(q.name, func(): go(Vector2(q.x, q.y), q.name))
-		"Bosses": for q in BOSSES: add.call(q[0], func(): boss(q))
+		"Bosses":
+			add.call("Trench dive: the Breaker", func(): dive("The sawfish")); add.call("Trench dive: the Drowned Quarter", func(): dive("The sleeping city")); add.call("Trench dive: the Sleeping City itself", func(): dive("The sleeping city", true))
+			for q in BOSSES: add.call(q[0], func(): boss(q))
 		"Animals": for id in Data.species: if not Data.species[id].kind in ["giant", "emperor"]: add.call(Data.species[id].name, func(): animal(id))
 		"Events":
 			for k in EVENTS: add.call(EVENTS[k], func(): event(k))

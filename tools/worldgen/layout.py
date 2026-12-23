@@ -105,6 +105,12 @@ def tunnels(x, y):
     return U(cap(x, y, [(594, -150), (610, -150)], [6.5, 6.5]), cap(x, y, [(640, -153), (656, -156)], [4.8, 4.8]), cap(x, y, [(688, -159), (702, -159)], [4.8, 4.8]), cap(x, y, [(728, -164), (735, -192), (729, -222)], [4.8, 4.6, 5]), cap(x, y, [(1190, -462), (1232, -474), (1284, -484), (1322, -482)], [5.5, 5, 4.8, 5]), cap(x, y, [(1352, -480), (1392, -482), (1420, -470), (1440, -452)], [5, 4.8, 4.8, 5]), cap(x, y, [(1236, -397), (1262, -390), (1297, -383)], [5.5, 4.8, 5]), cap(x, y, [(1290, -346), (1291, -364), (1299, -380)], [4.4, 4.6, 4.8]), cap(x, y, [(586, -160), (612, -176), (680, -206), (760, -238), (806, -264)], [4.6, 5, 4.6, 5.2, 6.5]), cap(x, y, [(992, -266), (1030, -254), (1064, -238), (1084, -223), (1099, -219)], [6, 4.8, 5, 4.8, 5]),
              cap(x, y, [(975, -280), (1010, -312), (1034, -336), (1062, -362)], [6, 5, 4.8, 6.5]), cap(x, y, [(1218, -360), (1243, -342), (1266, -341), (1288, -344)], [6, 5, 4.8, 5]), cap(x, y, [(1243, -342), (1250, -310), (1251, -276), (1255, -244)], [5, 4.6, 4.6, 5]),
              cap(x, y, [(1208, -374), (1235, -396), (1262, -428)], [6, 5, 6.5]), cap(x, y, [(1388, -343), (1408, -343), (1434, -340)], [4.8, 5.4, 5]), cap(x, y, [(1415, -448), (1440, -450), (1472, -455)], [7, 5, 6]), cap(x, y, [(1190, -455), (1216, -441), (1238, -420), (1252, -414)], [7, 5, 5, 5]))
+QUARTER = (926, -146, 1016, -86)          # the Drowned Quarter: streets of the Sleeping City, a loop of four rooms and a cellar (play/quarter.gd)
+STREETS = dict(upper=(932, -104, 976, -90), shaft_w=(936, -124, 946, -96), lower=(930, -132, 968, -115), breach=(960, -129.5, 982, -118.5), cistern=(974, -133, 1011, -117), shaft_e=(986, -124, 996, -104),
+               court=(980, -113, 1012, -93), arcade=(967, -103.8, 988, -95.2), gate=(1000, -116.5, 1034, -104), cellar=(948, -141, 966, -135), trap=(957.6, -139.5, 964.4, -127))
+# the ways between run well into the rooms: where two openings only touch, the carver's grain leaves a skin of rock
+def quarter(x, y): return CUT(U(*[box(x, y, *q, .8) for q in STREETS.values()]), box(x, y, 946, -133, 952, -127.5, .5), box(x, y, 989.5, -134, 997.5, -130, .5))
+def in_quarter(x, y, m=0.0): return (x > QUARTER[0] - m) & (x < QUARTER[2] + m) & (y > QUARTER[1] - m) & (y < QUARTER[3] + m)
 def hollow(x, y): return U(rooms(x, y), tunnels(x, y))
 def furnish(x, y):
     """Ledges, cones and boulders standing inside the great rooms, and the slab the Sleeping City lies on."""
@@ -180,7 +186,7 @@ def rock(x, y):
     big, gone = rooms(x, y), hollow(x, y); inside, city = furnish(x, y)
     deep = U(np.maximum(np.maximum(gone - 15, -gone), y - np.interp(x, _GX, _FL) - 1), np.maximum(inside, big - 6))                # rock around the great rooms, and what stands in them
     base = U(CUT(U(left, right, shore, arch, cave, terr, drop, wall, isle, east), gone), city, deep); base = CUT(base, tunnels(x, y))
-    return CUT(base, cap(x, y, [(356, -70), (339, -71), (327, -69), (317, -73.5)], [4.4, 3.5, 6.2, 4.8]),
+    return CUT(base, quarter(x, y), cap(x, y, [(356, -70), (339, -71), (327, -69), (317, -73.5)], [4.4, 3.5, 6.2, 4.8]),
                cap(x, y, [(132, -20.5), (152, -18)], [3.4, 3]), cap(x, y, [(164, -18), (186, -20.5)], [3, 3.4]))
 
 
@@ -190,7 +196,7 @@ def back(x, y):
     for cx, cy, rx, ry in ((213, -20, 36, 16), (334, -76, 30, 34), (OX - 16.5, OY - 7.2, 3.4, 2.4), (715, -62, 50, 20), (800, -72, 44, 24), (640, -62, 46, 24), (910, -68, 100, 14), (1166, -226, 58, 22), (1340, -338, 60, 9)):
         b = np.maximum(b, .42 - .32 * np.clip(ell(x, y, cx, cy, rx, ry) / 5, 0, 1))
     for cx, cy in PLACES.values(): b = np.where((np.abs(x - cx) < 23) & (np.abs(y - cy) < 14), -.55, b)          # walls draw back behind a painting
-    b = np.where(cinder(x, y, 2) | chamber(x, y, 1.5), -.55, b)
+    b = np.where(cinder(x, y, 2) | chamber(x, y, 1.5) | in_quarter(x, y, 2), -.55, b)
     return b
 
 
@@ -271,6 +277,7 @@ def clear(kind, x, y, z):
     for cx, cy in PLACES.values():
         if abs(x - cx) < 21.5 + max(z, 0) and abs(y - cy) < 13 + max(z, 0) * 2: return True
         if kind[:4] in ("kelp", "tree") and abs(x - cx) < 23 and cy - 32 < y < cy + 13: return True         # nothing tall grows up into one from below
+    if in_quarter(x, y, 1): return True
     if chamber(x, y, 1) or 1358 < x < 1382 and -368 < y < -346 and z > .5: return True          # the shaft down to it stays in plain sight
     if cinder(x, y, 1) and not (x < 1300 and z > -2.4 and z < 1.5): return True          # only the ledges under the arch are planted
     if x < 40 and y > -15: return kind[:4] in ("stag", "fan_")
