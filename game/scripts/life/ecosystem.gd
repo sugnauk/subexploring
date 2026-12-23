@@ -8,6 +8,7 @@ const VARIANT := ["", "Albino", "Golden", "Melanistic"]
 const RARITY := {"common": 1.0, "uncommon": 1.7, "rare": 3.0, "epic": 5.5, "legendary": 10.0}
 
 var stream: WorldStream
+var trench: Trench
 var sub: Submarine
 var time := 0.0
 var hour := 10.0

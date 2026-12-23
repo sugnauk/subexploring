@@ -1,5 +1,13 @@
 # Development log
 
+## The Breaker, fought where it lives
+
+- **No door and no menu** (`Trench.duel`, `wild`): with The Ink aboard, a noisy boat on the Breakers' Shelf gets the fight there and then, in the boat it came in. Quiet visitors may still watch it. A loss throws the boat out of the yard at 60 hull and the fight goes on from the stage it had reached.
+- **The fight** (`breaker.gd`): bolts skid off. It charges at what it sees, so a double left in front of a wreck gets the wreck: the saw sticks, the winch takes hold of it, and the line runs on up the saw into its head. No wreck holds it twice running. Late dashes make it overrun, a smaller opening. New: it rakes the ground from side to side, and its blows come in strings, with a dash by a hair's breadth counting as a slip.
+- **The Saw**, for winning: the dash cuts machines, shields included, and the hull is rated to 800 m, which reaches the Drowned Observatory.
+- Not done: the shelf has no rooms of its own to explore on the way in, as the Drowned Quarter has.
+- Tests: `saw_duel` goes through every part; `saw_bot` is the simulated pilot (three seeds, one to two tries, about a minute each).
+
 ## The Drowned Quarter joins the sea; The Ink
 
 - **One sea.** A shaft leads down from the canyon and a drain runs west to the Breakers' Shelf (`layout.py: CHUTE, DRAIN`). Crossing either changes `Trench` over without a stop: same boat, same speed (`enter`, `leave`). Boats too long for the streets send the Minnow in.

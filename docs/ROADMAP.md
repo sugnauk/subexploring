@@ -58,7 +58,9 @@ Next candidates: the museum. Each larger vessel still needs its own signature eq
 
 Built: sharp movement here and in the open sea, the winch (it holds on bare rock too), the Drowned Quarter joined to the open sea at both ends, the octopus fight, and The Ink for beating it: a dash that goes through iron bars and leaves a double.
 
-Next: the Breakers' Shelf and the Sawfish, down the drain that The Ink opens. Then each great animal in turn gets a zone, an ability found there, and a fight rebuilt around it (Giant Squid, Anvil Crab, Old Whale, Oarfish, String of Lanterns).
+The Breaker's fight is rebuilt in the open sea and gives The Saw.
+
+Next: rooms to explore on the way into the Breakers' Shelf. Then each great animal in turn gets a zone, an ability found there, and a fight rebuilt around it (Giant Squid, Anvil Crab, Old Whale, Oarfish, String of Lanterns).
 
 ## Trench dives (paused)
 

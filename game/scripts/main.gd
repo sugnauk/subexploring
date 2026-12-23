@@ -35,7 +35,7 @@ func _ready() -> void:
 	eco = Ecosystem.new(); eco.stream = stream; world_root.add_child(eco); Fx.new().attach(world_root)
 	salvage = Salvage.new(); salvage.main = self; world_root.add_child(salvage); scenery = Scenery.new(); scenery.main = self; scenery.stream = stream; world_root.add_child(scenery); scenery.build()
 	chart = Chart.new(); add_child(chart); sonar = Sonar.new(); sonar.main = self; add_child(sonar); cam_tool = PhotoCamera.new(); cam_tool.main = self; add_child(cam_tool)
-	seeds = Seeds.new(); seeds.main = self; world_root.add_child(seeds); calls = Calls.new(); calls.main = self; world_root.add_child(calls); story = Story.new(); story.main = self; world_root.add_child(story); trench = Trench.new(); trench.main = self; world_root.add_child(trench); nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
+	seeds = Seeds.new(); seeds.main = self; world_root.add_child(seeds); calls = Calls.new(); calls.main = self; world_root.add_child(calls); story = Story.new(); story.main = self; world_root.add_child(story); trench = Trench.new(); eco.trench = trench; trench.main = self; world_root.add_child(trench); nav = Nav.new(); nav.main = self; add_child(nav); Game.landmarks = stream.index.landmarks; _build_harbour()
 	hall = Hall.new(); hall.main = self; add_child(hall)
 	var ui := CanvasLayer.new(); ui.layer = 5; add_child(ui); hud = Hud.new(); hud.main = self; ui.add_child(hud); screens = Screens.new(); screens.main = self; ui.add_child(screens)
 	cam_tool.taken.connect(_on_photo); Game.thump.connect(func(k): _kick = maxf(_kick, k)); Settings.applied.connect(_apply_settings); _apply_settings()

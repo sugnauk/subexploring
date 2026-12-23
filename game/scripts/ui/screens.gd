@@ -65,7 +65,7 @@ func _confirm() -> void:
 
 func _pause() -> void:
 	if main.trench.on:
-		var w := panel(Vector2(460, 0)); w.add_child(Style.label("The Drowned Quarter" if main.trench.exploring else "Trench dive", 33)); _first = Style.button("Resume", main.resume); w.add_child(_first); w.add_child(Style.button("Options", func(): _from = "pause"; open("options"))); w.add_child(Style.button("Save and leave" if main.trench.exploring else "Give up the dive", func(): get_tree().paused = false; main.trench.finish(false))); return
+		var w := panel(Vector2(460, 0)); w.add_child(Style.label("The Breakers' Shelf" if main.trench.wild else "The Drowned Quarter" if main.trench.exploring else "Trench dive", 33)); _first = Style.button("Resume", main.resume); w.add_child(_first); w.add_child(Style.button("Options", func(): _from = "pause"; open("options"))); w.add_child(Style.button("Save and leave" if main.trench.exploring else "Give up the dive", func(): get_tree().paused = false; main.trench.finish(false))); return
 	var v := panel(Vector2(460, 0)); v.add_child(Style.label("Holding position", 33))
 	v.add_child(Style.button("Resume", main.resume)); if main.dev.on: v.add_child(Style.button("Dev panel", func(): open("dev")))
 	v.add_child(Style.button("Chart and course", func(): open("map"))); v.add_child(Style.button("Set course for the harbour", func(): main.nav.home(); main.resume())); v.add_child(Style.button("Research journal", func(): open("journal"))); if Game.p.story.open: v.add_child(Style.button("The Atlas", func(): open("atlas"))); v.add_child(Style.button("Cargo hold", func(): open("hold"))); v.add_child(Style.button("Options", func(): _from = "pause"; open("options")))

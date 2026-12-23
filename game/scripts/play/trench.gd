@@ -91,7 +91,7 @@ func start(exploring_ := false, by_sea := false, launch := true) -> void:
 	if on: return
 	exploring = exploring_; banked = 0; winch = true
 	_was = Game.p; Game.p = _was.duplicate(true); Game.trial = true; if launch: Game.p.sub = "minnow"
-	ink = false; Game.p.upgrades = []; Game.p.perks = {}; Game.p.hold = []; Game.p.picks = 0
+	ink = false; saw = _was.flags.get("saw_beat", false); Game.p.upgrades = []; Game.p.perks = {}; Game.p.hold = []; Game.p.picks = 0
 	on = true; get_tree().paused = false; main.calls.clear(); main.story.quiet(); main.screens.close(); gifts.clear(); pay = 0; broken = 0; secs = 0; result = {}; room = -1; foe_ = "The sawfish"; route = ROOMS.keys(); route.shuffle(); route = route.slice(0, COUNT - 1); prize = "any"
 	if not by_sea or launch: main._place_sub(main.sub.planar())
 	main.sub.docked = false; main.sub.control = true; main.playing = true; tune(); fade = 1.0; prog = {"taught": _was.get("quarter", {}).get("taught", false)}; if not exploring: _arrive()
@@ -102,6 +102,9 @@ func jump(to: String, n := 4) -> void:
 
 ## The Drowned Quarter on its own, as far as it has been opened. What is found there stays found.
 var exploring := false
+var wild := false                # a fight out in the open sea, where the animal lives
+var saw := false                 # the Breaker's gift: the dash cuts
+var _cut: Array = []             # what this dash has been through
 var prog := {}
 var banked := 0
 func explore() -> void:
@@ -207,8 +210,10 @@ func step(dt: float) -> void:
 			if not on or state != "roam": return
 			if outside(pos): leave(); return
 		"wake":
-			if clock > 3.4:
-				state = "fight"; clock = 0; if exploring and boss is RuinOctopus and int(prog.stage) > 0: (boss as RuinOctopus)._stage(int(prog.stage))          # it remembers how far you had come
+			if clock > (1.7 if wild else 3.4):
+				state = "fight"; clock = 0; if wild and int(_was.flags.get("saw_stage", 0)) > 0: (boss as Breaker)._stage(int(_was.flags.saw_stage))
+				if wild: return
+				if exploring and boss is RuinOctopus and int(prog.stage) > 0: (boss as RuinOctopus)._stage(int(prog.stage))          # it remembers how far you had come
 		"fight":
 			secs += dt
 			if boss == null and coming.is_empty() and not foes.any(func(f): return f.counts()):
@@ -219,13 +224,14 @@ func step(dt: float) -> void:
 		"doors":
 			for d in doors: if pos.distance_to(d[0]) < 2.6: prize = d[1]; Sfx.play("discover", .6, 1.3); sink(_arrive); return
 		"won":
-			if exploring and clock > 2.6: _gift()
+			if wild and clock > 2.6: _tooth(); return
+			elif exploring and clock > 2.6: _gift()
 			elif clock > 4.5: finish(true); return
 	for c in coming: c[2] -= dt; if fmod(c[2], .12) < dt: Fx.keep._burst(c[1], 3, .8, Color(1, .6, .4, .8), Vector2(.2, .5), 2.5, 0)
 	for c in coming.filter(func(q): return q[2] <= 0): spawn(c[0], c[1]); Sfx.play("creak", .4, 1.6); Game.puff.emit(c[1], .6)
 	coming = coming.filter(func(q): return q[2] > 0)
 	for f in foes.duplicate(): if is_instance_valid(f): f.step(dt)
-	_double(dt); _sweep(); _harpoon(dt, pos); _shots(dt, pos); _trail(dt, s); _sweep()
+	_double(dt); _saw(s); _sweep(); _harpoon(dt, pos); _shots(dt, pos); _trail(dt, s); _sweep()
 	if s.control and main.screens.current == "":
 		if Input.is_action_pressed("primary") and _gun <= 0 and line.get("foe") == null: shoot()
 		if Input.is_action_just_pressed("secondary"): hook()
@@ -286,7 +292,8 @@ func hurt(a: float, push: Vector2) -> void:
 	s.hurt(a, "collision"); s.safe = .7; s.stagger = .22; s._dash_v = Vector2.ZERO; s.squash(-1.0); _unhook(); s.linear_velocity += Vector3(push.x, push.y, 0); Game.thump.emit(.6); main.freeze(80); Sfx.play("slap", .8, .7)
 
 func fall() -> void:
-	if exploring and on: _back()
+	if wild and on: _spat()
+	elif exploring and on: _back()
 	else: finish(false)
 func finish(won: bool) -> void:
 	if not on: return
@@ -429,12 +436,32 @@ func leave() -> void:
 	s.hull = h; s.control = true; s.docked = false; main.playing = true; main._last = p; main.nav.plan(); main.calls.wait = 12.0
 func _over() -> void:
 	if zone and is_instance_valid(zone): for a in zone.arms: a.foe = null
-	on = false; exploring = false; state = ""; fade = 0; _clear(); _undouble(); lesson = 0; boss = null; Game.p = _was; Game.trial = false
+	on = false; exploring = false; wild = false; state = ""; fade = 0; _clear(); _undouble(); lesson = 0; boss = null; Game.p = _was; Game.trial = false
 	for a in main.eco.active: if a is Giant and a.tr: a.recall()
 	if zone and is_instance_valid(zone): zone.rest_()
 	zone = null; roaming = false; if main.dev.on: main.dev.safe = true
 	Engine.time_scale = 1.0
 func outside(p: Vector2) -> bool: return exploring and state == "roam" and not Quarter.BOUNDS.grow(1.5).has_point(p) and (not prog.won or zone.new_ <= 0)
+# ---- fights in the open sea: no door, no menu. The animal turns on you where it lives, and the yard is shut until one of you has had enough
+func may_duel() -> bool: return not on and not Game.trial and Game.p.get("quarter", {}).get("ink", false) and not Game.p.flags.get("saw_beat", false) and not main.sub.docked and not main.cam_tool.on
+func duel(b: Breaker) -> void:
+	var s: Submarine = main.sub; var v := s.linear_velocity; var p := s.planar(); var small: bool = float(s.rig.length) < 6.6 and float(s.rig.radius) < 1.6; if main.salvage.towing: main.salvage.drop()
+	line = {}; start(true, true, not small); wild = true; room = COUNT - 1; foe_ = "The sawfish"; prog = Quarter.fresh(); prog.merge(_was.get("quarter", {}).duplicate(true), true); gifts = prog.gifts.duplicate(); ink = prog.ink; winch = prog.winch; zone = null; roaming = false; tune(); _clear_gone()
+	centre = YARD; half = Vector2(27, 14.5); want_c = centre; want_h = half; zoom = 31.0; s = main.sub; p = Vector2(clampf(p.x, centre.x - half.x + 3, centre.x + half.x - 3), clampf(p.y, centre.y - half.y + 3, centre.y + half.y - 3)) if absf(p.x - centre.x) < half.x + 6.0 and absf(p.y - centre.y) < half.y + 4.0 else _free(centre + Vector2(signf(p.x - centre.x) * (half.x - 4.0), 0), 1.8)
+	if clear(p) < 1.2: p = _free(p, 1.6)
+	s.position = Vector3(p.x, p.y, 0); s.linear_velocity = v; s.reset_physics_interpolation(); s.safe = 2.0; state = "wake"; clock = 0; fade = 0.0; main._last = p; boss = b; b.challenge(self); main.hud.toasts.clear(); main.hud.announce("The Breaker turns on you"); Sfx.play("whale", 1.0, .9); Game.thump.emit(.6); if not small: Game.toast.emit("Too heavy a boat for this. The launch goes in", "info")
+func reached(st: int) -> void: if wild: _was.flags["saw_stage"] = st
+## Beaten in the open sea: thrown out of the yard, and the fight will go on from the stage it had reached.
+func _spat() -> void:
+	Engine.time_scale = 1.0; leave(); var s: Submarine = main.sub; var p := YARD + Vector2(41, 8); s.position = Vector3(p.x, p.y, 0); s.linear_velocity = Vector3(7, 2, 0); s.reset_physics_interpolation(); s.hull = 60.0; s.safe = 2.0; main._last = p; Game.save(); Game.toast.emit("It throws you out of the yard. It is as tired as you are", "warn")
+## What the Breaker gives.
+func _tooth() -> void:
+	_was.flags["saw_beat"] = true; _was.flags["saw_freed"] = true; _was.flags["saw_stage"] = 0; _was.flags["yard"] = 7; _was.money += pay + 3000; pay = 0; _was.trench.wins = int(_was.trench.wins) + 1; leave(); main.sub.hull = 100.0; Game.tale("breaker", "freed"); Game.save()
+	main.hud.announce("The Saw"); Game.toast.emit("Your dash cuts through machines, shields and all", "good"); Game.toast.emit("Hull rated to 800 m: the Drowned Observatory is in reach", "good"); Sfx.play("rare", 1.0)
+func _saw(s: Submarine) -> void:
+	if not saw: return
+	if s.dash_t <= 0: _cut.clear(); return
+	for f in foes: if not f.gone and f.counts() and not f.kind in Foe.FIXED and not f in _cut and f.at.distance_to(s.planar()) < 3.0: _cut.append(f); f.ache = 1.0; f.open = maxf(f.open, 1.0); f.hit(6.0); Sfx.play("claw", .8, .7); Fx.keep._burst(f.at, 14, .5, Color(1, .8, .4, .95), Vector2(.1, .4), 10.0, 2)
 ## The Sleeping City gives something for being woken well.
 func _gift() -> void:
 	var g := boss; boss = null; if g: g.recall()
